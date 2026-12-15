@@ -106,6 +106,54 @@ export const CATEGORIES = [
   'Placement'
 ];
 
+// Structured category menu (supports right-side flyout subcategories)
+export const CATEGORY_MENU = [
+  { label: 'All' },
+  { label: 'Academic' },
+  { label: 'Exam' },
+  {
+    label: 'Club',
+    children: [
+      'All Clubs',
+      'IEEE',
+      'ISTE',
+      'CSI',
+      'IIC',
+      'NSS',
+      'NCC'
+    ]
+  },
+  { label: 'Workshop' },
+  { label: 'Hackathon' },
+  { label: 'Placement' },
+  {
+    label: 'Semester',
+    children: [
+      '1st Semester',
+      '2nd Semester',
+      '3rd Semester',
+      '4th Semester',
+      '5th Semester',
+      '6th Semester',
+      '7th Semester',
+      '8th Semester'
+    ]
+  },
+  {
+    label: 'Branch',
+    children: [
+      'All Branches',
+      'Artificial Intelligence & Data Science',
+      'Artificial Intelligence & Machine Learning',
+      'Computer Science & Engineering',
+      'Electronics & Communication Engineering',
+      'Electronics Engineering',
+      'Mechanical Engineering',
+      'Civil Engineering'
+    ]
+  }
+];
+
 export const USERS = {
   student: {
     id: 'user-student',
