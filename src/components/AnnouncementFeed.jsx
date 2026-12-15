@@ -25,7 +25,7 @@ import {
 import LinkedInComposer from './LinkedInComposer';
 import CommunityHeader from './CommunityHeader';
 import CalendarFilterDropdown from './CalendarFilterDropdown';
-import { BRANCHES, CATEGORIES } from '../data/initialData';
+import { BRANCHES, CATEGORY_MENU } from '../data/initialData';
 import { findLecturerProfile } from '../services/dbService';
 import {
   createDefaultCalendarFilter,
@@ -96,6 +96,120 @@ function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
                 <span>{opt}</span>
                 {isSelected && <IconCheck className="feed-dropdown-check" />}
               </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function formatCategoryValue(value) {
+  if (!value || value === 'All') return 'All';
+  if (value.includes('::')) return value.split('::')[1];
+  return value;
+}
+
+function CategoryFilterDropdown({ label, value, options, onChange, icon: Icon }) {
+  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(null);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+        setHovered(null);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const displayValue = formatCategoryValue(value);
+  const isHighlighted = value !== 'All';
+
+  return (
+    <div className="feed-filter-dropdown" ref={ref}>
+      <button
+        type="button"
+        className={`feed-filter-btn ${isHighlighted ? 'highlighted' : ''}`}
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+      >
+        {Icon && <Icon className="feed-filter-icon" />}
+        <span className="feed-filter-label">{label}:</span>
+        <span className="feed-filter-value">{displayValue}</span>
+        <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="feed-dropdown-menu category-dropdown-menu" role="listbox">
+          {options.map((opt) => {
+            const hasChildren = Array.isArray(opt.children) && opt.children.length > 0;
+            const isSelected = value === opt.label || (value && value.startsWith(opt.label + '::'));
+            const isHovered = hovered === opt.label;
+
+            return (
+              <div
+                key={opt.label}
+                className={`category-menu-item-wrap ${hasChildren ? 'has-children' : ''}`}
+                onMouseEnter={() => setHovered(opt.label)}
+                onMouseLeave={() => setHovered((prev) => (prev === opt.label ? null : prev))}
+              >
+                <button
+                  type="button"
+                  className={`feed-dropdown-option ${isSelected ? 'selected' : ''}`}
+                  onClick={() => {
+                    if (!hasChildren) {
+                      onChange(opt.label);
+                      setOpen(false);
+                      setHovered(null);
+                    } else {
+                      // For parent categories with children, toggle submenu on click for touch devices
+                      setHovered((prev) => (prev === opt.label ? null : opt.label));
+                    }
+                  }}
+                  role="option"
+                  aria-selected={isSelected}
+                  title={hasChildren ? `${opt.label} (hover for options)` : opt.label}
+                >
+                  <span>{opt.label}</span>
+                  {hasChildren ? (
+                    <IconChevronDown className="category-submenu-arrow" />
+                  ) : (
+                    isSelected && <IconCheck className="feed-dropdown-check" />
+                  )}
+                </button>
+
+                {hasChildren && isHovered && (
+                  <div className="category-submenu" role="listbox" aria-label={`${opt.label} options`}>
+                    <div className="category-submenu-title">{opt.label}</div>
+                    {opt.children.map((child) => {
+                      const childValue = `${opt.label}::${child}`;
+                      const childSelected = value === childValue;
+                      return (
+                        <button
+                          key={childValue}
+                          type="button"
+                          className={`feed-dropdown-option ${childSelected ? 'selected' : ''}`}
+                          onClick={() => {
+                            onChange(childValue);
+                            setOpen(false);
+                            setHovered(null);
+                          }}
+                          role="option"
+                          aria-selected={childSelected}
+                        >
+                          <span>{child}</span>
+                          {childSelected && <IconCheck className="feed-dropdown-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -266,10 +380,73 @@ export default function AnnouncementFeed({
     [branchVisibleAnnouncements, activeBranch, events, calendarFilter.timeZone]
   );
 
+  function matchesCategoryFilter(item) {
+    if (!activeCategory || activeCategory === 'All') return true;
+
+    // Subcategory selection: "Parent::Child"
+    if (activeCategory.includes('::')) {
+      const [parent, child] = activeCategory.split('::');
+      const parentLower = (parent || '').toLowerCase();
+      const childLower = (child || '').toLowerCase();
+      const hay = `${item.category || ''} ${item.articleTitle || ''} ${item.text || ''} ${item.department || ''} ${item.author || ''} ${item.linkLabel || ''}`.toLowerCase();
+
+      if (parentLower === 'semester' || parentLower === 'semesters') {
+        if (childLower.startsWith('all')) return hay.includes('semester') || /\b[1-8](st|nd|rd|th)?\s*sem/.test(hay);
+        const m = childLower.match(/^(\d)/);
+        if (m) {
+          const n = m[1];
+          const ord = { '1': '1st', '2': '2nd', '3': '3rd', '4': '4th', '5': '5th', '6': '6th', '7': '7th', '8': '8th' }[n];
+          return hay.includes(`${n}th sem`) || hay.includes(`${n}st sem`) || hay.includes(`${n}nd sem`) || hay.includes(`${n}rd sem`) || hay.includes(`${ord} semester`) || hay.includes(`semester ${n}`) || hay.includes(`sem ${n}`) || hay.includes(`${n} semester`);
+        }
+        return hay.includes(childLower);
+      }
+
+      if (parentLower === 'branch') {
+        if (childLower.startsWith('all')) return true;
+        const tokens = childLower
+          .replace(/&/g, ' ')
+          .replace(/engineering/g, ' ')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length > 2 && !['and', 'the'].includes(t));
+        const branchCode = (item.branch || '').toLowerCase();
+        if (childLower.includes('artificial intelligence') && childLower.includes('data science')) {
+          return hay.includes('ai&ds') || hay.includes('ai & ds') || hay.includes('data science') || branchCode === 'ai&ds' || branchCode === 'aids';
+        }
+        if (childLower.includes('artificial intelligence') && childLower.includes('machine learning')) {
+          return hay.includes('ai-ml') || hay.includes('ai & ml') || hay.includes('machine learning') || branchCode === 'ai-ml' || branchCode === 'aiml';
+        }
+        if (childLower.includes('computer science')) {
+          return hay.includes('computer science') || branchCode === 'cs' || branchCode === 'cse';
+        }
+        if (childLower.includes('electronics') && childLower.includes('communication')) {
+          return hay.includes('electronics') && hay.includes('communication') || branchCode === 'ec' || branchCode === 'ece' || branchCode === 'e&c';
+        }
+        if (childLower === 'electronics engineering' || (childLower.includes('electronics') && !childLower.includes('communication'))) {
+          return (hay.includes('electronics') && !hay.includes('communication')) || branchCode === 'ee' || branchCode === 'eee';
+        }
+        if (childLower.includes('mechanical')) return hay.includes('mechanical') || branchCode === 'mech' || branchCode === 'me';
+        if (childLower.includes('civil')) return hay.includes('civil') || branchCode === 'civil';
+        return tokens.some((t) => hay.includes(t) || branchCode.includes(t));
+      }
+
+      if (parentLower === 'club') {
+        if (childLower.startsWith('all')) return (item.category || '').toLowerCase() === 'club' || hay.includes('club');
+        return hay.includes(childLower);
+      }
+
+      // Generic fallback for any other parent
+      return hay.includes(childLower) || (item.category || '').toLowerCase() === parentLower;
+    }
+
+    // Top-level category (existing behavior)
+    return item.category === activeCategory;
+  }
+
   // Filter announcements
   const filteredAnnouncements = branchVisibleAnnouncements.filter((item) => {
     // Category filter
-    if (activeCategory !== 'All' && item.category !== activeCategory) {
+    if (!matchesCategoryFilter(item)) {
       return false;
     }
 
@@ -279,7 +456,7 @@ export default function AnnouncementFeed({
       const matchText = item.text.toLowerCase().includes(q);
       const matchAuthor = item.author.toLowerCase().includes(q);
       const matchDept = item.department.toLowerCase().includes(q);
-      const matchCategory = item.category.toLowerCase().includes(q);
+      const matchCategory = (item.category || '').toLowerCase().includes(q);
       if (!(matchText || matchAuthor || matchDept || matchCategory)) {
         return false;
       }
@@ -301,9 +478,30 @@ export default function AnnouncementFeed({
     if (!isCalendarActive || activeBranch !== 'ALL') return [];
     const filtered = events.filter((evt) => {
       if (activeCategory !== 'All') {
-        const catLower = activeCategory.toLowerCase();
-        const hay = `${evt.title} ${evt.badge || ''} ${evt.description || ''}`.toLowerCase();
-        if (!hay.includes(catLower)) return false;
+        const catLower = formatCategoryValue(activeCategory).toLowerCase();
+        const hay = `${evt.title} ${evt.badge || ''} ${evt.description || ''} ${evt.organizer || ''}`.toLowerCase();
+        const parent = activeCategory.includes('::') ? activeCategory.split('::')[0].toLowerCase() : activeCategory.toLowerCase();
+
+        if (parent === 'semester' || parent === 'semesters') {
+          // semesters rarely map to events; only match if text says semester
+          const semMatch = catLower.startsWith('all') ? hay.includes('semester') : hay.includes(catLower.split(' ')[0]);
+          if (!semMatch) return false;
+        } else if (parent === 'branch') {
+          if (!catLower.startsWith('all')) {
+            const tokens = catLower.replace(/&/g, ' ').replace(/engineering/g, ' ').split(/\s+/).filter((t) => t.length > 2 && !['and', 'the'].includes(t));
+            if (!tokens.some((t) => hay.includes(t))) return false;
+          }
+        } else if (parent === 'club') {
+          if (!catLower.startsWith('all')) {
+            if (!hay.includes(catLower) && !hay.includes('club')) return false;
+          } else {
+            if (!hay.includes('club') && !hay.includes('fest') && !hay.includes('cultural')) {
+              // allow "all clubs" to be permissive only when event looks club-like; fallback to no filter
+            }
+          }
+        } else {
+          if (!hay.includes(catLower)) return false;
+        }
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -425,10 +623,10 @@ export default function AnnouncementFeed({
         {/* Category, Sort & Calendar Dropdown Bar */}
         <div className="feed-filter-bar">
           <div className="feed-filter-group">
-            <FilterDropdown
+            <CategoryFilterDropdown
               label="Category"
               value={activeCategory}
-              options={CATEGORIES}
+              options={CATEGORY_MENU}
               onChange={setActiveCategory}
               icon={IconTag}
             />
