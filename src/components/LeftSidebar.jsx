@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Show, UserButton } from '@clerk/react';
 import {
   XLogo,
   IconAnnouncements,
@@ -47,20 +46,15 @@ export default function LeftSidebar({
               <XLogo className="x-logo" />
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Show when="signed-in">
-                <UserButton />
-              </Show>
-              <button
-                type="button"
-                className="sidebar-hide-btn"
-                onClick={onToggleSidebar}
-                title="Hide side navigation (Press [)"
-                aria-label="Hide side navigation"
-              >
-                <IconSidebarToggle style={{ width: 18, height: 18 }} />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="sidebar-hide-btn"
+              onClick={onToggleSidebar}
+              title="Hide side navigation (Press [)"
+              aria-label="Hide side navigation"
+            >
+              <IconSidebarToggle style={{ width: 18, height: 18 }} />
+            </button>
           </div>
 
           {/* Navigation Links */}
