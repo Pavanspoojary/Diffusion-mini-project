@@ -1,5 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   IconHeart,
   IconBookmarkAction,
@@ -11,6 +11,7 @@ import {
   IconChevronDown,
   IconTag,
   IconSort,
+  IconCalendar,
   IconCheck,
   IconArrowLeft,
   IconCopy,
@@ -18,12 +19,27 @@ import {
   IconArticle,
   IconPin,
   IconTrash,
+  IconClose,
   UserAvatar
 } from './Icons';
 import LinkedInComposer from './LinkedInComposer';
 import CommunityHeader from './CommunityHeader';
+import CalendarFilterDropdown from './CalendarFilterDropdown';
 import { BRANCHES, CATEGORIES } from '../data/initialData';
 import { findLecturerProfile } from '../services/dbService';
+import {
+  createDefaultCalendarFilter,
+  isCalendarFilterActive,
+  getNoticeDateRanges,
+  getEventDateRange,
+  matchesCalendarFilter,
+  buildCalendarDayActivityMap,
+  formatCalendarSummary,
+  formatDateKeyInTimeZone,
+  formatDateKeyLabel,
+  formatTimestampInTimeZone,
+  getTimeZoneDisplayLabel
+} from '../utils/calendarUtils';
 
 function formatCount(n) {
   if (!n) return '0';
@@ -202,6 +218,10 @@ export default function AnnouncementFeed({
   setActiveBranch,
   activeCategory,
   setActiveCategory,
+  calendarFilter: propCalendarFilter,
+  setCalendarFilter: propSetCalendarFilter,
+  events = [],
+  onOpenEvents,
   searchQuery,
   isSidebarHidden,
   onToggleSidebar,
@@ -219,28 +239,35 @@ export default function AnnouncementFeed({
   const canPublish = currentUser.roleKey !== 'student';
   const canManagePin = currentUser?.roleKey !== 'student';
   const [sort, setSort] = useState('Best');
+  const [localCalendarFilter, setLocalCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
+  const calendarFilter = propCalendarFilter || localCalendarFilter;
+  const setCalendarFilter = propSetCalendarFilter || setLocalCalendarFilter;
   const [activeShareId, setActiveShareId] = useState(null);
   const [confirmDeleteNotice, setConfirmDeleteNotice] = useState(null);
+
+  const isCalendarActive = isCalendarFilterActive(calendarFilter);
 
   const activeCommunity = activeBranch !== 'ALL'
     ? BRANCHES.find((b) => b.id === activeBranch)
     : null;
 
-  // Filter announcements
-  const filteredAnnouncements = announcements.filter((item) => {
-    // Branch filter
+  const branchVisibleAnnouncements = useMemo(() => announcements.filter((item) => {
     if (activeBranch !== 'ALL') {
-      // Inside a community only that community's own posts are shown
-      if (item.branch !== activeBranch) {
-        return false;
-      }
-    } else if (currentUser.roleKey === 'student' && !currentUser.canAccessAllDepts) {
-      // If student in general feed, show ALL + student's own branch
-      if (item.branch !== 'ALL' && item.branch !== currentUser.branch) {
-        return false;
-      }
+      return item.branch === activeBranch;
     }
+    if (currentUser.roleKey === 'student' && !currentUser.canAccessAllDepts) {
+      return item.branch === 'ALL' || item.branch === currentUser.branch;
+    }
+    return true;
+  }), [announcements, activeBranch, currentUser.roleKey, currentUser.canAccessAllDepts, currentUser.branch]);
 
+  const activityMap = useMemo(
+    () => buildCalendarDayActivityMap(branchVisibleAnnouncements, activeBranch === 'ALL' ? events : [], calendarFilter.timeZone),
+    [branchVisibleAnnouncements, activeBranch, events, calendarFilter.timeZone]
+  );
+
+  // Filter announcements
+  const filteredAnnouncements = branchVisibleAnnouncements.filter((item) => {
     // Category filter
     if (activeCategory !== 'All' && item.category !== activeCategory) {
       return false;
@@ -253,14 +280,63 @@ export default function AnnouncementFeed({
       const matchAuthor = item.author.toLowerCase().includes(q);
       const matchDept = item.department.toLowerCase().includes(q);
       const matchCategory = item.category.toLowerCase().includes(q);
-      return matchText || matchAuthor || matchDept || matchCategory;
+      if (!(matchText || matchAuthor || matchDept || matchCategory)) {
+        return false;
+      }
+    }
+
+    // Calendar date / range / month / timeframe filter
+    if (isCalendarActive) {
+      const ranges = getNoticeDateRanges(item, calendarFilter.timeZone);
+      if (!matchesCalendarFilter(ranges, calendarFilter)) {
+        return false;
+      }
     }
 
     return true;
   });
 
+  // Matching campus events when calendar filter is active
+  const matchingEvents = useMemo(() => {
+    if (!isCalendarActive || activeBranch !== 'ALL') return [];
+    const filtered = events.filter((evt) => {
+      if (activeCategory !== 'All') {
+        const catLower = activeCategory.toLowerCase();
+        const hay = `${evt.title} ${evt.badge || ''} ${evt.description || ''}`.toLowerCase();
+        if (!hay.includes(catLower)) return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchEvt =
+          (evt.title || '').toLowerCase().includes(q) ||
+          (evt.organizer || '').toLowerCase().includes(q) ||
+          (evt.venue || '').toLowerCase().includes(q);
+        if (!matchEvt) return false;
+      }
+      const range = getEventDateRange(evt);
+      return range ? matchesCalendarFilter([range], calendarFilter) : false;
+    });
+
+    if (calendarFilter.dateSort === 'asc' || calendarFilter.dateSort === 'desc') {
+      return [...filtered].sort((a, b) => {
+        const ra = getEventDateRange(a)?.start || '';
+        const rb = getEventDateRange(b)?.start || '';
+        return calendarFilter.dateSort === 'asc'
+          ? ra.localeCompare(rb)
+          : rb.localeCompare(ra);
+      });
+    }
+    return filtered;
+  }, [isCalendarActive, activeBranch, events, activeCategory, searchQuery, calendarFilter]);
+
   // Sort
   const sortedAnnouncements = [...filteredAnnouncements].sort((a, b) => {
+    if (calendarFilter.dateSort === 'asc' || calendarFilter.dateSort === 'desc') {
+      const aTime = a.timestamp || 0;
+      const bTime = b.timestamp || 0;
+      return calendarFilter.dateSort === 'asc' ? aTime - bTime : bTime - aTime;
+    }
+
     // Pinned / Important notices always stay on top
     const aImportant = Boolean(a.isImportant || a.important || a.tag === 'Important');
     const bImportant = Boolean(b.isImportant || b.important || b.tag === 'Important');
@@ -346,7 +422,7 @@ export default function AnnouncementFeed({
           </div>
         )}
 
-        {/* Category & Sort Dropdown Bar */}
+        {/* Category, Sort & Calendar Dropdown Bar */}
         <div className="feed-filter-bar">
           <div className="feed-filter-group">
             <FilterDropdown
@@ -363,12 +439,20 @@ export default function AnnouncementFeed({
               onChange={setSort}
               icon={IconSort}
             />
-            {activeCategory !== 'All' && (
+            <CalendarFilterDropdown
+              value={calendarFilter}
+              onChange={setCalendarFilter}
+              activityMap={activityMap}
+            />
+            {(activeCategory !== 'All' || isCalendarActive) && (
               <button
                 type="button"
                 className="feed-filter-clear-btn"
-                onClick={() => setActiveCategory('All')}
-                title="Reset category filter"
+                onClick={() => {
+                  setActiveCategory('All');
+                  setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone));
+                }}
+                title="Reset active filters"
               >
                 Clear filter
               </button>
@@ -376,30 +460,110 @@ export default function AnnouncementFeed({
           </div>
           <span className="feed-filter-count">
             {filteredAnnouncements.length} {filteredAnnouncements.length === 1 ? 'notice' : 'notices'}
+            {isCalendarActive && matchingEvents.length > 0
+              ? ` · ${matchingEvents.length} ${matchingEvents.length === 1 ? 'event' : 'events'}`
+              : ''}
           </span>
         </div>
       </div>
+
+      {/* Active Calendar Filter Strip (only shown when calendar filter is active) */}
+      {isCalendarActive && (
+        <div className="calendar-active-banner" role="status">
+          <div className="calendar-active-banner-info">
+            <IconCalendar style={{ width: 15, height: 15, color: 'var(--accent-color)', flexShrink: 0 }} />
+            <span>
+              Filtered by <strong>{formatCalendarSummary(calendarFilter)}</strong>
+              <span className="calendar-active-tz"> · {getTimeZoneDisplayLabel(calendarFilter.timeZone)}</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="calendar-active-reset-btn"
+            onClick={() => setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone))}
+            title="Clear calendar filter and return to normal feed"
+          >
+            <IconClose style={{ width: 12, height: 12 }} />
+            <span>Reset</span>
+          </button>
+        </div>
+      )}
 
       {/* LinkedIn-style post starter */}
       {canPublish && (
         <LinkedInComposer currentUser={currentUser} onOpenCompose={onOpenCompose} />
       )}
 
+      {/* Matching Campus Events for Active Calendar Period */}
+      {isCalendarActive && matchingEvents.length > 0 && (
+        <section className="calendar-events-strip" aria-label="Matching campus events">
+          <div className="calendar-events-strip-header">
+            <span className="calendar-events-strip-title">
+              Events in {formatCalendarSummary(calendarFilter)} ({matchingEvents.length})
+            </span>
+            {onOpenEvents && (
+              <button
+                type="button"
+                className="calendar-events-strip-link"
+                onClick={onOpenEvents}
+              >
+                View all events
+              </button>
+            )}
+          </div>
+          <div className="calendar-events-strip-list">
+            {matchingEvents.map((evt) => (
+              <div key={evt.id} className="calendar-event-mini-card">
+                <div className="calendar-event-mini-meta">
+                  <span className={`calendar-event-badge ${evt.type === 'internal' ? 'internal' : 'external'}`}>
+                    {evt.type === 'internal' ? 'Internal Event' : 'External'}
+                  </span>
+                  <span className="calendar-event-date">{evt.date}</span>
+                </div>
+                <div className="calendar-event-mini-title">{evt.title}</div>
+                <div className="calendar-event-mini-sub">
+                  {evt.time} · {evt.venue}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Announcements Feed Stream */}
       <section className="posts-feed" aria-label="College Announcements">
         {sortedAnnouncements.length === 0 ? (
-          <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-              {activeCommunity
-                ? `${activeCommunity.slug} has no notices yet`
-                : 'No notices match current filters'}
-            </h3>
-            <p style={{ fontSize: 14 }}>
-              {activeCommunity
-                ? (canPublish ? 'Be the first to post a notice in this community.' : 'No notices have been published in this community yet.')
-                : 'Try selecting "All Branches" or clearing your search term to see other college announcements.'}
-            </p>
-          </div>
+          matchingEvents.length > 0 ? (
+            <div style={{ padding: '28px 24px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13.5 }}>
+              No posted notices for {formatCalendarSummary(calendarFilter)} — showing matching scheduled events above.
+            </div>
+          ) : (
+            <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
+                {isCalendarActive
+                  ? `No notices or events for ${formatCalendarSummary(calendarFilter)}`
+                  : activeCommunity
+                    ? `${activeCommunity.slug} has no notices yet`
+                    : 'No notices match current filters'}
+              </h3>
+              <p style={{ fontSize: 14, marginBottom: isCalendarActive ? 14 : 0 }}>
+                {isCalendarActive
+                  ? 'Try another date, range, or month, or reset the calendar filter to see the full feed.'
+                  : activeCommunity
+                    ? (canPublish ? 'Be the first to post a notice in this community.' : 'No notices have been published in this community yet.')
+                    : 'Try selecting "All Branches" or clearing your search term to see other college announcements.'}
+              </p>
+              {isCalendarActive && (
+                <button
+                  type="button"
+                  className="feed-filter-clear-btn"
+                  onClick={() => setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone))}
+                >
+                  Show all dates
+                </button>
+              )}
+            </div>
+          )
         ) : (
           sortedAnnouncements.map((item) => {
             const isItemImportant = Boolean(item.isImportant || item.important || item.tag === 'Important');
@@ -475,7 +639,15 @@ export default function AnnouncementFeed({
                         </span>
                       )}
                       <span className="post-dot">·</span>
-                      <span className="post-timestamp">{item.time}</span>
+                      <span
+                        className="post-timestamp"
+                        title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}
+                      >
+                        {item.time}
+                        {isCalendarActive && item.timestamp
+                          ? ` · ${formatDateKeyLabel(formatDateKeyInTimeZone(item.timestamp, calendarFilter.timeZone))}`
+                          : ''}
+                      </span>
                     </div>
                   </div>
 

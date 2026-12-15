@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth, useUser, useClerk } from '@clerk/react';
 import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
+import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
 import AnnouncementFeed from './components/AnnouncementFeed';
@@ -195,6 +196,7 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
   const [activeNav, setActiveNav] = useState(getRouteNav); // announcements | events | websites | notifications | bookmarks
   const [activeBranch, setActiveBranch] = useState('ALL');
   const [activeCategory, setActiveCategory] = useState('All');
+  const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
   const [searchQuery, setSearchQuery] = useState('');
 
   // Joined communities (like Reddit's Join button)
@@ -714,7 +716,7 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
       category: noticeData.category,
       isImportant: Boolean(noticeData.isImportant),
       time: noticeData.time || 'Just now',
-      timestamp: Date.now(),
+      timestamp: noticeData.timestamp || Date.now(),
       articleTitle: noticeData.articleTitle || null,
       text: noticeData.text,
       media: noticeData.media,
@@ -1326,6 +1328,10 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
             setActiveBranch={setActiveBranch}
             activeCategory={activeCategory}
             setActiveCategory={setActiveCategory}
+            calendarFilter={calendarFilter}
+            setCalendarFilter={setCalendarFilter}
+            events={events}
+            onOpenEvents={() => setActiveNav('events')}
             searchQuery={searchQuery}
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}

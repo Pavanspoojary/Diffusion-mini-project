@@ -237,7 +237,8 @@ export default function ComposeModal({
       linkUrl: linkUrl || null,
       comments: commentAudience,
       collaborators: collaborators.map((k) => users[k]).filter(Boolean),
-      time: scheduledAt ? new Date(scheduledAt).toLocaleString() : 'Just now'
+      time: scheduledAt ? new Date(scheduledAt).toLocaleString() : 'Just now',
+      timestamp: scheduledAt ? new Date(scheduledAt).getTime() : Date.now()
     });
 
     onClose();

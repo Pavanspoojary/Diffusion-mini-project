@@ -639,3 +639,35 @@ export const IconAppDownload = ({ className = 'profile-shortcut-icon', style, ..
     <path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-4-6V8h-2v5H8.5l3.5 3.5 3.5-3.5H13z" fill="currentColor" />
   </svg>
 );
+
+export const IconCalendar = ({ className = 'li-icon-sm', style, ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+    style={style}
+    {...props}
+  >
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+export const IconChevronLeft = ({ className = 'li-icon-sm', style, ...props }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className} style={style} {...props}>
+    <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
+  </svg>
+);
+
+export const IconChevronRight = ({ className = 'li-icon-sm', style, ...props }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className} style={style} {...props}>
+    <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" fill="currentColor" />
+  </svg>
+);
