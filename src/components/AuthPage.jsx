@@ -390,25 +390,44 @@ export default function AuthPage({
             </div>
 
             <div className="auth-modal-body">
+              {(modalMode === 'signin' || modalMode === 'signup') && (
+                <div className="auth-modal-tabs" role="tablist" aria-label="Authentication mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={modalMode === 'signin'}
+                    className={`auth-modal-tab ${modalMode === 'signin' ? 'active' : ''}`}
+                    onClick={() => openModal('signin')}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={modalMode === 'signup'}
+                    className={`auth-modal-tab ${modalMode === 'signup' ? 'active' : ''}`}
+                    onClick={() => openModal('signup')}
+                  >
+                    Create account
+                  </button>
+                </div>
+              )}
+
               {modalMode === 'signin' && (
                 <form onSubmit={handleSignInSubmit} className="auth-form">
-                  <h2 className="auth-modal-title">Sign in to SMVITM Campus Hub</h2>
+                  <h2 className="auth-modal-title">Sign in to Campus Hub</h2>
+                  <p className="auth-modal-subtitle">Use your @sode-edu.in campus account.</p>
 
                   {loginError && <div className="auth-error-banner">{loginError}</div>}
-                  {infoMessage && (
-                    <div
-                      className="auth-error-banner"
-                      style={{ background: 'rgba(29, 155, 240, 0.14)', borderColor: 'rgba(29, 155, 240, 0.4)', color: 'var(--text-primary)' }}
-                    >
-                      {infoMessage}
-                    </div>
-                  )}
+                  {infoMessage && <div className="auth-info-banner">{infoMessage}</div>}
 
                   <div className="auth-input-group">
+                    <label className="auth-input-label" htmlFor="signin-email">College Email</label>
                     <input
+                      id="signin-email"
                       type="email"
                       className="auth-text-input"
-                      placeholder="College Email (e.g. name.24ad030@sode-edu.in)"
+                      placeholder="name@sode-edu.in"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       autoFocus
@@ -416,33 +435,37 @@ export default function AuthPage({
                     />
                   </div>
 
-                  <div className="auth-input-group" style={{ position: 'relative' }}>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      className="auth-text-input"
-                      placeholder="Password"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="auth-show-pass-btn"
-                    >
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
-                  </div>
-
-                  <div style={{ textAlign: 'right', marginBottom: 12 }}>
-                    <button
-                      type="button"
-                      className="auth-switch-link"
-                      onClick={() => openModal('forgot')}
-                      style={{ fontSize: 13 }}
-                    >
-                      Forgot password?
-                    </button>
+                  <div className="auth-input-group">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <label className="auth-input-label" htmlFor="signin-password">Password</label>
+                      <button
+                        type="button"
+                        className="auth-switch-link"
+                        onClick={() => openModal('forgot')}
+                        style={{ fontSize: 12 }}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        id="signin-password"
+                        type={showPassword ? 'text' : 'password'}
+                        className="auth-text-input"
+                        style={{ paddingRight: 56 }}
+                        placeholder="Enter your password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="auth-show-pass-btn"
+                      >
+                        {showPassword ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
                   </div>
 
                   <button type="submit" className="btn-auth-submit" disabled={isSubmitting}>
@@ -488,22 +511,18 @@ export default function AuthPage({
               {modalMode === 'signup' && (
                 <form onSubmit={handleSignUpSubmit} className="auth-form">
                   <h2 className="auth-modal-title">Create your campus account</h2>
+                  <p className="auth-modal-subtitle">Register with your @sode-edu.in email address.</p>
 
                   {signupError && <div className="auth-error-banner">{signupError}</div>}
-                  {infoMessage && (
-                    <div
-                      className="auth-error-banner"
-                      style={{ background: 'rgba(29, 155, 240, 0.14)', borderColor: 'rgba(29, 155, 240, 0.4)', color: 'var(--text-primary)' }}
-                    >
-                      {infoMessage}
-                    </div>
-                  )}
+                  {infoMessage && <div className="auth-info-banner">{infoMessage}</div>}
 
                   <div className="auth-input-group">
+                    <label className="auth-input-label" htmlFor="signup-name">Full Name</label>
                     <input
+                      id="signup-name"
                       type="text"
                       className="auth-text-input"
-                      placeholder="Full Name"
+                      placeholder="Enter your full name"
                       value={signupName}
                       onChange={(e) => setSignupName(e.target.value)}
                       required
@@ -512,32 +531,39 @@ export default function AuthPage({
                   </div>
 
                   <div className="auth-input-group">
+                    <label className="auth-input-label" htmlFor="signup-email">College Email</label>
                     <input
+                      id="signup-email"
                       type="email"
                       className="auth-text-input"
-                      placeholder="College Email (@sode-edu.in)"
+                      placeholder="name@sode-edu.in"
                       value={signupEmail}
                       onChange={(e) => setSignupEmail(e.target.value)}
                       required
                     />
                   </div>
 
-                  <div className="auth-input-group" style={{ position: 'relative' }}>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      className="auth-text-input"
-                      placeholder="Password (min. 6 characters)"
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="auth-show-pass-btn"
-                    >
-                      {showPassword ? 'Hide' : 'Show'}
-                    </button>
+                  <div className="auth-input-group">
+                    <label className="auth-input-label" htmlFor="signup-password">Password</label>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        id="signup-password"
+                        type={showPassword ? 'text' : 'password'}
+                        className="auth-text-input"
+                        style={{ paddingRight: 56 }}
+                        placeholder="Minimum 6 characters"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="auth-show-pass-btn"
+                      >
+                        {showPassword ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
                   </div>
 
                   <button type="submit" className="btn-auth-submit" disabled={isSubmitting}>
@@ -562,32 +588,26 @@ export default function AuthPage({
               {modalMode === 'verify-otp' && (
                 <form onSubmit={handleVerifyOtpSubmit} className="auth-form">
                   <h2 className="auth-modal-title">Verify your college email</h2>
-
-                  <p style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 14, lineHeight: 1.4 }}>
-                    Enter the 6-digit verification code sent to <strong>{otpEmail}</strong>.
+                  <p className="auth-modal-subtitle">
+                    Enter the 6-digit code sent to <strong>{otpEmail}</strong>.
                   </p>
 
                   {otpError && <div className="auth-error-banner">{otpError}</div>}
-                  {infoMessage && (
-                    <div
-                      className="auth-error-banner"
-                      style={{ background: 'rgba(29, 155, 240, 0.14)', borderColor: 'rgba(29, 155, 240, 0.4)', color: 'var(--text-primary)' }}
-                    >
-                      {infoMessage}
-                    </div>
-                  )}
+                  {infoMessage && <div className="auth-info-banner">{infoMessage}</div>}
 
                   <div className="auth-input-group">
+                    <label className="auth-input-label" htmlFor="signup-otp">6-Digit Verification Code</label>
                     <input
+                      id="signup-otp"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={6}
                       className="auth-text-input"
-                      placeholder="Enter 6-digit OTP"
+                      placeholder="••••••"
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      style={{ textAlign: 'center', letterSpacing: 8, fontSize: 20, fontWeight: 700 }}
+                      style={{ textAlign: 'center', letterSpacing: 10, fontSize: 22, fontWeight: 700 }}
                       autoFocus
                       required
                     />
