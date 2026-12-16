@@ -60,7 +60,6 @@ export default function App() {
   // Authentication State (Supabase Auth)
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [authErrorBanner, setAuthErrorBanner] = useState('');
   const redirectedUserRef = useRef(null);
 
@@ -662,9 +661,6 @@ export default function App() {
     if (urlError) {
       setAuthErrorBanner(urlError.replace(/\+/g, ' '));
     }
-    if (hashParams.get('type') === 'recovery' || queryParams.get('type') === 'recovery') {
-      setIsPasswordRecovery(true);
-    }
 
     supabase.auth
       .getSession()
@@ -687,11 +683,8 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return;
 
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordRecovery(true);
-      } else if (event === 'SIGNED_OUT') {
+      if (event === 'SIGNED_OUT') {
         redirectedUserRef.current = null;
-        setIsPasswordRecovery(false);
         localStorage.removeItem('college_hub_auth');
         localStorage.removeItem('college_hub_user_profile');
       } else if (event === 'TOKEN_REFRESHED' && !nextSession) {
@@ -762,7 +755,6 @@ export default function App() {
     } catch {}
     redirectedUserRef.current = null;
     setSession(null);
-    setIsPasswordRecovery(false);
     localStorage.removeItem('college_hub_auth');
     localStorage.removeItem('college_hub_user_profile');
     showToast('Signed out of campus account');
@@ -819,22 +811,6 @@ export default function App() {
     return (
       <div className="auth-root" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: 'var(--text-secondary)' }}>
         Loading...
-      </div>
-    );
-  }
-
-  if (isPasswordRecovery) {
-    return (
-      <div className="auth-root">
-        <AuthPage
-          initialMode="reset"
-          onPasswordResetComplete={() => {
-            setIsPasswordRecovery(false);
-            window.history.replaceState({}, document.title, window.location.pathname);
-            showToast('Password updated! You are signed in.');
-          }}
-        />
-        <Toast message={toastMessage} />
       </div>
     );
   }
