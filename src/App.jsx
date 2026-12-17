@@ -1112,43 +1112,6 @@ export default function App() {
 
   const isVerifiedAdmin = collegeAccess?.roleKey === 'admin';
 
-  const handleSwitchUser = (roleKey) => {
-    if (!isVerifiedAdmin) {
-      showToast('Access restricted: Only administrators can switch roles');
-      return;
-    }
-    const u = USERS[roleKey];
-    if (!u) return;
-    setCurrentRoleKey(roleKey);
-    setActiveUser(u);
-    showToast(`Switched active role: ${u.role} (${u.name})`);
-  };
-
-  const handleSwitchLecturer = (lecturer) => {
-    if (!lecturer || !isVerifiedAdmin) {
-      showToast('Access restricted: Only administrators can switch lecturer profiles');
-      return;
-    }
-    setCurrentRoleKey('faculty');
-    setActiveUser({
-      id: lecturer.userId || lecturer.id,
-      lecturerId: lecturer.id,
-      name: lecturer.name,
-      usn: lecturer.employeeId || 'FAC-01',
-      role: 'Faculty',
-      roleKey: 'faculty',
-      branch: lecturer.branch,
-      department: lecturer.department,
-      handle: lecturer.handle,
-      avatarChar: lecturer.avatarChar,
-      avatarBg: lecturer.avatarBg,
-      photoUrl: lecturer.photoUrl || null,
-      verified: true,
-      verifiedType: lecturer.verifiedType || 'gold'
-    });
-    showToast(`Switched lecturer profile: ${lecturer.name}`);
-  };
-
   const canModifyLecturerRecord = (lecturer) => {
     if (!lecturer) return false;
     if (isVerifiedAdmin || currentUser?.roleKey === 'admin') return true;
@@ -1376,7 +1339,6 @@ export default function App() {
           setActiveNav(nav);
         }}
         currentUser={currentUser}
-        onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
         users={USERS}
         onOpenCompose={() => {
           if (currentUser.roleKey === 'student') return;
@@ -1512,7 +1474,6 @@ export default function App() {
             currentUser={currentUser}
             lecturers={lecturers}
             announcements={announcements}
-            onSwitchLecturer={isVerifiedAdmin ? handleSwitchLecturer : undefined}
             onSavePhoto={handleSaveLecturerPhoto}
             onSaveProfile={handleSaveLecturerProfile}
             isSidebarHidden={isSidebarHidden}
@@ -1693,7 +1654,6 @@ export default function App() {
             onPublishNotice={handlePublishNotice}
             intent={composeIntent}
             users={USERS}
-            onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
           />
         )}
 
