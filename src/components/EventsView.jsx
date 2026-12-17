@@ -162,7 +162,7 @@ export default function EventsView({
             <p style={{ fontSize: 14 }}>Try adjusting your search criteria or switch to another tab.</p>
           </div>
         ) : (
-          filteredEvents.map((evt) => {
+          filteredEvents.map((evt, idx) => {
             const hasCheckedIn = evt.attendance?.some(
               (a) => a.usn === currentUser.usn && a.status === 'Checked In'
             );
@@ -188,7 +188,9 @@ export default function EventsView({
                       src={evt.banner || evt.poster}
                       alt=""
                       className="event-highlight-banner-img"
-                      loading="lazy"
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      fetchPriority={idx === 0 ? 'high' : 'auto'}
                     />
 
                     {/* Full Flyer Lightbox Action Pill */}
