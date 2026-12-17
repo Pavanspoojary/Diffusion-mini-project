@@ -28,6 +28,7 @@ import CommunityHeader from './CommunityHeader';
 import CalendarFilterDropdown from './CalendarFilterDropdown';
 import { BRANCHES, CATEGORY_MENU } from '../data/initialData';
 import { findLecturerProfile } from '../services/dbService';
+import { sanitizeHref } from '../utils/urlUtils';
 import './NoticeFeed.css';
 import {
   createDefaultCalendarFilter,
@@ -1057,10 +1058,10 @@ export default function AnnouncementFeed({
                     {item.articleTitle && <h3 className="notice-mobile-title mobile-only">{item.articleTitle}</h3>}
                     <ExpandableNoticeText text={item.text} />
 
-                    {item.linkUrl && (
+                    {sanitizeHref(item.linkUrl) && (
                       <div className="notice-card-link" style={{ margin: '6px 0' }}>
                         <a
-                          href={item.linkUrl}
+                          href={sanitizeHref(item.linkUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="post-link"
@@ -1092,7 +1093,7 @@ export default function AnnouncementFeed({
                         <span className="post-doc-meta">{item.mediaSize || 'File attachment'}</span>
                       </div>
                       <a
-                        href={item.media}
+                        href={sanitizeHref(item.media, { allowDataMedia: true }) || '#'}
                         download={item.mediaName || 'document'}
                         className="post-doc-download-btn"
                       >
