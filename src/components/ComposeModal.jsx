@@ -10,7 +10,7 @@ import {
   IconCollaborate,
   IconProofread,
   IconLink,
-  IconPlus,
+  IconPin,
   IconClock,
   IconVideo,
   IconArticle,
@@ -20,6 +20,7 @@ import {
 } from './Icons';
 import { COMMUNITIES, CATEGORIES, USERS } from '../data/initialData';
 import { sanitizeHref } from '../utils/urlUtils';
+import './ComposeModal.css';
 
 const MAX_CHARS = 500;
 const MAX_CHARS_ARTICLE = 3000;
@@ -58,11 +59,22 @@ export default function ComposeModal({
   const [proofreadMsg, setProofreadMsg] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [showSchedule, setShowSchedule] = useState(false);
-  const [showPlusMenu, setShowPlusMenu] = useState(false);
+  const [isReadingFile, setIsReadingFile] = useState(false);
+  const fileReader = useRef(null);
+  const identityRef = useRef(null);
 
   // Hidden file inputs
   const dialogRef = useRef(null);
   const collabRef = useRef(null);
+  const dateRef = useRef(null);
+
+  useEffect(() => {
+    if (showSchedule) dateRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showSchedule]);
+
+  useEffect(() => {
+    if (showCollaborators) collabRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [showCollaborators]);
   const mediaInputRef = useRef(null);
   const photoInputRef = useRef(null);
   const videoInputRef = useRef(null);
@@ -70,15 +82,16 @@ export default function ComposeModal({
 
   useEffect(() => {
     function handleClickOutside(e) {
+      if (!identityRef.current?.contains(e.target)) setShowIdentityMenu(false);
       if (collabRef.current && !collabRef.current.contains(e.target)) {
         setShowCollaborators(false);
       }
     }
-    if (showCollaborators) {
+    if (showCollaborators || showIdentityMenu) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCollaborators]);
+  }, [showCollaborators, showIdentityMenu]);
 
   const isArticle = currentMode === 'article';
   const charLimit = isArticle ? MAX_CHARS_ARTICLE : MAX_CHARS;
@@ -115,7 +128,7 @@ export default function ComposeModal({
     setProofreadMsg('');
     setScheduledAt('');
     setShowSchedule(false);
-    setShowPlusMenu(false);
+    setIsReadingFile(false);
 
     // If a real file was passed from the opener, use it; otherwise media starts clean
     if (intent?.initialMedia) {
@@ -129,6 +142,7 @@ export default function ComposeModal({
       setMediaName('');
       setMediaSize('');
     }
+    return () => fileReader.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, intent]);
 
@@ -152,7 +166,12 @@ export default function ComposeModal({
       else kind = 'document';
     }
 
+    fileReader.current?.abort();
     const reader = new FileReader();
+    fileReader.current = reader;
+    setIsReadingFile(true);
+    reader.onloadend = () => setIsReadingFile(false);
+    reader.onerror = () => setProofreadMsg('Could not read the attachment. Choose another file.');
     reader.onload = (event) => {
       setMedia(event.target.result);
       setMediaKind(kind);
@@ -223,10 +242,18 @@ export default function ComposeModal({
     );
   };
 
+  const postDisabled = currentUser.roleKey === 'student' || isReadingFile || charOver ||
+    (!text.trim() && !media && !(isArticle && articleTitle.trim()));
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!text.trim() && !media && !articleTitle.trim()) return;
-    if (charOver) return;
+    if (postDisabled) return;
+    const pendingLink = showLinkInput && linkInput.trim();
+    const finalLink = sanitizeHref(pendingLink || linkUrl);
+    if (pendingLink && !finalLink) {
+      setProofreadMsg('Enter a valid link before publishing.');
+      return;
+    }
 
     onPublishNotice({
       articleTitle: isArticle ? articleTitle.trim() : null,
@@ -238,7 +265,7 @@ export default function ComposeModal({
       mediaKind: mediaKind || null,
       mediaName: mediaName || null,
       mediaSize: mediaSize || null,
-      linkUrl: sanitizeHref(linkUrl) || null,
+      linkUrl: finalLink || null,
       comments: commentAudience,
       collaborators: collaborators.map((k) => users[k]).filter(Boolean),
       time: scheduledAt ? new Date(scheduledAt).toLocaleString() : 'Just now',
@@ -248,12 +275,12 @@ export default function ComposeModal({
     onClose();
   };
 
-  const postDisabled = (!text.trim() && !media && !articleTitle.trim()) || charOver;
 
   return (
     <dialog
       ref={dialogRef}
-      closedby="any"
+      closedby="closerequest"
+      aria-labelledby="compose-title"
       className="x-modal li-compose-modal"
       onClose={onClose}
     >
@@ -288,62 +315,8 @@ export default function ComposeModal({
       />
 
       <div className="modal-dialog-content">
-        {/* Identity row */}
-        <div className="li-compose-top">
-          <div className="li-compose-identity">
-            <UserAvatar user={currentUser} sizeClass="avatar-lg" />
-            <div className="li-compose-identity-text">
-              <div className="li-compose-name-wrap">
-                {currentUser.roleKey === 'admin' && onSwitchUser ? (
-                  <button
-                    type="button"
-                    className="li-compose-name-btn"
-                    onClick={() => setShowIdentityMenu((v) => !v)}
-                    aria-expanded={showIdentityMenu}
-                  >
-                    {currentUser.name}
-                    <IconChevronDown />
-                  </button>
-                ) : (
-                  <span className="li-compose-name-btn" style={{ cursor: 'default' }}>
-                    {currentUser.name}
-                  </span>
-                )}
-                {currentUser.roleKey === 'admin' && onSwitchUser && showIdentityMenu && (
-                  <div className="li-menu" role="menu">
-                    {Object.entries(users).map(([roleKey, u]) => (
-                      <button
-                        key={roleKey}
-                        type="button"
-                        className="li-menu-item"
-                        onClick={() => {
-                          setShowIdentityMenu(false);
-                          onSwitchUser(roleKey);
-                          const target = users[roleKey];
-                          if (target) {
-                            setBranch(target.branch === 'ALL' ? 'ALL' : target.branch);
-                          }
-                        }}
-                        role="menuitem"
-                      >
-                        <span className="avatar avatar-sm" style={{ background: u.avatarBg }}>
-                          <span>{u.avatarChar}</span>
-                        </span>
-                        <span>
-                          <span className="li-menu-item-name">{u.name}</span>
-                          <span className="li-menu-item-sub">{u.role}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="li-compose-sub">
-                {currentUser.role} · {currentUser.handle}
-              </div>
-            </div>
-          </div>
-
+        <header className="compose-heading">
+          <h2 id="compose-title">{isArticle ? 'New article' : 'New notice'}</h2>
           <button
             type="button"
             className="modal-close-btn"
@@ -352,427 +325,436 @@ export default function ComposeModal({
           >
             <IconClose className="li-icon" />
           </button>
-        </div>
-
-        {/* Audience / category pills */}
-        <div className="li-compose-pills">
-          <label className="li-pill" title="Who can see this notice">
-            <IconEye />
-            <span className="li-pill-label">Post to</span>
-            <select
-              className="li-pill-select"
-              value={branch}
-              onChange={(e) => setBranch(e.target.value)}
-            >
-              <option value="ALL">s/all (All Departments)</option>
-              {COMMUNITIES.map((b) => (
-                <option key={b.id} value={b.id}>{b.slug}</option>
-              ))}
-            </select>
-            <IconChevronDown />
-          </label>
-
-          <label className="li-pill" title="Notice category">
-            <IconTag />
-            <span className="li-pill-label">Category</span>
-            <select
-              className="li-pill-select"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <IconChevronDown />
-          </label>
-
-          <button
-            type="button"
-            className={`li-pill li-pill-important ${isImportant ? 'is-active' : ''}`}
-            onClick={() => setIsImportant((v) => !v)}
-            title="Mark as Important Notice (pins to top of feed in red)"
-            aria-pressed={isImportant}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span className="li-pill-label">Important</span>
-            {isImportant && <span className="li-pill-important-tag">PINNED</span>}
-          </button>
-
-          <label className="li-pill" title="Who can comment">
-            <IconCommentBubble />
-            <span className="li-pill-label">Comments</span>
-            <select
-              className="li-pill-select"
-              value={commentAudience}
-              onChange={(e) => setCommentAudience(e.target.value)}
-            >
-              {COMMENT_OPTIONS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-            <IconChevronDown />
-          </label>
-
-          <div className="li-pill-wrap" ref={collabRef}>
-            <button
-              type="button"
-              className={`li-pill li-pill-button ${collaborators.length > 0 ? 'active' : ''}`}
-              onClick={() => setShowCollaborators((v) => !v)}
-              aria-expanded={showCollaborators}
-              title="Add co-authors or faculty collaborators"
-            >
-              <IconCollaborate />
-              <span>
-                {collaborators.length > 0
-                  ? `Collaborators (${collaborators.length})`
-                  : 'Add collaborators'}
-              </span>
-              <IconChevronDown className={`li-collab-arrow ${showCollaborators ? 'open' : ''}`} />
-            </button>
-            {showCollaborators && (
-              <div className="li-menu li-collab-menu" role="menu">
-                <div className="li-collab-menu-header">
-                  <span className="li-collab-menu-title">Co-Authors & Faculty</span>
-                  {collaborators.length > 0 && (
-                    <button
-                      type="button"
-                      className="li-collab-clear-btn"
-                      onClick={() => setCollaborators([])}
-                    >
-                      Clear all
-                    </button>
-                  )}
-                </div>
-                {Object.entries(users)
-                  .filter(([roleKey, u]) => roleKey !== 'student' && roleKey !== currentUser.roleKey)
-                  .map(([roleKey, u]) => {
-                    const isSelected = collaborators.includes(roleKey);
-                    return (
-                      <button
-                        key={roleKey}
-                        type="button"
-                        className={`li-collab-item ${isSelected ? 'selected' : ''}`}
-                        onClick={() => toggleCollaborator(roleKey)}
-                        role="menuitemcheckbox"
-                        aria-checked={isSelected}
-                      >
-                        <span className="avatar avatar-sm" style={{ background: u.avatarBg, flexShrink: 0 }}>
-                          <span>{u.avatarChar}</span>
-                        </span>
-                        <div className="li-collab-item-info">
-                          <div className="li-collab-name-row">
-                            <span className="li-menu-item-name">{u.name}</span>
-                            <VerifiedBadge type={u.verifiedType} />
-                          </div>
-                          <span className="li-menu-item-sub">
-                            {u.department || u.role} · {u.handle}
-                          </span>
-                        </div>
-                        <div className={`li-collab-checkbox ${isSelected ? 'checked' : ''}`}>
-                          {isSelected && <IconCheck style={{ width: 12, height: 12 }} />}
-                        </div>
-                      </button>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Selected collaborators */}
-        {collaborators.length > 0 && (
-          <div className="li-collab-strip">
-            {collaborators.map((roleKey) => {
-              const u = users[roleKey];
-              if (!u) return null;
-              return (
-                <span key={roleKey} className="li-collab-chip">
-                  <span className="avatar avatar-sm" style={{ background: u.avatarBg }}>
-                    <span>{u.avatarChar}</span>
-                  </span>
-                  {u.name}
-                  <button
-                    type="button"
-                    onClick={() => toggleCollaborator(roleKey)}
-                    aria-label={`Remove ${u.name}`}
-                  >
-                    <IconClose className="li-icon-sm" />
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        )}
-
+        </header>
         <form onSubmit={handleSubmit} className="li-compose-form">
-          {/* Article mode headline */}
-          {isArticle && (
-            <input
-              type="text"
-              className="li-article-title-input"
-              placeholder="Headline / Article Title..."
-              value={articleTitle}
-              onChange={(e) => setArticleTitle(e.target.value)}
-              autoFocus
-            />
-          )}
-
-          <textarea
-            className="li-compose-textarea"
-            placeholder={isArticle ? 'Write the full body of your article here...' : 'Share an announcement, academic update, or campus notice...'}
-            rows={isArticle ? 8 : 5}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setProofreadMsg('');
-            }}
-          />
-
-          {/* Empty Upload Zone if in photo or video mode without media */}
-          {!media && currentMode === 'photo' && (
-            <button
-              type="button"
-              className="li-upload-zone"
-              style={{ width: '100%', border: '1px dashed var(--border-color)', background: 'transparent', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer' }}
-              onClick={() => photoInputRef.current?.click()}
-            >
-              <IconMedia className="li-upload-zone-icon" />
-              <div className="li-upload-zone-text">
-                <strong>Click to choose a photo</strong>
-                <span>Supports PNG, JPG, WebP, GIF from your device</span>
-              </div>
-              <span className="li-upload-zone-btn">Browse Photo</span>
-            </button>
-          )}
-
-          {!media && currentMode === 'video' && (
-            <button
-              type="button"
-              className="li-upload-zone"
-              style={{ width: '100%', border: '1px dashed var(--border-color)', background: 'transparent', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer' }}
-              onClick={() => videoInputRef.current?.click()}
-            >
-              <IconVideo className="li-upload-zone-icon video" />
-              <div className="li-upload-zone-text">
-                <strong>Click to choose a video</strong>
-                <span>Supports MP4, WebM, MOV video files</span>
-              </div>
-              <span className="li-upload-zone-btn">Browse Video</span>
-            </button>
-          )}
-
-          {/* Media Preview: Real Photo, Video, or Document */}
-          {media && (
-            <div className="li-compose-preview">
-              {mediaKind === 'video' ? (
-                <video
-                  src={media}
-                  controls
-                  playsInline
-                  className="li-preview-video"
-                />
-              ) : mediaKind === 'document' ? (
-                <div className="li-compose-preview-doc">
-                  <div className="li-compose-preview-doc-icon">
-                    <IconArticle style={{ width: 22, height: 22 }} />
+          <div className="compose-scroll">
+            {/* Identity row */}
+            <div className="li-compose-top">
+              <div className="li-compose-identity">
+                <UserAvatar user={currentUser} sizeClass="avatar-lg" />
+                <div className="li-compose-identity-text">
+                  <div className="li-compose-name-wrap" ref={identityRef}>
+                    {currentUser.roleKey === 'admin' && onSwitchUser ? (
+                      <button
+                        type="button"
+                        className="li-compose-name-btn"
+                        onClick={() => setShowIdentityMenu((v) => !v)}
+                        aria-expanded={showIdentityMenu}
+                      >
+                        {currentUser.name}
+                        <IconChevronDown />
+                      </button>
+                    ) : (
+                      <span className="li-compose-name-btn" style={{ cursor: 'default' }}>
+                        {currentUser.name}
+                      </span>
+                    )}
+                    {currentUser.roleKey === 'admin' && onSwitchUser && showIdentityMenu && (
+                      <div className="li-menu" role="menu">
+                        {Object.entries(users).filter(([roleKey]) => roleKey !== 'student').map(([roleKey, u]) => (
+                          <button
+                            key={roleKey}
+                            type="button"
+                            className="li-menu-item"
+                            onClick={() => {
+                              setShowIdentityMenu(false);
+                              onSwitchUser(roleKey);
+                              const target = users[roleKey];
+                              if (target) {
+                                setBranch(target.branch === 'ALL' ? 'ALL' : target.branch);
+                              }
+                            }}
+                            role="menuitem"
+                          >
+                            <span className="avatar avatar-sm" style={{ background: u.avatarBg }}>
+                              <span>{u.avatarChar}</span>
+                            </span>
+                            <span>
+                              <span className="li-menu-item-name">{u.name}</span>
+                              <span className="li-menu-item-sub">{u.role}</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <div className="li-compose-preview-doc-info">
-                    <span className="li-compose-preview-doc-title">{mediaName || 'Attached Document'}</span>
-                    <span className="li-compose-preview-doc-meta">{mediaSize || 'File'}</span>
+                  <div className="li-compose-sub">
+                    {currentUser.role} · {currentUser.handle}
                   </div>
                 </div>
-              ) : (
-                <img src={media} alt="Attachment preview" />
+              </div>
+
+              <button type="button" className="compose-mode" aria-pressed={isArticle}
+                onClick={() => setCurrentMode(isArticle ? 'text' : 'article')}>
+                <IconArticle /> Article
+              </button>
+            </div>
+            {/* Audience / category pills */}
+            <div className="compose-targets">
+              <label className="li-pill" title="Who can see this notice">
+                <IconEye />
+                <span className="li-pill-label">Audience</span>
+                <select
+                  className="li-pill-select"
+                  aria-label="Audience"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                >
+                  <option value="ALL">All departments</option>
+                  {COMMUNITIES.map((b) => (
+                    <option key={b.id} value={b.id}>{b.slug}</option>
+                  ))}
+                </select>
+                <IconChevronDown />
+              </label>
+
+              <label className="li-pill" title="Notice category">
+                <IconTag />
+                <span className="li-pill-label">Category</span>
+                <select
+                  className="li-pill-select"
+                  aria-label="Category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <IconChevronDown />
+              </label>
+
+            </div>
+
+            <div className="compose-editor">
+              {/* Article mode headline */}
+              {isArticle && (
+                <input
+                  type="text"
+                  className="li-article-title-input"
+                  aria-label="Article headline"
+                  placeholder="Article headline"
+                  value={articleTitle}
+                  onChange={(e) => setArticleTitle(e.target.value)}
+                  autoFocus
+                />
               )}
 
-              <div className="li-compose-preview-bar">
-                <span className="li-compose-preview-label">
-                  {mediaKind === 'video'
-                    ? `Video attached ${mediaName ? `· ${mediaName}` : ''} ${mediaSize ? `(${mediaSize})` : ''}`
-                    : mediaKind === 'document'
-                      ? `Document attached ${mediaName ? `· ${mediaName}` : ''}`
-                      : `Photo attached ${mediaName ? `· ${mediaName}` : ''} ${mediaSize ? `(${mediaSize})` : ''}`}
-                </span>
-                <button
-                  type="button"
-                  className="li-preview-remove"
-                  onClick={() => {
-                    setMedia('');
-                    setMediaKind(null);
-                    setMediaName('');
-                    setMediaSize('');
-                  }}
-                  aria-label="Remove attachment"
-                  title="Remove attachment"
-                >
-                  <IconClose className="li-icon" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Attached Link Chip */}
-          {linkUrl && (
-            <div className="li-link-chip">
-              <IconLink />
-              <span>{linkUrl}</span>
-              <button
-                type="button"
-                onClick={() => setLinkUrl('')}
-                title="Remove link"
-                aria-label="Remove link"
-              >
-                <IconClose style={{ width: 14, height: 14 }} />
-              </button>
-            </div>
-          )}
-
-          {/* Link Input Row */}
-          {showLinkInput && (
-            <div className="li-link-row">
-              <input
-                type="text"
-                className="li-link-input"
-                placeholder="Paste URL (e.g. vtu.ac.in or github.com/...)"
-                value={linkInput}
-                autoFocus
-                onChange={(e) => setLinkInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); handleAddLink(); }
-                  if (e.key === 'Escape') { e.preventDefault(); setShowLinkInput(false); }
+              <textarea
+                className="li-compose-textarea"
+                aria-label={isArticle ? 'Article body' : 'Notice text'}
+                placeholder={isArticle ? 'Write your article…' : 'What should students know?'}
+                rows={isArticle ? 8 : 5}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setProofreadMsg('');
                 }}
               />
-              <button type="button" className="li-link-add" onClick={handleAddLink}>Add Link</button>
-            </div>
-          )}
 
-          {/* Toolbar */}
-          <div className="li-compose-toolbar">
-            <button
-              type="button"
-              className="li-proofread-pill"
-              onClick={runProofread}
-              title="Clean formatting, spacing & capitalization"
-            >
-              <IconProofread />
-              <span>Proofread</span>
-            </button>
-
-            <span className={`compose-char-counter ${charOver ? 'over' : charCount > charLimit * 0.8 ? 'warn' : ''}`}>
-              {charCount}/{charLimit}
-            </span>
-
-            {proofreadMsg && <span className="li-proofread-msg">{proofreadMsg}</span>}
-
-            <div className="li-compose-tools">
-              {/* Media Picker Button: opens native device file chooser */}
-              <button
-                type="button"
-                className="li-tool-btn"
-                onClick={() => mediaInputRef.current?.click()}
-                title="Upload Photo or Video"
-                aria-label="Upload Photo or Video"
-              >
-                <IconMedia className="li-icon" />
-              </button>
-
-              {/* Link Button */}
-              <button
-                type="button"
-                className={`li-tool-btn ${showLinkInput || linkUrl ? 'active' : ''}`}
-                onClick={() => setShowLinkInput((v) => !v)}
-                title="Attach link"
-                aria-label="Attach link"
-              >
-                <IconLink />
-              </button>
-
-              {/* Plus Menu Button */}
-              <div style={{ position: 'relative' }}>
+              {/* Empty Upload Zone if in photo or video mode without media */}
+              {!media && currentMode === 'photo' && (
                 <button
                   type="button"
-                  className={`li-tool-btn ${showPlusMenu ? 'active' : ''}`}
-                  onClick={() => setShowPlusMenu((v) => !v)}
-                  title="More attachments"
-                  aria-label="More attachments"
+                  className="li-upload-zone"
+                  style={{ width: '100%', border: '1px dashed var(--border-color)', background: 'transparent', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                  onClick={() => photoInputRef.current?.click()}
                 >
-                  <IconPlus />
+                  <IconMedia className="li-upload-zone-icon" />
+                  <div className="li-upload-zone-text">
+                    <strong>Click to choose a photo</strong>
+                    <span>Supports PNG, JPG, WebP, GIF from your device</span>
+                  </div>
+                  <span className="li-upload-zone-btn">Browse Photo</span>
+                </button>
+              )}
+
+              {!media && currentMode === 'video' && (
+                <button
+                  type="button"
+                  className="li-upload-zone"
+                  style={{ width: '100%', border: '1px dashed var(--border-color)', background: 'transparent', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                  onClick={() => videoInputRef.current?.click()}
+                >
+                  <IconVideo className="li-upload-zone-icon video" />
+                  <div className="li-upload-zone-text">
+                    <strong>Click to choose a video</strong>
+                    <span>Supports MP4, WebM, MOV video files</span>
+                  </div>
+                  <span className="li-upload-zone-btn">Browse Video</span>
+                </button>
+              )}
+
+              {/* Media Preview: Real Photo, Video, or Document */}
+              {media && (
+                <div className="li-compose-preview">
+                  {mediaKind === 'video' ? (
+                    <video
+                      src={media}
+                      controls
+                      playsInline
+                      className="li-preview-video"
+                    />
+                  ) : mediaKind === 'document' ? (
+                    <div className="li-compose-preview-doc">
+                      <div className="li-compose-preview-doc-icon">
+                        <IconArticle style={{ width: 22, height: 22 }} />
+                      </div>
+                      <div className="li-compose-preview-doc-info">
+                        <span className="li-compose-preview-doc-title">{mediaName || 'Attached Document'}</span>
+                        <span className="li-compose-preview-doc-meta">{mediaSize || 'File'}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <img src={media} alt="Attachment preview" />
+                  )}
+
+                  <div className="li-compose-preview-bar">
+                    <span className="li-compose-preview-label">
+                      {mediaKind === 'video'
+                        ? `Video attached ${mediaName ? `· ${mediaName}` : ''} ${mediaSize ? `(${mediaSize})` : ''}`
+                        : mediaKind === 'document'
+                          ? `Document attached ${mediaName ? `· ${mediaName}` : ''}`
+                          : `Photo attached ${mediaName ? `· ${mediaName}` : ''} ${mediaSize ? `(${mediaSize})` : ''}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="li-preview-remove"
+                      onClick={() => {
+                        setMedia('');
+                        setMediaKind(null);
+                        setMediaName('');
+                        setMediaSize('');
+                      }}
+                      aria-label="Remove attachment"
+                      title="Remove attachment"
+                    >
+                      <IconClose className="li-icon" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Attached Link Chip */}
+              {linkUrl && (
+                <div className="li-link-chip">
+                  <IconLink />
+                  <span>{linkUrl}</span>
+                  <button
+                    type="button"
+                    onClick={() => setLinkUrl('')}
+                    title="Remove link"
+                    aria-label="Remove link"
+                  >
+                    <IconClose style={{ width: 14, height: 14 }} />
+                  </button>
+                </div>
+              )}
+
+              {/* Link Input Row */}
+              {showLinkInput && (
+                <div className="li-link-row">
+                  <input
+                    type="text"
+                    className="li-link-input"
+                    aria-label="Link URL"
+                    inputMode="url"
+                    placeholder="Paste a link"
+                    value={linkInput}
+                    autoFocus
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { e.preventDefault(); handleAddLink(); }
+                      if (e.key === 'Escape') { e.preventDefault(); setShowLinkInput(false); }
+                    }}
+                  />
+                  <button type="button" className="li-link-add" onClick={handleAddLink}>Add Link</button>
+                </div>
+              )}
+
+              {/* Toolbar */}
+              <div className="li-compose-toolbar">
+                <button
+                  type="button"
+                  className="li-proofread-pill"
+                  onClick={runProofread}
+                  title="Clean formatting, spacing & capitalization"
+                >
+                  <IconProofread />
+                  <span>Proofread</span>
                 </button>
 
-                {showPlusMenu && (
-                  <div className="li-menu li-menu-right" style={{ bottom: 'calc(100% + 8px)', top: 'auto', minWidth: 200 }} role="menu">
-                    <button
-                      type="button"
-                      className="li-menu-item"
-                      onClick={() => {
-                        setShowPlusMenu(false);
-                        docInputRef.current?.click();
-                      }}
-                      role="menuitem"
-                    >
-                      <IconArticle style={{ width: 18, height: 18 }} />
-                      <span className="li-menu-item-name">Attach PDF / Document</span>
-                    </button>
+                <div className="li-compose-tools">
+                  {/* Media Picker Button: opens native device file chooser */}
+                  <button
+                    type="button"
+                    className="li-tool-btn"
+                    onClick={() => mediaInputRef.current?.click()}
+                    title="Upload Photo or Video"
+                    aria-label="Upload Photo or Video"
+                  >
+                    <IconMedia className="li-icon" />
+                  </button>
 
-                    <button
-                      type="button"
-                      className="li-menu-item"
-                      onClick={() => {
-                        setShowPlusMenu(false);
-                        setCurrentMode((m) => (m === 'article' ? 'text' : 'article'));
-                      }}
-                      role="menuitem"
-                    >
-                      <IconTag style={{ width: 18, height: 18 }} />
-                      <span className="li-menu-item-name">
-                        {isArticle ? 'Switch to Standard Post' : 'Switch to Article Mode'}
-                      </span>
-                    </button>
+                  {/* Link Button */}
+                  <button
+                    type="button"
+                    className={`li-tool-btn ${showLinkInput || linkUrl ? 'active' : ''}`}
+                    onClick={() => setShowLinkInput((v) => !v)}
+                    title="Attach link"
+                    aria-label="Attach link"
+                  >
+                    <IconLink />
+                  </button>
+
+                  <button type="button" className="li-tool-btn" aria-label="Attach document"
+                    title="Attach PDF or document" onClick={() => docInputRef.current?.click()}>
+                    <IconArticle />
+                  </button>
+                </div>
+              </div>
+              {(isReadingFile || proofreadMsg) && (
+                <p className="compose-feedback" role="status">{isReadingFile ? 'Reading attachment…' : proofreadMsg}</p>
+              )}
+            </div>
+
+            <div className="compose-settings">
+              <button type="button" className="li-pill compose-pin" aria-pressed={isImportant}
+                onClick={() => setIsImportant((value) => !value)}>
+                <IconPin filled={isImportant} />
+                <span>Pin as important</span>
+                <span className="compose-switch" aria-hidden="true" />
+              </button>
+              <label className="li-pill" title="Who can comment">
+                <IconCommentBubble />
+                <span className="li-pill-label">Comments</span>
+                <select
+                  className="li-pill-select"
+                  aria-label="Comments"
+                  value={commentAudience}
+                  onChange={(e) => setCommentAudience(e.target.value)}
+                >
+                  {COMMENT_OPTIONS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+                <IconChevronDown />
+              </label>
+
+              <div className="li-pill-wrap" ref={collabRef}>
+                <button
+                  type="button"
+                  className={`li-pill li-pill-button ${collaborators.length > 0 ? 'active' : ''}`}
+                  onClick={() => setShowCollaborators((v) => !v)}
+                  aria-expanded={showCollaborators}
+                  title="Add co-authors or faculty collaborators"
+                >
+                  <IconCollaborate />
+                  <span>
+                    {collaborators.length > 0
+                      ? `Collaborators (${collaborators.length})`
+                      : 'Add collaborators'}
+                  </span>
+                  <IconChevronDown className={`li-collab-arrow ${showCollaborators ? 'open' : ''}`} />
+                </button>
+                {showCollaborators && (
+                  <div className="li-menu li-collab-menu" role="menu">
+                    <div className="li-collab-menu-header">
+                      <span className="li-collab-menu-title">Co-Authors & Faculty</span>
+                      {collaborators.length > 0 && (
+                        <button
+                          type="button"
+                          className="li-collab-clear-btn"
+                          onClick={() => setCollaborators([])}
+                        >
+                          Clear all
+                        </button>
+                      )}
+                    </div>
+                    {Object.entries(users)
+                      .filter(([roleKey, u]) => roleKey !== 'student' && roleKey !== currentUser.roleKey)
+                      .map(([roleKey, u]) => {
+                        const isSelected = collaborators.includes(roleKey);
+                        return (
+                          <button
+                            key={roleKey}
+                            type="button"
+                            className={`li-collab-item ${isSelected ? 'selected' : ''}`}
+                            onClick={() => toggleCollaborator(roleKey)}
+                            role="menuitemcheckbox"
+                            aria-checked={isSelected}
+                          >
+                            <span className="avatar avatar-sm" style={{ background: u.avatarBg, flexShrink: 0 }}>
+                              <span>{u.avatarChar}</span>
+                            </span>
+                            <div className="li-collab-item-info">
+                              <div className="li-collab-name-row">
+                                <span className="li-menu-item-name">{u.name}</span>
+                                <VerifiedBadge type={u.verifiedType} />
+                              </div>
+                              <span className="li-menu-item-sub">
+                                {u.department || u.role} · {u.handle}
+                              </span>
+                            </div>
+                            <div className={`li-collab-checkbox ${isSelected ? 'checked' : ''}`}>
+                              {isSelected && <IconCheck style={{ width: 12, height: 12 }} />}
+                            </div>
+                          </button>
+                        );
+                      })}
                   </div>
                 )}
               </div>
             </div>
-          </div>
 
-          {/* Footer */}
-          <div className="li-compose-footer">
-            {showSchedule && (
-              <input
-                type="datetime-local"
-                className="li-schedule-input"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-              />
+            {/* Selected collaborators */}
+            {collaborators.length > 0 && (
+              <div className="li-collab-strip">
+                {collaborators.map((roleKey) => {
+                  const u = users[roleKey];
+                  if (!u) return null;
+                  return (
+                    <span key={roleKey} className="li-collab-chip">
+                      <span className="avatar avatar-sm" style={{ background: u.avatarBg }}>
+                        <span>{u.avatarChar}</span>
+                      </span>
+                      {u.name}
+                      <button
+                        type="button"
+                        onClick={() => toggleCollaborator(roleKey)}
+                        aria-label={`Remove ${u.name}`}
+                      >
+                        <IconClose className="li-icon-sm" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
             )}
 
-            <button
-              type="button"
-              className={`li-schedule-btn ${showSchedule ? 'active' : ''}`}
-              onClick={() => setShowSchedule((v) => !v)}
-              title="Schedule notice publication"
-              aria-label="Schedule notice publication"
-            >
+            {showSchedule && (
+              <label className="compose-date" ref={dateRef}>
+                Post date
+                <input type="datetime-local" className="li-schedule-input" value={scheduledAt}
+                  onChange={(event) => setScheduledAt(event.target.value)} />
+                <span>This changes the displayed date. The notice publishes immediately.</span>
+              </label>
+            )}
+          </div>
+          <div className="li-compose-footer">
+            <button type="button" className="li-schedule-btn" aria-expanded={showSchedule}
+              onClick={() => {
+                if (showSchedule) setScheduledAt('');
+                setShowSchedule(!showSchedule);
+              }}>
               <IconClock />
+              {showSchedule ? 'Use now' : 'Post date'}
             </button>
+            <span className={`compose-char-counter ${charOver ? 'over' : charCount > charLimit * 0.8 ? 'warn' : ''}`}>
+              {charCount}/{charLimit}
+            </span>
 
-            <button type="submit" className="li-post-btn" disabled={postDisabled}>
-              {scheduledAt ? 'Schedule' : 'Post'}
-            </button>
+            <button type="submit" className="li-post-btn" disabled={postDisabled}>Publish</button>
           </div>
         </form>
       </div>

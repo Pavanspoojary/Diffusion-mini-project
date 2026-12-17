@@ -6263,39 +6263,7 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
     padding: 14px;
   }
 
-  /* Compose Modal on Mobile: No empty void, fills viewport gracefully, footer docked at bottom */
-  .li-compose-modal .modal-dialog-content {
-    flex: 1 !important;
-    height: 100% !important;
-    max-height: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
 
-  .li-compose-modal .li-compose-form {
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .li-compose-modal .li-compose-textarea {
-    flex: 1 !important;
-    min-height: 160px !important;
-    resize: none !important;
-  }
-
-  .li-compose-modal .li-compose-footer {
-    margin-top: auto !important;
-    position: sticky !important;
-    bottom: 0 !important;
-    background-color: var(--dialog-bg) !important;
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-    z-index: 5 !important;
-  }
 }
 
 

@@ -1,0 +1,352 @@
+dialog.x-modal.li-compose-modal[open] {
+  --compose-space: clamp(12px, 3.8vw, 20px);
+  --compose-surface: var(--card-bg);
+  width: min(94%, 570px);
+  height: min(90dvh, 800px);
+  max-height: 94dvh;
+  border: none;
+  border-radius: 26px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .li-compose-modal[open] {
+  --compose-surface: #fff;
+  background: #f2f2f5;
+}
+
+.li-compose-modal[open] .modal-dialog-content {
+  height: 100%;
+  max-height: 100%;
+  background: transparent;
+}
+
+.compose-heading,
+.li-compose-modal[open] .li-compose-top,
+.li-compose-modal[open] .li-compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--compose-space);
+  flex: none;
+  gap: 8px;
+}
+
+.compose-heading h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.compose-heading .modal-close-btn {
+  width: 44px;
+  height: 44px;
+  background: var(--compose-surface);
+  border-radius: 50%;
+}
+
+.compose-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--compose-space) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.compose-scroll > * {
+  flex: none;
+}
+
+.li-compose-modal[open] .li-compose-top {
+  padding: 2px 0;
+}
+
+.li-compose-modal .li-compose-identity .avatar-lg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  font-size: 17px;
+}
+
+.li-compose-modal .li-compose-name-wrap {
+  max-width: 100%;
+}
+
+.li-compose-modal .li-compose-name-btn {
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.li-compose-modal .li-menu {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin-top: 4px;
+  box-shadow: none;
+}
+
+.li-compose-modal .li-compose-name-wrap .li-menu {
+  position: absolute;
+  width: min(270px, 70vw);
+  max-height: 40dvh;
+  overflow: auto;
+  box-shadow: var(--shadow-popover);
+}
+
+.compose-mode,
+.compose-targets .li-pill,
+.compose-settings .li-pill,
+.li-compose-modal .li-compose-footer .li-schedule-btn {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--text-primary);
+  background: var(--compose-surface);
+  border: none;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 16px;
+}
+
+.compose-mode {
+  border-radius: 24px;
+  flex: none;
+}
+
+.compose-mode[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent-color);
+}
+
+.compose-scroll :is(.li-pill, .compose-mode, .li-tool-btn, .li-proofread-pill) > svg,
+.li-compose-modal .li-schedule-btn svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.compose-targets {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 8px;
+}
+
+.compose-targets .li-pill {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px;
+  padding: 10px 12px;
+}
+
+html[data-theme="light"] .compose-targets .li-pill:first-child {
+  background: linear-gradient(120deg, #e6ecff, #d9e1ff);
+}
+
+html[data-theme="light"] .compose-targets .li-pill:last-child {
+  background: linear-gradient(120deg, #f2e7ff, #f7dfef);
+}
+
+.compose-targets .li-pill > svg:first-child {
+  width: 14px;
+  height: 14px;
+}
+
+.compose-targets .li-pill-label {
+  font-size: 12px;
+}
+
+.compose-targets .li-pill > svg:last-child {
+  position: absolute;
+  right: 10px;
+  bottom: 11px;
+  width: 14px;
+  pointer-events: none;
+}
+
+.compose-targets .li-pill-select {
+  grid-column: 1 / -1;
+  max-width: none;
+  width: 100%;
+  padding-right: 16px;
+  text-overflow: ellipsis;
+}
+
+.compose-targets .li-pill-select,
+.compose-settings .li-pill-select {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.compose-editor,
+.compose-settings,
+.compose-date {
+  background: var(--compose-surface);
+  border-radius: 20px;
+}
+
+.compose-scroll .compose-editor {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.li-compose-modal .compose-editor .li-compose-textarea {
+  flex: 1 0 auto;
+  min-height: 135px;
+  resize: none;
+}
+
+.compose-editor .li-compose-toolbar {
+  border-top: 1px solid var(--border-color);
+  margin: 0 10px;
+  padding: 5px 0;
+  gap: 2px;
+}
+
+.compose-editor .li-proofread-pill,
+.compose-editor .li-tool-btn {
+  min-height: 44px;
+  border: 0;
+  padding: 0 8px;
+}
+
+.compose-editor .li-tool-btn {
+  width: 44px;
+  color: var(--text-primary);
+}
+
+.compose-editor .li-tool-btn.active {
+  background: var(--accent-subtle);
+}
+
+.compose-feedback {
+  margin: 0 14px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.compose-settings {
+  padding: 2px 14px;
+}
+
+.compose-settings .li-pill {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.compose-settings .li-pill-label {
+  color: inherit;
+}
+
+.compose-settings .li-pill-select {
+  margin-left: auto;
+  max-width: 58%;
+  text-align: right;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+
+.compose-settings > .li-pill + .li-pill,
+.compose-settings .li-pill-wrap {
+  border-top: 1px solid var(--border-color);
+}
+
+.compose-switch {
+  margin-left: auto;
+  width: 38px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--text-muted);
+}
+
+.compose-switch::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+}
+
+.compose-pin[aria-pressed="true"] .compose-switch {
+  background: var(--accent-color);
+}
+
+.compose-pin[aria-pressed="true"] .compose-switch::before {
+  transform: translateX(16px);
+  background: var(--accent-ink);
+}
+
+.compose-settings .li-collab-arrow {
+  margin-left: auto;
+}
+
+.compose-date {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  font-size: 13px;
+}
+
+.compose-date .li-schedule-input,
+.compose-editor .li-link-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.compose-date .li-schedule-input {
+  width: 100%;
+}
+
+.compose-date span {
+  color: var(--text-secondary);
+}
+
+.li-compose-modal[open] .li-compose-footer {
+  background: var(--compose-surface);
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.li-compose-modal .li-compose-footer .li-schedule-btn {
+  width: auto;
+  padding: 0 4px;
+}
+
+.li-compose-modal .compose-char-counter {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.li-compose-modal .li-post-btn {
+  min-height: 44px;
+  padding: 8px 20px;
+}
+
+.li-compose-modal :is(.li-pill, .compose-editor):focus-within {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  dialog.x-modal.li-compose-modal[open] {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+
+  .compose-heading {
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  }
+}
