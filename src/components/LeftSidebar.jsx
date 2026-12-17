@@ -18,7 +18,6 @@ export default function LeftSidebar({
   activeNav,
   setActiveNav,
   currentUser,
-  onSwitchUser,
   users,
   onOpenCompose,
   onOpenDisplay,
