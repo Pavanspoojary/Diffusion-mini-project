@@ -538,14 +538,14 @@ export default function App() {
           const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
           const diff = currentScrollY - lastScrollYRef.current;
 
-          if (currentScrollY <= 60) {
+          if (currentScrollY <= 24) {
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
-          } else if (diff > 8) {
+          } else if (diff > 5) {
             // Scrolling down feed (swiping up) -> auto hide dock & top header
             setIsBottomNavHidden(true);
             setIsHeaderHidden(true);
-          } else if (diff < -8) {
+          } else if (diff < -5) {
             // Scrolling up feed (swiping down) -> show dock & top header
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
