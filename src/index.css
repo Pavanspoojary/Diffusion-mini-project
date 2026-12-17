@@ -17,7 +17,7 @@
   --search-bg: #f5f5f7;
   --header-bg: #ffffff;
   --post-btn-bg: var(--accent-color);
-  --post-btn-color: #ffffff;
+  --post-btn-color: var(--accent-ink, #ffffff);
   --accent-ink: #fff;
   --card-bg: #ffffff;
   --dialog-bg: #ffffff;
@@ -347,7 +347,7 @@ html[data-theme="light"] .auth-mobile-logo {
   margin-top: 14px;
   width: 90%;
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-weight: 700;
   font-size: 17px;
   padding: 14px 0;
@@ -770,7 +770,7 @@ html[data-theme="light"] .auth-mobile-logo {
 .filter-pill.active {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 /* Category & Sort Dropdown Bar */
@@ -1193,7 +1193,7 @@ html[data-theme="light"] .auth-mobile-logo {
 .cal-quick-pill.active {
   border-color: var(--accent-color);
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .cal-clear-pill {
@@ -1282,7 +1282,7 @@ html[data-theme="light"] .auth-mobile-logo {
 .cal-month-cell.selected {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .cal-month-cell.selected .cal-dot {
@@ -1367,7 +1367,7 @@ html[data-theme="light"] .auth-mobile-logo {
 .cal-day-cell.range-end {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-weight: 700;
   opacity: 1;
 }
@@ -1956,7 +1956,7 @@ html[data-theme="light"] .community-online-pill {
 
 .community-join-btn {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -2730,7 +2730,7 @@ dialog.x-modal.li-compose-modal {
 .li-collab-checkbox.checked {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .li-collab-arrow {
@@ -2979,7 +2979,7 @@ dialog.x-modal.li-compose-modal {
 .li-upload-zone-btn:hover {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .li-compose-preview {
@@ -3137,7 +3137,7 @@ dialog.x-modal.li-compose-modal {
 
 .li-link-add {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -3248,7 +3248,7 @@ html[data-theme="light"] .li-schedule-input {
 
 .li-post-btn {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-family: inherit;
   font-weight: 700;
   font-size: 15px;
@@ -4545,7 +4545,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
   padding: 0 14px;
   border-radius: 9999px;
   background-color: var(--accent-color);
-  color: #ffffff !important;
+  color: var(--accent-ink, #ffffff) !important;
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
@@ -4562,7 +4562,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
   opacity: 0.94;
   transform: translateY(-1px);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
-  color: #ffffff !important;
+  color: var(--accent-ink, #ffffff) !important;
 }
 
 .web-launch-btn:active {
@@ -10309,7 +10309,7 @@ html[data-theme="dark"] .feed-filter-btn.highlighted,
 html[data-theme="dim"] .feed-filter-btn.highlighted {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .feed-filter-clear-btn {
@@ -11144,7 +11144,7 @@ html[data-theme="dim"] .campus-highlight-card {
 
 .notices-segment-btn.active {
   background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-weight: 700;
   box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--accent-color) 42%, transparent);
 }
