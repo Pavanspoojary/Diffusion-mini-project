@@ -2,7 +2,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
-import { IconClose, IconQR, IconCheck, IconCamera, IconMedia } from './Icons';
+import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy } from './Icons';
+
+function getEventAttendanceCode(evt, type = 'entry') {
+  if (!evt?.id) return '';
+  const seed = `${evt.id}:${evt.qrPayload || evt.title}:${type}`;
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const suffix = (hash >>> 0).toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').padStart(4, '0').slice(-4);
+  return `${type === 'exit' ? 'EX' : 'IN'}${suffix}`;
+}
 
 export default function QRAttendanceModal({
   isOpen,
@@ -32,6 +44,8 @@ export default function QRAttendanceModal({
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraDevices, setCameraDevices] = useState([]);
   const [selectedCameraIdx, setSelectedCameraIdx] = useState(0);
+  const [manualCode, setManualCode] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const dialogRef = useRef(null);
   const scannerRef = useRef(null);
@@ -64,10 +78,12 @@ export default function QRAttendanceModal({
   // Coordinator: Generate QR code when event or qrType changes
   useEffect(() => {
     if (event && isOpen) {
+      const activeCode = getEventAttendanceCode(event, qrType);
       const payload = JSON.stringify({
         eventId: event.id,
         eventTitle: event.title,
         type: qrType,
+        code: activeCode,
         token: `${event.qrPayload || event.id}_${qrType.toUpperCase()}_${Date.now()}`
       });
 
@@ -271,32 +287,78 @@ export default function QRAttendanceModal({
     setScanError('');
     setScanStep('starting');
 
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     try {
       const scanner = new Html5Qrcode('qr-file-detector');
       const decodedText = await scanner.scanFile(file, true);
+      try { scanner.clear(); } catch {}
       handleVerifyDecodedQR(decodedText);
     } catch (err) {
       setScanStep('error');
-      setScanError('Could not detect a valid QR code in this image. Try a clearer photo.');
+      setScanError('Could not detect a valid QR code in this image. Try a clearer photo or enter the attendance code.');
     }
   };
 
-  // Fast demo verification fallback
-  const handleFastVerify = (type) => {
+  // Real code-based verification fallback (for devices without camera)
+  const handleVerifyManualCode = (e) => {
+    e.preventDefault();
+    setScanError('');
+    const normalized = manualCode.trim().toUpperCase();
+    if (!normalized) {
+      setScanError('Please enter the 6-character attendance code provided by the coordinator.');
+      return;
+    }
+
+    const candidates = internalEvents.length > 0 ? internalEvents : (event ? [event] : []);
+    let matchedEvent = null;
+    let detectedType = null;
+
+    for (const candidate of candidates) {
+      if (getEventAttendanceCode(candidate, 'entry') === normalized) {
+        matchedEvent = candidate;
+        detectedType = 'entry';
+        break;
+      }
+      if (getEventAttendanceCode(candidate, 'exit') === normalized) {
+        matchedEvent = candidate;
+        detectedType = 'exit';
+        break;
+      }
+      if (candidate.qrPayload && candidate.qrPayload.toUpperCase() === normalized) {
+        matchedEvent = candidate;
+        const hasEntry = candidate.attendance?.some((a) => a.usn === currentUser.usn);
+        detectedType = hasEntry ? 'exit' : 'entry';
+        break;
+      }
+    }
+
+    if (!matchedEvent || !detectedType) {
+      setScanError('Invalid attendance code. Check with your event coordinator and try again.');
+      return;
+    }
+
+    if (matchedEvent.id !== event?.id) {
+      setSelectedEventId(matchedEvent.id);
+    }
+
+    const targetExisting = matchedEvent.attendance?.find((a) => a.usn === currentUser.usn);
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const newRecord = {
       usn: currentUser.usn,
       name: currentUser.name,
-      checkIn: type === 'entry' ? timeStr : (existingAttendance?.checkIn || '09:00 AM'),
-      checkOut: type === 'exit' ? timeStr : 'In Progress',
-      status: type === 'exit' ? 'Completed' : 'Checked In'
+      checkIn: detectedType === 'entry' ? timeStr : (targetExisting?.checkIn || timeStr),
+      checkOut: detectedType === 'exit' ? timeStr : (targetExisting?.checkOut || 'In Progress'),
+      status: detectedType === 'exit' ? 'Completed' : 'Checked In'
     };
 
-    onRecordAttendance(event.id, newRecord);
-    setScanResult({ ...newRecord, actionType: type });
+    onRecordAttendance(matchedEvent.id, newRecord);
+    setScanResult({ ...newRecord, actionType: detectedType });
     setScanStep('success');
+    setManualCode('');
     stopScannerSafely();
   };
 
@@ -406,8 +468,31 @@ export default function QRAttendanceModal({
               <div className="qr-canvas-box">
                 {qrDataUrl && <img src={qrDataUrl} alt="Event QR Code" className="qr-code-img" />}
               </div>
+
+              <div className="qr-manual-code-display">
+                <span className="qr-manual-code-label">
+                  {qrType === 'exit' ? 'Exit Code' : 'Entry Code'}:
+                </span>
+                <strong className="qr-manual-code-value">{getEventAttendanceCode(event, qrType)}</strong>
+                <button
+                  type="button"
+                  className="qr-copy-code-btn"
+                  onClick={() => {
+                    const code = getEventAttendanceCode(event, qrType);
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(code).catch(() => {});
+                    }
+                    setCopiedCode(true);
+                    setTimeout(() => setCopiedCode(false), 1500);
+                  }}
+                >
+                  <IconCopy style={{ width: 13, height: 13 }} />
+                  <span>{copiedCode ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+
               <span className="qr-helper-text">
-                Display this official QR on projector or kiosk. Students scan using their phone camera to record verified attendance.
+                Students can scan this QR with their camera or enter the 6-character code above.
               </span>
 
               {/* Attendance Roster Summary */}
@@ -588,16 +673,15 @@ export default function QRAttendanceModal({
                   )}
 
                   {/* Controls */}
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <div className="qr-controls-row">
                     {!isCameraActive ? (
                       <button
                         type="button"
-                        className="btn-primary-post"
+                        className="btn-primary-post qr-primary-btn"
                         onClick={() => handleStartCamera()}
-                        style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       >
                         <IconCamera style={{ width: 16, height: 16 }} />
-                        <span>Start Camera Scanner</span>
+                        <span>Start Camera</span>
                       </button>
                     ) : (
                       <>
@@ -605,7 +689,6 @@ export default function QRAttendanceModal({
                           type="button"
                           className="btn-qr-action"
                           onClick={stopScannerSafely}
-                          style={{ fontSize: 13 }}
                         >
                           Stop Camera
                         </button>
@@ -613,10 +696,9 @@ export default function QRAttendanceModal({
                           type="button"
                           className="btn-qr-action"
                           onClick={handleFlipCamera}
-                          style={{ fontSize: 13 }}
-                          title={cameraDevices.length > 1 ? `Switch camera (${selectedCameraIdx + 1} of ${cameraDevices.length})` : 'Only 1 camera detected on this computer'}
+                          title={cameraDevices.length > 1 ? `Switch camera (${selectedCameraIdx + 1} of ${cameraDevices.length})` : 'Only 1 camera detected'}
                         >
-                          Flip Camera {cameraDevices.length > 1 ? `(${selectedCameraIdx + 1}/${cameraDevices.length})` : ''}
+                          Flip {cameraDevices.length > 1 ? `(${selectedCameraIdx + 1}/${cameraDevices.length})` : 'Cam'}
                         </button>
                       </>
                     )}
@@ -624,12 +706,11 @@ export default function QRAttendanceModal({
                     {/* File upload scanner fallback */}
                     <button
                       type="button"
-                      className="btn-qr-action"
+                      className="btn-qr-action qr-secondary-btn"
                       onClick={() => fileInputRef.current?.click()}
-                      style={{ fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     >
-                      <IconMedia style={{ width: 14, height: 14 }} />
-                      <span>Upload QR Photo</span>
+                      <IconMedia style={{ width: 15, height: 15 }} />
+                      <span>Upload QR</span>
                     </button>
                     <input
                       ref={fileInputRef}
@@ -638,18 +719,31 @@ export default function QRAttendanceModal({
                       style={{ display: 'none' }}
                       onChange={handleFileUpload}
                     />
-
-                    {/* Fast verification fallback for presentations without camera access */}
-                    <button
-                      type="button"
-                      className="btn-qr-action"
-                      onClick={() => handleFastVerify(existingAttendance ? 'exit' : 'entry')}
-                      style={{ fontSize: 13 }}
-                      title="Quick verification without camera hardware"
-                    >
-                      Quick Verify ({existingAttendance ? 'Exit' : 'Entry'})
-                    </button>
                   </div>
+
+                  {/* Manual Attendance Code Fallback (No Quick Verify / Fake Entry) */}
+                  <div className="qr-code-divider">
+                    <span>or enter attendance code</span>
+                  </div>
+
+                  <form className="qr-code-entry-form" onSubmit={handleVerifyManualCode}>
+                    <input
+                      type="text"
+                      className="qr-code-entry-input"
+                      placeholder="Enter code (e.g. IN4K9P)"
+                      value={manualCode}
+                      onChange={(e) => {
+                        setManualCode(e.target.value.toUpperCase());
+                        if (scanError) setScanError('');
+                      }}
+                      maxLength={24}
+                      autoComplete="off"
+                      aria-label="Attendance code"
+                    />
+                    <button type="submit" className="btn-primary-post qr-code-verify-btn">
+                      Verify
+                    </button>
+                  </form>
 
                   {/* Hidden file reader target container */}
                   <div id="qr-file-detector" style={{ display: 'none' }} />
