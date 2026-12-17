@@ -118,7 +118,8 @@
   html[data-theme] .notice-feed .unstop-notice-card:hover {
     min-width: 0;
     margin: 0;
-    padding: 12px 13px 4px;
+    gap: 0;
+    padding: 12px 14px 8px;
     background: var(--notice-card);
     border: 1px solid var(--border-color);
     border-radius: 15px;
@@ -166,7 +167,7 @@
   }
 
   .notice-feed .notice-card-content {
-    margin-top: 8px;
+    margin-top: 6px;
     min-width: 0;
   }
 
@@ -195,7 +196,9 @@
 
   .notice-feed .notice-read-more {
     align-items: center;
-    min-height: 32px;
+    margin-top: 2px;
+    min-height: 26px;
+    padding: 0;
     font-size: 12px;
     font-weight: 700;
     color: var(--text-primary);
@@ -279,8 +282,8 @@
   }
 
   .notice-feed .unstop-card-actions .x-action-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 36px;
+    min-height: 36px;
   }
 
   .notice-feed .unstop-card-actions .x-action-icon-wrap svg {
