@@ -2289,13 +2289,16 @@ select option {
   outline: none;
 }
 
-.li-composer button:focus-visible,
+.li-composer button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-color) 32%, transparent);
+  outline-offset: 2px;
+}
+
 .li-compose-modal button:focus-visible,
 .li-compose-modal select:focus-visible,
 .li-compose-modal textarea:focus-visible,
 .li-compose-modal input:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  outline: none;
 }
 
 /* --- Inline "Start a post" bar --- */
