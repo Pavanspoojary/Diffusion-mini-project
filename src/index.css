@@ -11688,11 +11688,6 @@ html[data-theme="dim"] .notices-unified-controls .feed-filter-btn.highlighted {
   border-color: var(--border-color) !important;
 }
 
-html[data-theme] .notices-unified-controls .notices-primary-sort-wrap .feed-filter-btn {
-  background: var(--accent-color) !important;
-  color: var(--accent-ink) !important;
-}
-
 .notices-unified-controls .feed-filter-btn :is(.feed-filter-icon, .feed-filter-arrow, .feed-filter-value) {
   color: inherit !important;
 }
