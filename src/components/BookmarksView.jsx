@@ -318,9 +318,30 @@ export default function BookmarksView({
 
         {/* Filter & Search Bar: Only shown when user has saved bookmarks */}
         {totalBookmarks > 0 && (
-          <div className="feed-filter-bar">
-            <div className="feed-filter-group" style={{ flexWrap: 'wrap', gap: 8 }}>
-              {/* Category Filter */}
+          <div className="saved-toolbar">
+            <div className="search-input-box saved-search-box">
+              <IconSearch className="search-icon" />
+              <input
+                type="search"
+                className="search-input"
+                aria-label="Search saved notices"
+                placeholder="Search saved notices..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="mobile-inline-search-close"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <IconClose style={{ width: 12, height: 12 }} />
+                </button>
+              )}
+            </div>
+
+            <div className="saved-controls-row">
               <FilterDropdown
                 label="Category"
                 value={selectedCategory}
@@ -328,57 +349,14 @@ export default function BookmarksView({
                 onChange={setSelectedCategory}
                 icon={IconTag}
               />
-
-              {/* Sort Filter */}
               <FilterDropdown
-                label="Sort by"
+                label="Sort"
                 value={sort}
                 options={['New', 'Old', 'Top']}
                 onChange={setSort}
                 icon={IconSort}
               />
-
-              {/* Search Within Bookmarks */}
-              <div className="bookmarks-search-box">
-                <IconSearch className="bookmarks-search-icon" style={{ width: 14, height: 14 }} />
-                <input
-                  type="text"
-                  className="bookmarks-search-input"
-                  aria-label="Search saved notices"
-                  placeholder="Search saved notices..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="bookmarks-search-clear"
-                    onClick={() => setSearchQuery('')}
-                    title="Clear search"
-                  >
-                    <IconClose style={{ width: 12, height: 12 }} />
-                  </button>
-                )}
-              </div>
-
-              {(selectedCategory !== 'All' || searchQuery) && (
-                <button
-                  type="button"
-                  className="feed-filter-clear-btn"
-                  onClick={() => {
-                    setSelectedCategory('All');
-                    setSearchQuery('');
-                  }}
-                  title="Reset filters"
-                >
-                  Reset
-                </button>
-              )}
             </div>
-
-            <span className="feed-filter-count">
-              {sortedAnnouncements.length} {sortedAnnouncements.length === 1 ? 'notice' : 'notices'}
-            </span>
           </div>
         )}
       </div>
