@@ -21,6 +21,7 @@ import {
 } from './Icons';
 import ProfilePhotoModal from './ProfilePhotoModal';
 import LecturerEditModal from './LecturerEditModal';
+import { sanitizeHref } from '../utils/urlUtils';
 
 export default function LecturerProfileDetail({
   lecturer,
@@ -474,11 +475,11 @@ export default function LecturerProfileDetail({
           </div>
         </div>
 
-        {(lecturer.contact?.linkedin || lecturer.contact?.scholar || lecturer.contact?.website) && (
+        {(sanitizeHref(lecturer.contact?.linkedin) || sanitizeHref(lecturer.contact?.scholar) || sanitizeHref(lecturer.contact?.website)) && (
           <div className="li-external-links-row">
-            {lecturer.contact?.linkedin && (
+            {sanitizeHref(lecturer.contact?.linkedin) && (
               <a
-                href={lecturer.contact.linkedin}
+                href={sanitizeHref(lecturer.contact.linkedin)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="li-ext-link-pill"
@@ -487,9 +488,9 @@ export default function LecturerProfileDetail({
                 <IconExternal style={{ width: 13, height: 13 }} />
               </a>
             )}
-            {lecturer.contact?.scholar && (
+            {sanitizeHref(lecturer.contact?.scholar) && (
               <a
-                href={lecturer.contact.scholar}
+                href={sanitizeHref(lecturer.contact.scholar)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="li-ext-link-pill"
@@ -498,9 +499,9 @@ export default function LecturerProfileDetail({
                 <IconExternal style={{ width: 13, height: 13 }} />
               </a>
             )}
-            {lecturer.contact?.website && (
+            {sanitizeHref(lecturer.contact?.website) && (
               <a
-                href={lecturer.contact.website}
+                href={sanitizeHref(lecturer.contact.website)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="li-ext-link-pill"
@@ -645,12 +646,12 @@ export default function LecturerProfileDetail({
                   </div>
                 </div>
               )}
-              {lecturer.contact?.linkedin && (
+              {sanitizeHref(lecturer.contact?.linkedin) && (
                 <div className="li-contact-modal-row">
                   <IconExternal style={{ width: 17, height: 17, color: 'var(--accent-color)' }} />
                   <div>
                     <small>LinkedIn</small>
-                    <a href={lecturer.contact.linkedin} target="_blank" rel="noopener noreferrer">
+                    <a href={sanitizeHref(lecturer.contact.linkedin)} target="_blank" rel="noopener noreferrer">
                       {lecturer.contact.linkedin}
                     </a>
                   </div>
