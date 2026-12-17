@@ -535,18 +535,19 @@ export default function App() {
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+          const rawScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+          const currentScrollY = Math.max(0, rawScrollY);
           const diff = currentScrollY - lastScrollYRef.current;
 
           if (currentScrollY <= 24) {
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
-          } else if (diff > 5) {
-            // Scrolling down feed (swiping up) -> auto hide dock & top header
+          } else if (diff > 4) {
+            // Swiping up (scrolling down the page) -> hide top bar & bottom dock
             setIsBottomNavHidden(true);
             setIsHeaderHidden(true);
-          } else if (diff < -5) {
-            // Scrolling up feed (swiping down) -> show dock & top header
+          } else if (diff < -4) {
+            // Swiping down (scrolling up the page) -> reveal top bar & bottom dock
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
           }

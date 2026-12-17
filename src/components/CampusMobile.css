@@ -105,11 +105,6 @@
     box-shadow: none;
   }
 
-  .campus-mobile-page .sticky-header.header-hidden {
-    transform: none;
-    pointer-events: auto;
-  }
-
   .campus-mobile-page .header-top-row {
     padding: 8px 14px 6px;
     min-height: 68px;
