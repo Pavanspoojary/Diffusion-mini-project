@@ -594,8 +594,9 @@ export const IconAward = ({ className = 'action-icon', style, ...props }) => (
 );
 
 export const UserAvatar = ({ user, sizeClass = 'avatar-md', className = '', style = {}, onClick }) => {
-  const [imgError, setImgError] = React.useState(false);
-  const photo = !imgError ? user?.photoUrl : null;
+  const [failedPhoto, setFailedPhoto] = React.useState(null);
+  const photoUrl = user?.photoUrl || user?.avatarUrl;
+  const photo = photoUrl === failedPhoto ? null : photoUrl;
   const bg = user?.avatarBg || '#1d9bf0';
   const char = user?.avatarChar || (user?.name ? user.name.charAt(0).toUpperCase() : 'U');
 
@@ -603,7 +604,7 @@ export const UserAvatar = ({ user, sizeClass = 'avatar-md', className = '', styl
     <img
       src={photo}
       alt={user?.name || 'User profile photo'}
-      onError={() => setImgError(true)}
+      onError={() => setFailedPhoto(photo)}
       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
     />
   ) : (

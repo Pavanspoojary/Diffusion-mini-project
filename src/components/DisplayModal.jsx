@@ -22,11 +22,11 @@ export default function DisplayModal({
   if (!isOpen) return null;
 
   const colorOptions = [
+    { id: 'orange', hex: '#c73d0b' },
     { id: 'blue', hex: '#1d9bf0' },
     { id: 'yellow', hex: '#ffd400' },
     { id: 'pink', hex: '#f91880' },
     { id: 'purple', hex: '#7856ff' },
-    { id: 'orange', hex: '#ff7a00' },
     { id: 'green', hex: '#00ba7c' }
   ];
 
@@ -62,6 +62,7 @@ export default function DisplayModal({
                   style={{ '--c': c.hex }}
                   onClick={() => setColor(c.id)}
                   aria-label={`${c.id} color`}
+                  aria-pressed={color === c.id}
                 />
               ))}
             </div>

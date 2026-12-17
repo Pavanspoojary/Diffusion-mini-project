@@ -1,4 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
+import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   IconBookmarks,
@@ -267,8 +268,9 @@ export default function BookmarksView({
               </button>
             )}
 
+            <CampusMenuButton onOpen={onToggleSidebar} />
             <div className="header-title-block">
-              <h1 className="header-main-title">Bookmarks</h1>
+              <h1 className="header-main-title">Saved notices</h1>
               <span className="header-sub-title">
                 {userHandle ? `${userHandle} · ` : ''}
                 {totalBookmarks} saved {totalBookmarks === 1 ? 'notice' : 'notices'}
@@ -342,6 +344,7 @@ export default function BookmarksView({
                 <input
                   type="text"
                   className="bookmarks-search-input"
+                  aria-label="Search saved notices"
                   placeholder="Search saved notices..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

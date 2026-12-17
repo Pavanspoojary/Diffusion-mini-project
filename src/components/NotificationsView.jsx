@@ -82,7 +82,7 @@ export default function NotificationsView({
             )}
 
             <div className="header-title-block">
-              <h1 className="header-main-title">Notifications &amp; Reminders</h1>
+              <h1 className="header-main-title">Notifications</h1>
               <span className="header-sub-title">Important academic circulars and event deadlines</span>
             </div>
           </div>
@@ -107,7 +107,7 @@ export default function NotificationsView({
       </div>
 
       {/* PWA / Device Notification Control Card */}
-      <div style={{ padding: '16px 20px 0' }}>
+      <div className="campus-device-alerts" style={{ padding: '16px 20px 0' }}>
         <div
           style={{
             padding: '14px 16px',
@@ -194,6 +194,7 @@ export default function NotificationsView({
           notifications.map((n) => (
             <div
               key={n.id}
+              className={`campus-notification-row ${n.unread ? 'is-unread' : ''}`}
               role="button"
               tabIndex={0}
               onClick={() => onSelectNotification?.(n)}

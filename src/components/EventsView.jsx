@@ -1,17 +1,22 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED, AX-01
+import CampusMenuButton from './CampusMenuButton';
 import React, { useState } from 'react';
-import { IconQR, IconExternal, IconMedia, IconCheck, IconSidebarToggle, IconNotifications, IconTrash } from './Icons';
+import {
+  IconQR, IconExternal, IconMedia, IconSidebarToggle, IconNotifications,
+  IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown
+} from './Icons';
+import './EventsView.css';
 import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
 
 export default function EventsView({
   events,
   currentUser,
-  onRegisterEvent,
   onOpenQRScanner,
   onOpenQRGenerator,
   onOpenCreateEvent,
   onOpenImage,
-  searchQuery,
+  searchQuery = '',
+  setSearchQuery,
   isSidebarHidden,
   onToggleSidebar,
   unreadCount = 0,
@@ -22,24 +27,17 @@ export default function EventsView({
   const [activeTab, setActiveTab] = useState('internal'); // 'internal' | 'external'
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(null);
 
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchTerm = searchQuery.trim().toLowerCase();
   const canCreateEvent = currentUser.roleKey !== 'student';
 
-  const filteredEvents = events.filter((evt) => {
-    if (activeTab === 'internal' && evt.type !== 'internal') return false;
-    if (activeTab === 'external' && evt.type !== 'external') return false;
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchTitle = evt.title.toLowerCase().includes(q);
-      const matchOrg = evt.organizer.toLowerCase().includes(q);
-      const matchVenue = evt.venue.toLowerCase().includes(q);
-      return matchTitle || matchOrg || matchVenue;
-    }
-    return true;
-  });
+  const filteredEvents = events.filter((event) =>
+    event.type === activeTab &&
+    [event.title, event.organizer, event.venue].some((value) => value?.toLowerCase().includes(searchTerm))
+  );
 
   return (
-    <div>
+    <div className="events-view">
       {/* Sticky Top Header */}
       <div className={`sticky-header ${isHeaderHidden ? 'header-hidden' : ''}`}>
         <div className="header-top-row">
@@ -55,12 +53,26 @@ export default function EventsView({
                 <IconSidebarToggle style={{ width: 18, height: 18 }} />
               </button>
             )}
+            <CampusMenuButton onOpen={onToggleSidebar} />
             <div className="header-title-block">
-              <h1 className="header-main-title">College Events & Discovery</h1>
+              <h1 className="header-main-title">Events</h1>
               <span className="header-sub-title">Internal QR Attendance & External Opportunities</span>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="header-notif-btn event-search-toggle"
+              aria-label={isSearchOpen ? 'Close event search' : 'Search events'}
+              aria-expanded={isSearchOpen}
+              aria-controls="event-search"
+              onClick={() => {
+                if (isSearchOpen) setSearchQuery('');
+                setIsSearchOpen(!isSearchOpen);
+              }}
+            >
+              {isSearchOpen ? <IconClose /> : <IconSearch />}
+            </button>
             {onOpenNotifications && (
               <button
                 type="button"
@@ -86,22 +98,38 @@ export default function EventsView({
           </div>
         </div>
 
+        <div id="event-search" className="event-search" hidden={!isSearchOpen}>
+          <IconSearch />
+          {isSearchOpen && (
+            <input
+              type="search"
+              aria-label="Filter events"
+              placeholder="Search events, organizers, or venues"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              autoFocus
+            />
+          )}
+        </div>
+
         {/* Internal vs External Tabs */}
-        <div className="tabs-bar" role="tablist">
+        <div className="tabs-bar" role="group" aria-label="Event type">
           <button
             type="button"
             className={`tab-item ${activeTab === 'internal' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'internal'}
             onClick={() => setActiveTab('internal')}
           >
-            <span className="tab-label">Internal Events (QR Attendance)</span>
+            <span className="tab-label">On campus</span>
             {activeTab === 'internal' && <div className="tab-active-indicator" />}
           </button>
           <button
             type="button"
             className={`tab-item ${activeTab === 'external' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'external'}
             onClick={() => setActiveTab('external')}
           >
-            <span className="tab-label">External Events (Competitions)</span>
+            <span className="tab-label">External</span>
             {activeTab === 'external' && <div className="tab-active-indicator" />}
           </button>
         </div>
@@ -112,7 +140,7 @@ export default function EventsView({
         {filteredEvents.length === 0 ? (
           <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
             <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-              No {activeTab} events found
+              {searchTerm ? 'No events match your search' : activeTab === 'internal' ? 'No campus events' : 'No external events'}
             </h3>
             <p style={{ fontSize: 14 }}>Try adjusting your search criteria or switch to another tab.</p>
           </div>
@@ -130,14 +158,37 @@ export default function EventsView({
 
             return (
               <article key={evt.id} className="event-card">
+                {/* Competition Highlight Banner */}
+                {(evt.banner || evt.poster) && (
+                  <button
+                    type="button"
+                    className={`event-highlight-banner ${!evt.banner ? 'event-poster-only' : ''}`}
+                    aria-label={`View full poster flyer for ${evt.title}`}
+                    title="Click to view full poster flyer in lightbox"
+                    onClick={() => onOpenImage(evt.poster || evt.banner)}
+                  >
+                    <img
+                      src={evt.banner || evt.poster}
+                      alt=""
+                      className="event-highlight-banner-img"
+                      loading="lazy"
+                    />
+
+                    {/* Full Flyer Lightbox Action Pill */}
+                    <span className="event-highlight-hint">
+                      <IconMedia style={{ width: 12, height: 12 }} />
+                      <span>View flyer</span>
+                    </span>
+                  </button>
+                )}
+
                 <div className="event-header">
-                  <div>
+                  <div className="event-heading">
+                    {evt.badge && <p className="event-category">{evt.badge}</p>}
                     <h2 className="event-title">
                       {evt.title}
                     </h2>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
-                      Organized by: <strong style={{ color: 'var(--text-primary)' }}>{evt.organizer}</strong>
-                    </div>
+                    <p className="event-organizer">{evt.organizer}</p>
                   </div>
 
                   {canDelete && onDeleteEvent && (
@@ -154,57 +205,25 @@ export default function EventsView({
                   )}
                 </div>
 
-                {/* Competition Highlight Banner */}
-                {(evt.banner || evt.poster) && (
-                  <button
-                    type="button"
-                    className="event-highlight-banner"
-                    aria-label={`View full poster flyer for ${evt.title}`}
-                    title="Click to view full poster flyer in lightbox"
-                    onClick={() => onOpenImage(evt.poster || evt.banner)}
-                  >
-                    <img
-                      src={evt.banner || evt.poster}
-                      alt={`${evt.title} competition highlight`}
-                      className="event-highlight-banner-img"
-                      loading="lazy"
-                    />
-
-                    {/* Full Flyer Lightbox Action Pill */}
-                    <span className="event-highlight-hint">
-                      <IconMedia style={{ width: 12, height: 12 }} />
-                      <span>View Full Flyer</span>
-                    </span>
-                  </button>
-                )}
-
                 {/* Event Metadata Grid */}
-                <div className="event-meta-grid">
-                  <div className="event-meta-item">
-                    <span className="meta-label">Date:</span>
-                    <span className="meta-value">{evt.date}</span>
-                  </div>
-                  <div className="event-meta-item">
-                    <span className="meta-label">Time:</span>
-                    <span className="meta-value">{evt.time}</span>
-                  </div>
-                  <div className="event-meta-item">
-                    <span className="meta-label">Venue:</span>
-                    <span className="meta-value">{evt.venue}</span>
-                  </div>
-                  <div className="event-meta-item">
-                    <span className="meta-label">Deadline:</span>
-                    <span className="meta-value deadline">{evt.deadline}</span>
-                  </div>
-                </div>
-
-                <p className="post-text" style={{ margin: '4px 0 0 0' }}>
-                  {evt.description}
-                </p>
+                <dl className="event-meta-grid">
+                  {[
+                    ['Date', evt.date, IconCalendar],
+                    ['Time', evt.time, IconClock],
+                    ['Venue', evt.venue, IconPin],
+                    ['Register by', evt.deadline, IconCalendar]
+                  ].filter(([, value]) => value).map(([label, value, Icon]) => (
+                    <div className="event-meta-item" key={label}>
+                      <Icon aria-hidden="true" />
+                      <dt className="meta-label">{label}</dt>
+                      <dd className="meta-value">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
 
                 {/* Event Action Suite */}
                 <div className="event-actions-bar">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div className="event-action-buttons">
                     {evt.type === 'internal' ? (
                       <>
                         <a
@@ -215,7 +234,7 @@ export default function EventsView({
                           style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                           title="Opens official Google Form in a new tab"
                         >
-                          <span>Register via Google Form</span>
+                          <span>Register</span>
                           <IconExternal style={{ width: 13, height: 13 }} />
                         </a>
 
@@ -228,7 +247,7 @@ export default function EventsView({
                             title="Scan QR Code at entry and exit for verified attendance"
                           >
                             <IconQR style={{ width: 16, height: 16 }} />
-                            <span>{hasCheckedIn ? 'Scan QR (Check-Out)' : 'Scan QR (Check-In)'}</span>
+                            <span>{hasCheckedIn ? 'QR check-out' : 'QR check-in'}</span>
                           </button>
                         ) : (
                           <button
@@ -238,7 +257,7 @@ export default function EventsView({
                             title="Generate event QR code and manage student attendance roster"
                           >
                             <IconQR style={{ width: 16, height: 16 }} />
-                            <span>Manage QR Attendance ({evt.attendance?.length || 0})</span>
+                            <span>Manage attendance ({evt.attendance?.length || 0})</span>
                           </button>
                         )}
                       </>
@@ -250,12 +269,19 @@ export default function EventsView({
                         className="btn-event-register"
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
                       >
-                        <span>Official Registration</span>
+                        <span>Register on official site</span>
                         <IconExternal style={{ width: 14, height: 14 }} />
                       </a>
                     )}
                   </div>
                 </div>
+
+                {evt.description && (
+                  <details className="event-details">
+                    <summary>About this event <IconChevronDown aria-hidden="true" /></summary>
+                    <p className="post-text">{evt.description}</p>
+                  </details>
+                )}
               </article>
             );
           })

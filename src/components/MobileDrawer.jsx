@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   IconClose,
   IconDisplay,
@@ -14,38 +14,53 @@ export default function MobileDrawer({
   isOpen,
   onClose,
   currentUser,
-  users,
-  onSwitchUser,
   onOpenDisplay,
   onSelectNav,
   activeBranch,
   onOpenCommunity,
   onLogout
 }) {
+  const closeButton = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    closeButton.current?.focus();
+    return () => previousFocus?.focus();
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget) onClose();
   };
 
-  const handleOverlayKeyDown = (e) => {
-    if (e.key === 'Escape' || e.key === 'Enter') onClose();
+  const handleDialogKeyDown = (e) => {
+    if (e.key === 'Escape') onClose();
+    if (e.key !== 'Tab') return;
+    const buttons = e.currentTarget.querySelectorAll('button');
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   };
 
   return (
     <div
-      role="button"
-      tabIndex={0}
       className="mobile-drawer-overlay"
       onClick={handleOverlayClick}
-      onKeyDown={handleOverlayKeyDown}
-      aria-label="Close navigation drawer"
     >
       <div
         className="mobile-drawer-panel"
         role="dialog"
         aria-modal="true"
         aria-label="Account navigation drawer"
+        onKeyDown={handleDialogKeyDown}
       >
         {/* Drawer Header */}
         <div className="mobile-drawer-header">
@@ -53,6 +68,7 @@ export default function MobileDrawer({
           <button
             type="button"
             className="mobile-drawer-close-btn"
+            ref={closeButton}
             onClick={onClose}
             aria-label="Close menu"
           >

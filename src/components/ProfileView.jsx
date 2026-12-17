@@ -1,3 +1,4 @@
+import CampusMenuButton from './CampusMenuButton';
 import React, { useState } from 'react';
 import {
   IconSidebarToggle,
@@ -11,14 +12,13 @@ import {
   UserAvatar
 } from './Icons';
 import { COMMUNITIES } from '../data/initialData';
+import { canAccessCommunity } from '../utils/collegeAuth';
 import LecturerProfileDetail from './LecturerProfileDetail';
 
 export default function ProfileView({
   currentUser,
-  users,
   lecturers = [],
   announcements = [],
-  onSwitchUser,
   onSwitchLecturer,
   onSavePhoto,
   onSaveProfile,
@@ -35,6 +35,11 @@ export default function ProfileView({
   isHeaderHidden = false
 }) {
   const [showLecturerSwitcher, setShowLecturerSwitcher] = useState(false);
+  const [showAllCommunities, setShowAllCommunities] = useState(false);
+
+  const accessibleCommunities = COMMUNITIES.filter((branch) => canAccessCommunity(currentUser, branch.id));
+  const visibleCommunities = showAllCommunities ? accessibleCommunities : accessibleCommunities.slice(0, 3);
+  const departmentLabel = accessibleCommunities.find((branch) => branch.id === currentUser.branch)?.label || currentUser.department;
 
   const activeLecturer =
     currentUser?.roleKey === 'faculty'
@@ -63,9 +68,10 @@ export default function ProfileView({
                 <IconSidebarToggle style={{ width: 18, height: 18 }} />
               </button>
             )}
+            <CampusMenuButton onOpen={onToggleSidebar} />
             <div className="header-title-block">
               <h1 className="header-main-title">
-                {activeLecturer ? 'Lecturer Profile' : 'Account Info'}
+                {activeLecturer ? 'Lecturer Profile' : 'Profile'}
               </h1>
               <span className="header-sub-title">
                 {activeLecturer
@@ -78,12 +84,17 @@ export default function ProfileView({
           {onOpenFacultyDirectory && (
             <button
               type="button"
-              className="li-btn-outline"
+              className="li-btn-outline desktop-only"
               style={{ padding: '6px 12px', fontSize: 12.5 }}
               onClick={onOpenFacultyDirectory}
             >
               <IconGraduationCap style={{ width: 15, height: 15 }} />
               <span>All Lecturers</span>
+            </button>
+          )}
+          {onOpenDisplay && (
+            <button type="button" className="header-notif-btn campus-profile-settings mobile-only" onClick={onOpenDisplay} aria-label="Display settings">
+              <IconDisplay />
             </button>
           )}
         </div>
@@ -162,136 +173,97 @@ export default function ProfileView({
               </div>
               <span className="profile-handle">{currentUser.handle}</span>
               <span className="profile-role-chip">
-                {currentUser.role} · {currentUser.department}
+                {currentUser.role}{departmentLabel && ` · ${departmentLabel}`}
               </span>
             </div>
           </div>
         )}
 
-        <div className="profile-divider" />
+        <div className="profile-quick-actions" aria-label="Profile shortcuts">
+          <button
+            type="button"
+            className="profile-quick-action"
+            onClick={() => onSelectNav('notifications')}
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          >
+            <span className="profile-quick-icon">
+              <IconNotifications />
+              {unreadCount > 0 && <span className="profile-quick-count" aria-hidden="true">{unreadCount}</span>}
+            </span>
+            <span>Notifications</span>
+          </button>
+          <button type="button" className="profile-quick-action" onClick={() => onSelectNav('bookmarks')}>
+            <span className="profile-quick-icon"><IconBookmarks /></span>
+            <span>Saved notices</span>
+          </button>
+          {onOpenFacultyDirectory && (
+            <button type="button" className="profile-quick-action" onClick={onOpenFacultyDirectory}>
+              <span className="profile-quick-icon"><IconGraduationCap /></span>
+              <span>Faculty</span>
+            </button>
+          )}
+        </div>
 
-        {/* Branch Communities */}
-        <div className="profile-section">
-          <span className="profile-section-title">Branch Communities</span>
-          <div className="profile-community-grid">
-            {COMMUNITIES.map((b) => (
+        <section className="profile-section profile-panel" aria-labelledby="profile-communities-title">
+          <div className="profile-panel-heading">
+            <h2 id="profile-communities-title" className="profile-section-title">Communities</h2>
+            {accessibleCommunities.length > 3 && (
               <button
-                key={b.id}
                 type="button"
-                className="profile-community-chip"
-                onClick={() => {
-                  onOpenCommunity(b.id);
-                  onSelectNav('announcements');
-                }}
+                className="profile-link-btn"
+                aria-expanded={showAllCommunities}
+                aria-controls="profile-community-list"
+                onClick={() => setShowAllCommunities((open) => !open)}
               >
-                <CommunityAvatar id={b.id} size={24} />
-                <div className="profile-comm-meta">
-                  <span className="profile-comm-slug">{b.slug}</span>
-                  <span className="profile-comm-sub">{b.label}</span>
-                </div>
+                {showAllCommunities ? 'Show less' : 'See all'}
+              </button>
+            )}
+          </div>
+          <div id="profile-community-list" className="profile-community-grid">
+            <button type="button" className="profile-community-chip" onClick={() => onOpenCommunity('ALL')}>
+              <CommunityAvatar id="ALL" size={32} />
+              <span className="profile-comm-meta">
+                <span className="profile-comm-slug">All campus</span>
+                <span className="profile-comm-sub">Campus-wide notices</span>
+              </span>
+              <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
+            </button>
+            {visibleCommunities.map((branch) => (
+              <button key={branch.id} type="button" className="profile-community-chip" onClick={() => onOpenCommunity(branch.id)}>
+                <CommunityAvatar id={branch.id} size={32} />
+                <span className="profile-comm-meta">
+                  <span className="profile-comm-slug">{branch.label}</span>
+                  <span className="profile-comm-sub">{branch.id === currentUser.branch ? 'Your department' : branch.slug}</span>
+                </span>
+                <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="profile-divider" />
-
-        {/* Preferences & Shortcuts */}
-        <div className="profile-section">
-          <span className="profile-section-title">Shortcuts & Preferences</span>
+        <section className="profile-section profile-panel" aria-labelledby="profile-preferences-title">
+          <div className="profile-panel-heading">
+            <h2 id="profile-preferences-title" className="profile-section-title">Preferences</h2>
+          </div>
           <div className="profile-shortcuts-list">
-            {onOpenFacultyDirectory && (
-              <button
-                type="button"
-                className="profile-shortcut-item"
-                onClick={onOpenFacultyDirectory}
-              >
-                <IconGraduationCap className="profile-shortcut-icon" />
-                <span>Faculty & Lecturer Profiles</span>
-                <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="profile-shortcut-item"
-              onClick={() => onSelectNav('notifications')}
-            >
-              <IconNotifications className="profile-shortcut-icon" />
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>Notifications &amp; Reminders</span>
-                  {unreadCount > 0 && (
-                    <span
-                      style={{
-                        background: 'var(--accent-color)',
-                        color: '#fff',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        padding: '1px 6px',
-                        borderRadius: 10
-                      }}
-                    >
-                      {unreadCount}
-                    </span>
-                  )}
-                </div>
-                <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 400 }}>
-                  Academic circulars, event alerts &amp; reminders
-                </span>
-              </div>
-              <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
-            </button>
-
-            <button
-              type="button"
-              className="profile-shortcut-item"
-              onClick={() => onSelectNav('bookmarks')}
-            >
-              <IconBookmarks className="profile-shortcut-icon" />
-              <span>Saved Bookmarks</span>
-              <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
-            </button>
-
-            <button
-              type="button"
-              className="profile-shortcut-item"
-              onClick={onOpenDisplay}
-            >
+            <button type="button" className="profile-shortcut-item" onClick={onOpenDisplay}>
               <IconDisplay className="profile-shortcut-icon" />
-              <span>Display & Appearance</span>
+              <span>Display &amp; appearance</span>
               <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
             </button>
-
             {onOpenPwaModal && (
-              <button
-                type="button"
-                className="profile-shortcut-item"
-                onClick={onOpenPwaModal}
-              >
+              <button type="button" className="profile-shortcut-item" onClick={onOpenPwaModal}>
                 <IconAppDownload className="profile-shortcut-icon" />
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
-                  <span>Download / Install App</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 400 }}>
-                    {isAppInstalled ? 'Installed as App' : 'Add to home screen & offline access'}
-                  </span>
-                </div>
+                <span>{isAppInstalled ? 'App installation' : 'Install Campus Hub'}</span>
                 <span className="profile-shortcut-chevron" aria-hidden="true">&rsaquo;</span>
               </button>
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="profile-divider" />
-
-        {/* Logout Section */}
-        <div style={{ padding: '16px 20px 48px' }}>
-          <button
-            type="button"
-            className="profile-logout-btn"
-            onClick={onLogout}
-          >
-            Log out @{currentUser.handle?.replace('@', '')}
+        <div className="profile-signout">
+          <button type="button" className="profile-logout-btn" onClick={onLogout}>
+            Sign out
           </button>
         </div>
       </div>

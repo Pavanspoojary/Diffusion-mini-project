@@ -170,7 +170,7 @@ export default function FacultyDirectoryView({
             )}
             <div className="header-title-block">
               <h1 className="header-main-title">
-                {selectedLecturer ? selectedLecturer.name : 'Faculty & Lecturers'}
+                {selectedLecturer ? selectedLecturer.name : 'Faculty'}
               </h1>
               <span className="header-sub-title">
                 {selectedLecturer

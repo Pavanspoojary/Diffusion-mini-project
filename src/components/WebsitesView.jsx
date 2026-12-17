@@ -1,4 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
+import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   IconPrinter,
@@ -253,8 +254,9 @@ export default function WebsitesView({
                 <IconSidebarToggle style={{ width: 18, height: 18 }} />
               </button>
             )}
+            <CampusMenuButton onOpen={onToggleSidebar} />
             <div className="header-title-block">
-              <h1 className="header-main-title">College Websites & Services</h1>
+              <h1 className="header-main-title">Campus Portals</h1>
               <span className="header-sub-title">Centralized directory of verified institutional resources</span>
             </div>
           </div>
@@ -291,7 +293,8 @@ export default function WebsitesView({
             <input
               type="text"
               className="web-search-input"
-              placeholder="Filter portals, ERP, library..."
+              aria-label="Search portals"
+              placeholder="Search portals, ERP, library…"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
             />
@@ -342,6 +345,7 @@ export default function WebsitesView({
                 key={cat}
                 type="button"
                 className={`web-category-pill ${isSelected ? 'active' : ''}`}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedCat(cat)}
               >
                 {cat}
@@ -495,6 +499,7 @@ export default function WebsitesView({
                     className={`web-copy-btn ${isCopied ? 'copied' : ''}`}
                     onClick={() => handleCopy(site)}
                     title="Copy URL"
+                    aria-label={isCopied ? `Copied ${site.name} URL` : `Copy ${site.name} URL`}
                   >
                     {isCopied ? (
                       <>
@@ -514,6 +519,7 @@ export default function WebsitesView({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="web-launch-btn"
+                    aria-label={`Open ${site.name}`}
                   >
                     <span>{site.category === 'Social Media' ? 'Open Instagram' : 'Visit Portal'}</span>
                     <IconExternal style={{ width: 14, height: 14 }} />
