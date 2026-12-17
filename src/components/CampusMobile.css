@@ -568,3 +568,13 @@
     overflow-wrap: anywhere;
   }
 }
+
+@media (display-mode: standalone) {
+  .feed-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .mobile-bottom-nav.campus-bottom-nav {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+}
