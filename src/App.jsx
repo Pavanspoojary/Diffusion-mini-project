@@ -542,20 +542,21 @@ export default function App() {
           const currentScrollY = Math.max(0, rawScrollY);
           const diff = currentScrollY - lastScrollYRef.current;
 
-          if (currentScrollY <= 24) {
+          if (currentScrollY <= 20) {
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
-          } else if (diff > 4) {
-            // Swiping up (scrolling down the page) -> hide top bar & bottom dock
+            lastScrollYRef.current = currentScrollY;
+          } else if (diff >= 12) {
+            // Swiping up (scrolling down feed) -> hide top bar & bottom dock
             setIsBottomNavHidden(true);
             setIsHeaderHidden(true);
-          } else if (diff < -4) {
-            // Swiping down (scrolling up the page) -> reveal top bar & bottom dock
+            lastScrollYRef.current = currentScrollY;
+          } else if (diff <= -12) {
+            // Swiping down (scrolling up feed) -> reveal top bar & bottom dock
             setIsBottomNavHidden(false);
             setIsHeaderHidden(false);
+            lastScrollYRef.current = currentScrollY;
           }
-
-          lastScrollYRef.current = currentScrollY;
           ticking = false;
         });
         ticking = true;
