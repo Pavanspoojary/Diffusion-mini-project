@@ -279,9 +279,7 @@ img {
 }
 
 html[data-theme="light"] .smvitm-brand-logo,
-html[data-theme="light"] .x-logo,
-html[data-theme="light"] .auth-hero-x-logo,
-html[data-theme="light"] .auth-mobile-logo {
+html[data-theme="light"] .x-logo {
   filter: brightness(0);
 }
 
@@ -6309,96 +6307,132 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
 
 
 
-/* ==========================================================================
-   X.com Exact Sign In / Sign Up & Landing Page Styles
-   ========================================================================== */
-
-.auth-page-container {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: radial-gradient(ellipse at 18% 42%, var(--accent-subtle), transparent 58%), var(--bg-primary);
-  color: var(--text-primary);
-}
-
-.auth-main-grid {
-  flex: 1;
+/* Campus Hub sign-in */
+.campus-login {
+  --login-gap: clamp(14px, 4vw, 32px);
+  --login-top: max(var(--login-gap), env(safe-area-inset-top));
+  --login-bottom: max(var(--login-gap), env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  max-width: 1360px;
-  margin: 0 auto;
-  width: 100%;
-  padding: 32px;
-}
-
-.auth-hero-logo-col {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px;
-}
-
-.auth-hero-x-logo {
-  width: 280px;
-  height: 280px;
-  max-width: 100%;
-  object-fit: contain;
-}
-
-.auth-content-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 24px 32px;
-  max-width: 600px;
-}
-
-.auth-mobile-logo-bar {
-  display: none;
-  margin-bottom: 24px;
-}
-
-.auth-main-heading {
-  font-size: 64px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -1.2px;
-  margin-bottom: 32px;
-}
-
-.auth-sub-heading {
-  font-size: 31px;
-  font-weight: 700;
-  line-height: 1.2;
-  margin-bottom: 32px;
-}
-
-.auth-actions-group {
-  display: flex;
-  flex-direction: column;
-  width: 300px;
-  max-width: 100%;
-}
-
-.btn-auth-sso {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background-color: var(--bg-primary);
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--login-top) var(--login-gap) var(--login-bottom);
+  background: var(--bg-secondary);
   color: var(--text-primary);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 55%, var(--border-color));
-  font-weight: 700;
-  font-size: 14px;
-  padding: 10px 16px;
-  border-radius: 9999px;
-  transition: background-color 0.15s ease;
 }
 
-.btn-auth-sso:hover {
-  background-color: var(--accent-subtle);
+.login-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 450px);
+  min-height: min(740px, calc(100dvh - var(--login-top) - var(--login-bottom)));
+  padding: clamp(26px, 6vh, 52px) clamp(22px, 7vw, 44px);
+  border-radius: clamp(32px, 10vw, 52px);
+  border: 1px solid #ffffffa6;
+  background:
+    radial-gradient(ellipse 98% 43% at 104% 46%, #adbaff 0%, transparent 85%),
+    radial-gradient(ellipse 102% 48% at 2% 67%, #ffbddc 0%, transparent 90%),
+    linear-gradient(155deg, #f9faff, #e1dbfc 49%, #faedf6 88%);
+  box-shadow: 0 18px 54px -24px #38345038, inset 0 1px 2px #ffffffa8;
+}
+
+.login-panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 155%;
+  height: 52%;
+  top: 45%;
+  left: -28%;
+  transform: rotate(-21deg);
+  border-radius: 50%;
+  background: linear-gradient(170deg, #ffffff70, transparent 42%);
+  box-shadow: inset 0 1px 2px #ffffffab, 0 -20px 64px #a894fe38;
+}
+
+.login-panel .login-crest {
+  width: 58px;
+  height: 58px;
+}
+
+.login-panel h1 {
+  margin: clamp(36px, 10vh, 88px) 0 0;
+  font-size: clamp(36px, 10.6vw, 56px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+}
+
+.login-actions {
+  margin-top: auto;
+  padding-top: clamp(70px, 18vh, 176px);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.login-error {
+  padding: 10px 12px;
+  margin-top: 12px;
+  border-radius: 14px;
+  background: #fff1f4;
+  color: #8b173a;
+  overflow-wrap: anywhere;
+}
+
+.google-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 32px;
+  background: #101012;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px #17111d1c;
+}
+
+.google-sign-in svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.google-sign-in:hover {
+  background: #27272a;
+}
+
+.google-sign-in:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.google-sign-in:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+html:not([data-theme="light"]) .login-panel {
+  background:
+    radial-gradient(ellipse at 95% 48%, #49568e, transparent 65%),
+    radial-gradient(ellipse at 0 70%, #723f68, transparent 65%),
+    #1b1a2a;
+  border-color: #ffffff26;
+}
+
+html:not([data-theme="light"]) .google-sign-in {
+  background: white;
+  color: #101012;
 }
 
 .auth-divider-line {
@@ -6852,97 +6886,6 @@ html[data-theme="light"] .btn-auth-signin {
 }
 
 @media (max-width: 900px) {
-  .auth-page-container {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .auth-main-grid {
-    grid-template-columns: 1fr;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 36px 20px 24px 20px;
-    max-width: 480px;
-    margin: 0 auto;
-    width: 100%;
-    flex: 1;
-  }
-
-  .auth-hero-logo-col {
-    display: none;
-  }
-
-  .auth-content-col {
-    padding: 0;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  .auth-mobile-logo-bar {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 20px;
-    text-align: center;
-  }
-
-  .auth-mobile-brand-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .auth-mobile-institution-name {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: -0.2px;
-    color: var(--text-primary);
-  }
-
-  .auth-mobile-institution-dept {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .auth-main-heading {
-    font-size: 34px;
-    line-height: 1.15;
-    letter-spacing: -0.8px;
-    font-weight: 800;
-    margin-bottom: 8px;
-    text-align: center;
-  }
-
-  .auth-sub-heading {
-    font-size: 16px;
-    line-height: 1.35;
-    font-weight: 500;
-    color: var(--text-secondary);
-    margin-bottom: 28px;
-    text-align: center;
-  }
-
-  .auth-actions-group {
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .btn-auth-create {
     width: 100%;
     height: 48px;
@@ -12396,12 +12339,8 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
 }
 
 /* Auth Landing Smooth Reveal */
-.auth-hero-x-logo {
-  animation: heroFadeScale 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.auth-content-col {
-  animation: viewEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+.login-panel {
+  animation: heroFadeScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (max-width: 768px) {
@@ -12423,8 +12362,7 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
   .lightbox-overlay,
   .mobile-drawer-panel,
   .x-toast,
-  .auth-hero-x-logo,
-  .auth-content-col {
+  .login-panel {
     animation: none !important;
     transition: none !important;
   }

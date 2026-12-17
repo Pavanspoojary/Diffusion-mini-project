@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { XLogo } from './Icons';
+import { CollegeLogo } from './Icons';
 
 export default function AuthPage({
   initialError = '',
@@ -14,6 +14,13 @@ export default function AuthPage({
       setOauthError(initialError);
     }
   }, [initialError]);
+
+  useEffect(() => {
+    // Back navigation from Google can restore this page with the button disabled.
+    const resetPending = () => setIsSubmitting(false);
+    window.addEventListener('pageshow', resetPending);
+    return () => window.removeEventListener('pageshow', resetPending);
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setOauthError('');
@@ -42,66 +49,32 @@ export default function AuthPage({
   };
 
   return (
-    <div className="auth-page-container">
-      {/* SPLIT SCREEN LANDING */}
-      <div className="auth-main-grid">
-        {/* Left Giant X Logo Section */}
-        <div className="auth-hero-logo-col">
-          <XLogo className="auth-hero-x-logo" />
+    <main className="campus-login">
+      <section className="login-panel" aria-labelledby="login-title">
+        <CollegeLogo className="login-crest" />
+        <h1 id="login-title">Sign in to<br />Campus Hub</h1>
+
+        <div className="login-actions">
+          <p id="login-account">Use your <strong>@sode-edu.in</strong> Google account.</p>
+          {oauthError && <p className="login-error" role="alert">{oauthError}</p>}
+          <button
+            type="button"
+            className="google-sign-in"
+            onClick={handleGoogleSignIn}
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            aria-describedby="login-account"
+          >
+            <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.13 4.13 0 0 1-1.8 2.71v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.61Z" />
+              <path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.95v2.33A9 9 0 0 0 9 18Z" />
+              <path fill="#FBBC05" d="M3.96 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.95a9 9 0 0 0 0 8.08Z" />
+              <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58A8.65 8.65 0 0 0 9 0 9 9 0 0 0 .95 4.96l3.01 2.33C4.67 5.16 6.66 3.58 9 3.58Z" />
+            </svg>
+            <span>{isSubmitting ? 'Redirecting to Google…' : 'Continue with Google'}</span>
+          </button>
         </div>
-
-        {/* Right Content Section */}
-        <div className="auth-content-col">
-          {/* Top Mobile Logo */}
-          <div className="auth-mobile-logo-bar">
-            <XLogo style={{ width: 40, height: 40 }} />
-          </div>
-
-          <h1 className="auth-main-heading">Happening now</h1>
-          <h2 className="auth-sub-heading">Join your campus community today.</h2>
-
-          <div className="auth-actions-group">
-            {oauthError && (
-              <div className="auth-error-banner" style={{ marginBottom: 12 }}>
-                {oauthError}
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="btn-auth-sso"
-              onClick={handleGoogleSignIn}
-              disabled={isSubmitting}
-              style={{ width: '100%', padding: '12px 16px', fontSize: 15 }}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0 }}>
-                <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.8 9.1-9.2 0-.6-.1-1.1-.2-1.6H12z" />
-                <path fill="#34A853" d="M3.6 7.5l3.2 2.3C7.7 7.7 9.7 6.3 12 6.3c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5c-3.7 0-6.9 2.1-8.4 5z" />
-                <path fill="#FBBC05" d="M12 21.5c2.5 0 4.7-.8 6.3-2.3l-3-2.4c-.8.6-1.9 1-3.3 1-2.5 0-4.7-1.7-5.5-4l-3.2 2.5c1.5 3.1 4.7 5.2 8.7 5.2z" />
-                <path fill="#4285F4" d="M21.1 12.3c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.4-1.1 2.5-2.1 3.2l3 2.4c1.8-1.6 2.8-4 2.8-7.9z" />
-              </svg>
-              <span>{isSubmitting ? 'Redirecting to Google...' : 'Continue with Google'}</span>
-            </button>
-
-            <p className="auth-terms-disclaimer" style={{ marginTop: 12 }}>
-              Sign in with your <strong>@sode-edu.in</strong> Google account. By continuing, you agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* FOOTER */}
-      <footer className="auth-footer">
-        <a href="#">About</a>
-        <a href="#">SMVITM Portal</a>
-        <a href="#">Terms of Service</a>
-        <a href="#">Privacy Policy</a>
-        <a href="#">Cookie Policy</a>
-        <a href="#">Accessibility</a>
-        <a href="#">Notices</a>
-        <a href="#">Events</a>
-        <span>© 2026 SMVITM Campus Hub</span>
-      </footer>
-    </div>
+      </section>
+    </main>
   );
 }
