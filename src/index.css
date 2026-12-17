@@ -11552,7 +11552,11 @@ html[data-theme="dim"] .search-input-box {
 }
 
 .search-input-box .search-input:focus,
-.search-input-box .search-input:focus-visible {
+.search-input-box .search-input:focus-visible,
+.web-search-box input:focus,
+.web-search-box input:focus-visible,
+.faculty-search-box input:focus,
+.faculty-search-box input:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
