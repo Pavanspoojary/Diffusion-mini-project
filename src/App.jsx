@@ -427,6 +427,52 @@ export default function App() {
     localStorage.setItem('college_hub_color', color);
   }, [color]);
 
+  const handleToggleTheme = (event) => {
+    const nextTheme = theme === 'light' ? 'dark' : 'light';
+    const applyTheme = () => {
+      try {
+        localStorage.setItem('college_hub_theme_explicit', 'true');
+      } catch {}
+      setTheme(nextTheme);
+    };
+
+    if (
+      typeof document !== 'undefined' &&
+      typeof document.startViewTransition === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const rect = event?.currentTarget?.getBoundingClientRect?.();
+      const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 36;
+      const y = rect ? rect.top + rect.height / 2 : 36;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+      const transition = document.startViewTransition(() => {
+        applyTheme();
+      });
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`
+              ]
+            },
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        })
+        .catch(() => {});
+    } else {
+      applyTheme();
+    }
+  };
+
   // Persist Data
   useEffect(() => {
     try {
@@ -1381,6 +1427,8 @@ export default function App() {
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             onSelectNav={(nav) => setActiveNav(nav)}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
             onOpenDisplay={() => setIsDisplayOpen(true)}
             onOpenPwaModal={() => setIsPwaModalOpen(true)}
             isAppInstalled={isAppInstalled}
