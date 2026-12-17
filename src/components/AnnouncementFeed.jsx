@@ -20,6 +20,7 @@ import {
   IconPin,
   IconTrash,
   IconClose,
+  IconSearch,
   UserAvatar
 } from './Icons';
 import LinkedInComposer from './LinkedInComposer';
@@ -27,6 +28,7 @@ import CommunityHeader from './CommunityHeader';
 import CalendarFilterDropdown from './CalendarFilterDropdown';
 import { BRANCHES, CATEGORY_MENU } from '../data/initialData';
 import { findLecturerProfile } from '../services/dbService';
+import './NoticeFeed.css';
 import {
   createDefaultCalendarFilter,
   isCalendarFilterActive,
@@ -46,6 +48,49 @@ function formatCount(n) {
   if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
   return String(n);
+}
+
+function ExpandableNoticeText({ text }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isTruncated, setIsTruncated] = useState(false);
+  const textRef = useRef(null);
+
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el || isExpanded) return;
+
+    const checkOverflow = () => {
+      setIsTruncated(el.scrollHeight > el.clientHeight + 2);
+    };
+    checkOverflow();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(checkOverflow);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+  }, [text, isExpanded]);
+
+  return (
+    <>
+      <div
+        ref={textRef}
+        className={`post-text unstop-card-body ${!isExpanded ? 'notice-body-preview' : ''}`}
+      >
+        {text}
+      </div>
+      {(isTruncated || isExpanded) && (
+        <button
+          type="button"
+          className="notice-read-more mobile-only"
+          aria-expanded={isExpanded}
+          onClick={() => setIsExpanded((prev) => !prev)}
+        >
+          {isExpanded ? 'Show less' : 'Read more'}
+        </button>
+      )}
+    </>
+  );
 }
 
 function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
@@ -337,6 +382,7 @@ export default function AnnouncementFeed({
   events = [],
   onOpenEvents,
   searchQuery,
+  setSearchQuery,
   isSidebarHidden,
   onToggleSidebar,
   joinedCommunities = [],
@@ -352,12 +398,14 @@ export default function AnnouncementFeed({
 }) {
   const canPublish = currentUser.roleKey !== 'student';
   const canManagePin = currentUser?.roleKey !== 'student';
-  const [sort, setSort] = useState('Best');
+  const [sort, setSort] = useState('New');
   const [localCalendarFilter, setLocalCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
   const calendarFilter = propCalendarFilter || localCalendarFilter;
   const setCalendarFilter = propSetCalendarFilter || setLocalCalendarFilter;
   const [activeShareId, setActiveShareId] = useState(null);
   const [confirmDeleteNotice, setConfirmDeleteNotice] = useState(null);
+  const [areMobileFiltersOpen, setAreMobileFiltersOpen] = useState(false);
+  const [expandedNotices, setExpandedNotices] = useState({});
 
   const isCalendarActive = isCalendarFilterActive(calendarFilter);
 
@@ -552,6 +600,13 @@ export default function AnnouncementFeed({
     return score(b) - score(a);
   });
 
+  const selectSort = (nextSort) => {
+    setSort(nextSort);
+    if (calendarFilter.dateSort !== 'default') {
+      setCalendarFilter({ ...calendarFilter, dateSort: 'default' });
+    }
+  };
+
   const handleCloseDeleteNotice = (e) => {
     if (e.target === e.currentTarget) setConfirmDeleteNotice(null);
   };
@@ -561,7 +616,7 @@ export default function AnnouncementFeed({
   };
 
   return (
-    <div>
+    <div className="notice-feed">
       {/* Reddit-style community page (only when a community is selected) */}
       {activeCommunity && (
         <CommunityHeader
@@ -583,7 +638,19 @@ export default function AnnouncementFeed({
       <div className={`sticky-header ${!activeCommunity && isHeaderHidden ? 'header-hidden' : ''} ${activeCommunity ? 'community-sticky-header' : ''}`}>
         {!activeCommunity && (
           <div className="header-top-row">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flexShrink: 0 }}>
+              <button
+                type="button"
+                className="mobile-notices-brand-trigger mobile-only"
+                onClick={() => onToggleSidebar && onToggleSidebar(true)}
+                aria-label="Switch community or open menu"
+              >
+                <span className="mobile-notices-logo-circle">
+                  <img src="/smvitm-logo.png" alt="SMVITM" className="smvitm-brand-logo" />
+                </span>
+                <span className="mobile-notices-title-text">Notices</span>
+                <IconChevronDown className="mobile-notices-chevron" />
+              </button>
               {isSidebarHidden && (
                 <button
                   type="button"
@@ -595,7 +662,7 @@ export default function AnnouncementFeed({
                   <IconSidebarToggle style={{ width: 18, height: 18 }} />
                 </button>
               )}
-              <div className="header-title-block">
+              <div className="header-title-block desktop-only">
                 <h1 className="header-main-title">Notices & Announcements</h1>
                 {currentUser.roleKey !== 'student' && (
                   <span className="header-sub-title">
@@ -605,64 +672,126 @@ export default function AnnouncementFeed({
               </div>
             </div>
 
-            {onOpenNotifications && (
-              <button
-                type="button"
-                className="header-notif-btn"
-                onClick={onOpenNotifications}
-                title="Notifications"
-                aria-label="Notifications"
-              >
-                <IconNotifications style={{ width: 19, height: 19 }} />
-                {unreadCount > 0 && <span className="badge-dot" style={{ top: 2, right: 2 }} />}
-              </button>
+            {setSearchQuery && (
+              <div className={`search-input-box mobile-inline-search-box mobile-only ${searchQuery ? 'has-query' : ''}`}>
+                <IconSearch className="search-icon" />
+                <input
+                  type="search"
+                  className="search-input"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery.trim() && (
+                  <span className="search-match-pill" aria-label={`${filteredAnnouncements.length} results`}>
+                    {filteredAnnouncements.length}
+                  </span>
+                )}
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="mobile-inline-search-close"
+                  >
+                    <IconClose style={{ width: 12, height: 12 }} />
+                  </button>
+                )}
+              </div>
             )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              {onOpenNotifications && (
+                <button
+                  type="button"
+                  className="header-notif-btn"
+                  onClick={onOpenNotifications}
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <IconNotifications style={{ width: 19, height: 19 }} />
+                  {unreadCount > 0 && <span className="badge-dot" style={{ top: 2, right: 2 }} />}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Category, Sort & Calendar Dropdown Bar */}
-        <div className="feed-filter-bar">
-          <div className="feed-filter-group">
-            <CategoryFilterDropdown
-              label="Category"
-              value={activeCategory}
-              options={CATEGORY_MENU}
-              onChange={setActiveCategory}
-              icon={IconTag}
-            />
-            <FilterDropdown
-              label="Sort by"
-              value={sort}
-              options={['Best', 'New', 'Top']}
-              onChange={setSort}
-              icon={IconSort}
-            />
-            <CalendarFilterDropdown
-              value={calendarFilter}
-              onChange={setCalendarFilter}
-              activityMap={activityMap}
-            />
+        {/* Unified Single-Row Controls Box: New/Sort ▾, Category ▾, Calendar ▾ */}
+        {!activeCommunity ? (
+          <div className="notices-unified-box">
+            <div className="notices-unified-controls" role="group" aria-label="Notice feed controls">
+              <div className="notices-primary-sort-wrap">
+                <FilterDropdown
+                  label="Sort"
+                  value={sort}
+                  options={['New', 'Best', 'Top']}
+                  onChange={selectSort}
+                  icon={IconSort}
+                />
+              </div>
+
+              <CategoryFilterDropdown
+                label="Category"
+                value={activeCategory}
+                options={CATEGORY_MENU}
+                onChange={setActiveCategory}
+                icon={IconTag}
+              />
+
+              <CalendarFilterDropdown
+                value={calendarFilter}
+                onChange={setCalendarFilter}
+                activityMap={activityMap}
+              />
+            </div>
+          </div>
+        ) : (
+          <div id="notice-filter-bar" className="feed-filter-bar">
+            <div className="feed-filter-group">
+              <CategoryFilterDropdown
+                label="Category"
+                value={activeCategory}
+                options={CATEGORY_MENU}
+                onChange={setActiveCategory}
+                icon={IconTag}
+              />
+              <FilterDropdown
+                label="Sort by"
+                value={sort}
+                options={['Best', 'New', 'Top']}
+                onChange={selectSort}
+                icon={IconSort}
+              />
+              <CalendarFilterDropdown
+                value={calendarFilter}
+                onChange={setCalendarFilter}
+                activityMap={activityMap}
+              />
+              {(activeCategory !== 'All' || isCalendarActive) && (
+                <button
+                  type="button"
+                  className="feed-filter-clear-btn"
+                  onClick={() => {
+                    setActiveCategory('All');
+                    setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone));
+                  }}
+                  title="Reset active filters"
+                >
+                  Clear filter
+                </button>
+              )}
+            </div>
             {(activeCategory !== 'All' || isCalendarActive) && (
-              <button
-                type="button"
-                className="feed-filter-clear-btn"
-                onClick={() => {
-                  setActiveCategory('All');
-                  setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone));
-                }}
-                title="Reset active filters"
-              >
-                Clear filter
-              </button>
+              <span className="feed-filter-count">
+                {filteredAnnouncements.length} {filteredAnnouncements.length === 1 ? 'notice' : 'notices'}
+                {isCalendarActive && matchingEvents.length > 0
+                  ? ` · ${matchingEvents.length} ${matchingEvents.length === 1 ? 'event' : 'events'}`
+                  : ''}
+              </span>
             )}
           </div>
-          <span className="feed-filter-count">
-            {filteredAnnouncements.length} {filteredAnnouncements.length === 1 ? 'notice' : 'notices'}
-            {isCalendarActive && matchingEvents.length > 0
-              ? ` · ${matchingEvents.length} ${matchingEvents.length === 1 ? 'event' : 'events'}`
-              : ''}
-          </span>
-        </div>
+        )}
       </div>
 
       {/* Active Calendar Filter Strip (only shown when calendar filter is active) */}
@@ -685,6 +814,59 @@ export default function AnnouncementFeed({
             <span>Reset</span>
           </button>
         </div>
+      )}
+
+      {/* Campus Highlights Strip (Trending Events & Featured Campus Cards) */}
+      {!activeCommunity && !isCalendarActive && !searchQuery.trim() && events.length > 0 && (
+        <section className="campus-highlights-section" aria-label="Campus Highlights">
+          <div className="campus-highlights-header">
+            <div className="campus-highlights-title-row">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+                <polyline points="17 6 23 6 23 12" />
+              </svg>
+              <span>Campus Highlights</span>
+            </div>
+            {onOpenEvents && (
+              <button
+                type="button"
+                className="campus-highlights-more"
+                onClick={onOpenEvents}
+              >
+                Explore all events
+              </button>
+            )}
+          </div>
+          <div className="campus-highlights-grid">
+            {events.slice(0, 3).map((evt) => (
+              <button
+                key={evt.id}
+                type="button"
+                className="campus-highlight-card"
+                onClick={() => onOpenEvents && onOpenEvents()}
+              >
+                <div className="campus-highlight-media">
+                  {(evt.banner || evt.poster) ? (
+                    <img
+                      src={evt.banner || evt.poster}
+                      alt={evt.title}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="campus-highlight-fallback" />
+                  )}
+                  <span className={`campus-highlight-pill ${evt.type === 'internal' ? 'internal' : 'external'}`}>
+                    {evt.type === 'internal' ? 'Internal' : 'External'}
+                  </span>
+                </div>
+                <div className="campus-highlight-body">
+                  <div className="campus-highlight-title">{evt.title}</div>
+                  <div className="campus-highlight-meta">{evt.date} · {evt.venue}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* LinkedIn-style post starter */}
@@ -778,82 +960,169 @@ export default function AnnouncementFeed({
                 item.author === currentUser.name
               )
             );
+            const authorNode = matchedLecturer && onOpenLecturer ? (
+              <button
+                type="button"
+                className="post-author-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenLecturer(matchedLecturer.id);
+                }}
+                title={`View ${matchedLecturer.name}'s profile`}
+              >
+                {matchedLecturer.name}
+              </button>
+            ) : (
+              <span className="post-user-name">{item.author}</span>
+            );
+
+            const formattedDate = item.timestamp
+              ? formatDateKeyLabel(formatDateKeyInTimeZone(item.timestamp, calendarFilter.timeZone))
+              : '';
+
             return (
-              <article key={item.id} className={`post-card ${isItemImportant ? 'is-important' : ''}`}>
-                <div className="post-avatar-col">
-                  <UserAvatar
-                    user={matchedLecturer || item}
-                    sizeClass="avatar-md"
-                    onClick={matchedLecturer && onOpenLecturer ? () => onOpenLecturer(matchedLecturer.id) : undefined}
-                    style={matchedLecturer && onOpenLecturer ? { cursor: 'pointer' } : undefined}
-                  />
-                </div>
-
-                <div className="post-content-col">
-                  {isItemImportant && (
-                    <div className="post-important-badge">
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="13"
-                        height="13"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="12" y1="8" x2="12" y2="12" />
-                        <line x1="12" y1="16" x2="12.01" y2="16" />
-                      </svg>
-                      <span>IMPORTANT NOTICE</span>
-                      <span className="post-important-pill">PINNED</span>
-                    </div>
-                  )}
-
-                  <div className="post-header-line">
-                    <div className="post-user-info">
-                      {matchedLecturer && onOpenLecturer ? (
-                        <button
-                          type="button"
-                          className="post-author-link"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenLecturer(matchedLecturer.id);
-                          }}
-                          title={`View ${matchedLecturer.name}'s profile`}
-                        >
-                          {matchedLecturer.name}
-                        </button>
-                      ) : (
-                        <span className="post-user-name">{item.author}</span>
-                      )}
-                      <VerifiedBadge type={item.verifiedType} />
-                      <span className="post-user-handle">{item.handle}</span>
-                      {item.collaborators && item.collaborators.length > 0 && (
-                        <span className="post-collab-with">
-                          with <strong className="post-collab-name">{item.collaborators.map((c) => c.name).join(', ')}</strong>
-                        </span>
-                      )}
-                      <span className="post-dot">·</span>
-                      <span
-                        className="post-timestamp"
-                        title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}
-                      >
-                        {item.time}
-                        {isCalendarActive && item.timestamp
-                          ? ` · ${formatDateKeyLabel(formatDateKeyInTimeZone(item.timestamp, calendarFilter.timeZone))}`
-                          : ''}
-                      </span>
-                    </div>
+              <article key={item.id} className={`post-card unstop-notice-card ${isItemImportant ? 'is-important' : ''}`}>
+                {/* Top Row: Title + Author Left, Rounded-Square Avatar Right */}
+                <div className="unstop-card-top">
+                  <div className="unstop-card-head-left">
+                    {item.articleTitle ? (
+                      <>
+                        <h3 className="unstop-card-title">{item.articleTitle}</h3>
+                        <div className="unstop-card-subtitle">
+                          {authorNode}
+                          <VerifiedBadge type={item.verifiedType} />
+                          <span className="post-user-handle">{item.handle}</span>
+                          {item.collaborators && item.collaborators.length > 0 && (
+                            <span className="post-collab-with">
+                              · with <strong className="post-collab-name">{item.collaborators.map((c) => c.name).join(', ')}</strong>
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="unstop-card-title unstop-card-title-author">
+                          {authorNode}
+                          <VerifiedBadge type={item.verifiedType} />
+                        </div>
+                        <div className="unstop-card-subtitle">
+                          <span className="post-user-handle">{item.handle}</span>
+                          {item.collaborators && item.collaborators.length > 0 && (
+                            <span className="post-collab-with">
+                              · with <strong className="post-collab-name">{item.collaborators.map((c) => c.name).join(', ')}</strong>
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    )}
+                    <span className="notice-mobile-byline mobile-only" title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}>
+                      <span>{item.handle || item.department}</span>
+                      {item.time && <span> · {item.time}</span>}
+                    </span>
                   </div>
 
-                  {/* Badges Row - Always placed below author line */}
-                  <div className="post-badges-row">
+                  <div className="unstop-card-logo-box">
+                    <UserAvatar
+                      user={matchedLecturer || item}
+                      sizeClass="avatar-md unstop-card-avatar"
+                      onClick={matchedLecturer && onOpenLecturer ? () => onOpenLecturer(matchedLecturer.id) : undefined}
+                      style={matchedLecturer && onOpenLecturer ? { cursor: 'pointer' } : undefined}
+                    />
+                  </div>
+                </div>
+
+                {/* Structured Metadata Rows (Unstop-style icon + label) */}
+                <div className="unstop-card-meta-list">
+                  <div className="unstop-card-meta-row">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    <span>{item.branch === 'ALL' ? 'All Departments (s/all)' : `Department · s/${item.branch}`}</span>
+                  </div>
+                  <div className="unstop-card-meta-row">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>{item.category || 'General'} · {item.time}</span>
+                  </div>
+                </div>
+
+                {/* Notice Body */}
+                <div className={`notice-card-content ${item.media && item.mediaKind !== 'video' && item.mediaKind !== 'document' ? 'notice-has-image' : ''}`}>
+                  <div className="notice-card-copy">
+                    {item.articleTitle && <h3 className="notice-mobile-title mobile-only">{item.articleTitle}</h3>}
+                    <ExpandableNoticeText text={item.text} />
+
+                    {item.linkUrl && (
+                      <div className="notice-card-link" style={{ margin: '6px 0' }}>
+                        <a
+                          href={item.linkUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="post-link"
+                          style={{ fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          {item.linkLabel || 'Official Link'}<span className="notice-link-url">: {item.linkUrl}</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  {item.media && item.mediaKind === 'video' ? (
+                    <div className="post-media-container post-video-container">
+                      <video
+                        src={item.media}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="post-media-video"
+                      />
+                    </div>
+                  ) : item.media && item.mediaKind === 'document' ? (
+                    <div className="post-doc-attachment">
+                      <div className="post-doc-icon-wrap">
+                        <IconArticle style={{ width: 22, height: 22 }} />
+                      </div>
+                      <div className="post-doc-details">
+                        <span className="post-doc-title">{item.mediaName || 'Attached Document'}</span>
+                        <span className="post-doc-meta">{item.mediaSize || 'File attachment'}</span>
+                      </div>
+                      <a
+                        href={item.media}
+                        download={item.mediaName || 'document'}
+                        className="post-doc-download-btn"
+                      >
+                        Download
+                      </a>
+                    </div>
+                  ) : item.media ? (
                     <button
                       type="button"
-                      className={`category-badge cat-${(item.category || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`}
+                      className="post-media-container"
+                      onClick={() => onOpenImage(item.media)}
+                      aria-label="Enlarge notice attachment"
+                      style={{ background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'zoom-in', width: '100%', display: 'block' }}
+                    >
+                      <picture>
+                        {item.media === '/events/algo-rhythm-2026.jpg' && (
+                          <source media="(max-width: 768px)" srcSet="/events/algo-highlight-banner.jpg" />
+                        )}
+                        <img src={item.media} alt={item.mediaName || 'Notice attachment'} className="post-media-img" loading="lazy" />
+                      </picture>
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* Pills Row: Neutral tags on left, Accent status pill on right */}
+                <div className="unstop-card-pills-row">
+                  <div className="unstop-card-pills-left">
+                    <button
+                      type="button"
+                      className={`unstop-pill-neutral category-badge cat-${(item.category || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (setActiveCategory) setActiveCategory(item.category);
@@ -864,7 +1133,7 @@ export default function AnnouncementFeed({
                     </button>
                     <button
                       type="button"
-                      className="reddit-sub-badge"
+                      className="unstop-pill-neutral reddit-sub-badge"
                       onClick={(e) => {
                         e.stopPropagation();
                         if (item.branch === 'ALL') {
@@ -882,143 +1151,119 @@ export default function AnnouncementFeed({
                     </button>
                   </div>
 
-                  {item.articleTitle && (
-                    <h3 className="post-article-headline">
-                      {item.articleTitle}
-                    </h3>
-                  )}
-
-                <div className="post-text">{item.text}</div>
-
-                {item.linkUrl && (
-                  <div style={{ margin: '6px 0' }}>
-                    <a
-                      href={item.linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="post-link"
-                      style={{ fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                    >
-                      {item.linkLabel || 'Official Link'}: {item.linkUrl}
-                    </a>
-                  </div>
-                )}
-
-                {item.media && item.mediaKind === 'video' ? (
-                  <div className="post-media-container post-video-container">
-                    <video
-                      src={item.media}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      className="post-media-video"
-                    />
-                  </div>
-                ) : item.media && item.mediaKind === 'document' ? (
-                  <div className="post-doc-attachment">
-                    <div className="post-doc-icon-wrap">
-                      <IconArticle style={{ width: 22, height: 22 }} />
-                    </div>
-                    <div className="post-doc-details">
-                      <span className="post-doc-title">{item.mediaName || 'Attached Document'}</span>
-                      <span className="post-doc-meta">{item.mediaSize || 'File attachment'}</span>
-                    </div>
-                    <a
-                      href={item.media}
-                      download={item.mediaName || 'document'}
-                      className="post-doc-download-btn"
-                    >
-                      Download
-                    </a>
-                  </div>
-                ) : item.media ? (
-                  <button
-                    type="button"
-                    className="post-media-container"
-                    onClick={() => onOpenImage(item.media)}
-                    aria-label="Enlarge notice attachment"
-                    style={{ background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'zoom-in', width: '100%', display: 'block' }}
-                  >
-                    <img src={item.media} alt="Notice attachment" className="post-media-img" />
-                  </button>
-                ) : null}
-
-                {/* Post action bar: Pin (Staff only), Bookmark, Share */}
-                <div className="post-actions-row">
-                  {canManagePin && onTogglePin && (
-                    <button
-                      type="button"
-                      className={`x-action-btn x-pin ${isItemImportant ? 'pinned' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onTogglePin(item.id);
-                      }}
-                      aria-label={isItemImportant ? 'Unpin notice' : 'Pin notice'}
-                      title={isItemImportant ? 'Unpin from feed top' : 'Pin notice to top'}
-                    >
-                      <span className="x-action-icon-wrap">
-                        <IconPin filled={isItemImportant} />
-                      </span>
-                      <span className="x-action-count">{isItemImportant ? 'Pinned' : 'Pin'}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className={`x-action-btn x-bookmark ${item.isBookmarked ? 'bookmarked' : ''}`}
-                    onClick={(e) => { e.stopPropagation(); onBookmark(item.id); }}
-                    aria-label={item.isBookmarked ? 'Remove bookmark' : 'Bookmark'}
-                    title={item.isBookmarked ? 'Remove bookmark' : 'Bookmark notice'}
-                  >
-                    <span className="x-action-icon-wrap"><IconBookmarkAction filled={item.isBookmarked} /></span>
-                    <span className="x-action-count">{item.isBookmarked ? 'Saved' : 'Save'}</span>
-                  </button>
-
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      type="button"
-                      className={`x-action-btn x-share ${activeShareId === item.id ? 'active' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveShareId((prev) => (prev === item.id ? null : item.id));
-                      }}
-                      aria-label="Share notice"
-                      aria-expanded={activeShareId === item.id}
-                      title="Share notice"
-                    >
-                      <span className="x-action-icon-wrap"><IconShare /></span>
-                      <span className="x-action-count">Share</span>
-                    </button>
-
-                    <PostShareMenu
-                      item={item}
-                      isOpen={activeShareId === item.id}
-                      onClose={() => setActiveShareId(null)}
-                    />
-                  </div>
-
-                  {/* Delete notice action (author or admin only) */}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      className="x-action-btn x-delete"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setConfirmDeleteNotice(item);
-                      }}
-                      aria-label="Delete notice"
-                      title="Delete notice"
-                    >
-                      <span className="x-action-icon-wrap">
-                        <IconTrash />
-                      </span>
-                      <span className="x-action-count">Delete</span>
-                    </button>
-                  )}
+                  <span className={`unstop-pill-highlight ${isItemImportant ? 'is-pinned' : ''}`}>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {isItemImportant ? (
+                        <>
+                          <circle cx="12" cy="12" r="10" />
+                          <line x1="12" y1="8" x2="12" y2="12" />
+                          <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </>
+                      ) : (
+                        <polyline points="20 6 9 17 4 12" />
+                      )}
+                    </svg>
+                    <span>{isItemImportant ? 'Pinned Notice' : 'Campus Verified'}</span>
+                  </span>
                 </div>
-              </div>
-            </article>
-          );
+
+                {/* Bottom Divider + Footer Row: Date left, Actions right */}
+                <div className="unstop-card-footer">
+                  <div
+                    className="unstop-card-date"
+                    title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}
+                  >
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    <span>{formattedDate || item.time}</span>
+                    {formattedDate && <span className="post-dot">·</span>}
+                    {formattedDate && <span>{item.time}</span>}
+                  </div>
+
+                  <div className="post-actions-row unstop-card-actions">
+                    <button
+                      type="button"
+                      className={`x-action-btn notice-like-btn mobile-only ${item.isLiked ? 'liked' : ''}`}
+                      onClick={() => onLike(item.id)}
+                      aria-label={`Like notice, ${item.likes || 0} likes`}
+                      aria-pressed={Boolean(item.isLiked)}
+                    >
+                      <span className="x-action-icon-wrap"><IconHeart filled={item.isLiked} /></span>
+                      <span className="x-action-count">{formatCount(item.likes)}</span>
+                    </button>
+                    {canManagePin && onTogglePin && (
+                      <button
+                        type="button"
+                        className={`x-action-btn x-pin ${isItemImportant ? 'pinned' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTogglePin(item.id);
+                        }}
+                        aria-label={isItemImportant ? 'Unpin notice' : 'Pin notice'}
+                        title={isItemImportant ? 'Unpin from feed top' : 'Pin notice to top'}
+                      >
+                        <span className="x-action-icon-wrap">
+                          <IconPin filled={isItemImportant} />
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className={`x-action-btn x-bookmark ${item.isBookmarked ? 'bookmarked' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); onBookmark(item.id); }}
+                      aria-label={item.isBookmarked ? 'Remove bookmark' : 'Bookmark'}
+                      title={item.isBookmarked ? 'Remove bookmark' : 'Bookmark notice'}
+                    >
+                      <span className="x-action-icon-wrap"><IconBookmarkAction filled={item.isBookmarked} /></span>
+                    </button>
+
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        type="button"
+                        className={`x-action-btn x-share ${activeShareId === item.id ? 'active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveShareId((prev) => (prev === item.id ? null : item.id));
+                        }}
+                        aria-label="Share notice"
+                        aria-expanded={activeShareId === item.id}
+                        title="Share notice"
+                      >
+                        <span className="x-action-icon-wrap"><IconShare /></span>
+                      </button>
+
+                      <PostShareMenu
+                        item={item}
+                        isOpen={activeShareId === item.id}
+                        onClose={() => setActiveShareId(null)}
+                      />
+                    </div>
+
+                    {canDelete && (
+                      <button
+                        type="button"
+                        className="x-action-btn x-delete"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmDeleteNotice(item);
+                        }}
+                        aria-label="Delete notice"
+                        title="Delete notice"
+                      >
+                        <span className="x-action-icon-wrap">
+                          <IconTrash />
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
         })
         )}
       </section>
