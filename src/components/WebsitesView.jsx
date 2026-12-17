@@ -47,8 +47,11 @@ function PortalLogoIcon({ site, getSiteIcon }) {
         <img
           src={logo}
           alt=""
+          width={36}
+          height={36}
           className="web-card-logo-img"
           loading="lazy"
+          decoding="async"
           onError={() => setFailedLogo(logo)}
         />
       ) : getSiteIcon(fallbackType)}
