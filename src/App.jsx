@@ -21,6 +21,8 @@ import LightboxModal from './components/LightboxModal';
 import QRAttendanceModal from './components/QRAttendanceModal';
 import AuthPage from './components/AuthPage';
 import Toast from './components/Toast';
+import MobileDrawer from './components/MobileDrawer';
+import './components/CampusMobile.css';
 import {
   IconAnnouncements,
   IconEvents,
@@ -72,6 +74,8 @@ const getRouteNav = () => {
   if (path === 'websites' || path === 'portals' || hash === 'websites') return 'websites';
   if (path === 'bookmarks' || hash === 'bookmarks') return 'bookmarks';
   if (path === 'notifications' || hash === 'notifications') return 'notifications';
+  if (path === 'profile' || hash === 'profile') return 'profile';
+  if (path === 'faculty' || hash === 'faculty') return 'faculty';
   return 'announcements';
 };
 
@@ -89,7 +93,7 @@ export default function App() {
       return 'light';
     }
   });
-  const [color, setColor] = useState(() => localStorage.getItem('college_hub_color') || 'blue');
+  const [color, setColor] = useState(() => document.documentElement.dataset.color || 'orange');
 
   // Authentication State (Supabase Auth)
   const [session, setSession] = useState(null);
@@ -411,7 +415,7 @@ export default function App() {
     localStorage.setItem('college_hub_theme', theme);
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'light' ? '#ffffff' : (theme === 'dim' ? '#15202b' : '#000000'));
+      metaThemeColor.setAttribute('content', theme === 'light' ? '#fff8f2' : (theme === 'dim' ? '#15202b' : '#000000'));
     }
   }, [theme]);
 
@@ -442,7 +446,7 @@ export default function App() {
   // Sync URL route with activeNav
   useEffect(() => {
     const currentNav = getRouteNav();
-    const targetPath = activeNav === 'announcements' ? '/' : `/${activeNav}`;
+    const targetPath = activeNav === 'announcements' ? '/notices' : `/${activeNav}`;
     if (currentNav !== activeNav && window.location.pathname !== targetPath) {
       window.history.pushState(null, '', targetPath);
     }
@@ -562,6 +566,7 @@ export default function App() {
   useEffect(() => {
     setIsHeaderHidden(false);
     setIsBottomNavHidden(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeNav]);
 
   // Toast Helper
@@ -992,9 +997,8 @@ export default function App() {
 
     if (redirectedUserRef.current !== supabaseUser.id) {
       redirectedUserRef.current = supabaseUser.id;
-      setActiveBranch(collegeAccess.branchId);
-      setActiveNav('announcements');
-      showToast(`Welcome, ${displayName}! Opened ${collegeAccess.branch?.slug || collegeAccess.branchId}`);
+      setActiveBranch('ALL');
+      showToast(`Welcome, ${displayName}!`);
     }
   }, [isSignedIn, supabaseUser, userEmail, collegeAccess]);
 
@@ -1258,7 +1262,7 @@ export default function App() {
       />
 
       {/* CENTER TIMELINE FEED */}
-      <main className="timeline-container" role="main">
+      <main className={`timeline-container ${activeNav !== 'announcements' ? 'campus-mobile-page' : ''}`} role="main">
         {activeNav === 'announcements' && (
           <AnnouncementFeed
             announcements={announcements}
@@ -1277,6 +1281,7 @@ export default function App() {
             events={events}
             onOpenEvents={() => setActiveNav('events')}
             searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             joinedCommunities={joinedCommunities}
@@ -1303,6 +1308,7 @@ export default function App() {
             onOpenImage={(img) => setLightboxImg(img)}
             onDeleteEvent={handleDeleteEvent}
             searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             unreadCount={unreadCount}
@@ -1362,10 +1368,8 @@ export default function App() {
         {activeNav === 'profile' && (
           <ProfileView
             currentUser={currentUser}
-            users={USERS}
             lecturers={lecturers}
             announcements={announcements}
-            onSwitchUser={handleSwitchUser}
             onSwitchLecturer={handleSwitchLecturer}
             onSavePhoto={handleSaveLecturerPhoto}
             onSaveProfile={handleSaveLecturerProfile}
@@ -1425,6 +1429,10 @@ export default function App() {
           }
         }}
         setActiveNav={setActiveNav}
+        onSelectCategory={(cat) => {
+          setActiveCategory(cat);
+          setActiveNav('announcements');
+        }}
         activeBranch={activeBranch}
         setActiveBranch={setActiveBranch}
         onOpenCommunity={openCommunity}
@@ -1434,7 +1442,7 @@ export default function App() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav
-        className={`mobile-bottom-nav ${isBottomNavHidden ? 'nav-hidden' : ''}`}
+        className="mobile-bottom-nav campus-bottom-nav"
         aria-label="Mobile Navigation"
       >
         <button
@@ -1442,8 +1450,11 @@ export default function App() {
           className={`mobile-nav-item ${activeNav === 'announcements' ? 'active' : ''}`}
           onClick={() => setActiveNav('announcements')}
           aria-label="Notices"
+          aria-current={activeNav === 'announcements' ? 'page' : undefined}
         >
           <IconAnnouncements className="mobile-nav-icon" />
+          <span className="mobile-nav-label">Notices</span>
+          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
@@ -1451,17 +1462,25 @@ export default function App() {
           className={`mobile-nav-item ${activeNav === 'events' ? 'active' : ''}`}
           onClick={() => setActiveNav('events')}
           aria-label="Events"
+          aria-current={activeNav === 'events' ? 'page' : undefined}
         >
           <IconEvents className="mobile-nav-icon" />
+          <span className="mobile-nav-label">Events</span>
+          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
           type="button"
-          className={`mobile-nav-item ${activeNav === 'websites' ? 'active' : ''}`}
+          className={`mobile-nav-item mobile-nav-center-btn ${activeNav === 'websites' ? 'active' : ''}`}
           onClick={() => setActiveNav('websites')}
-          aria-label="Websites"
+          aria-label="Campus Websites & Portals"
+          title="Campus Portals"
+          aria-current={activeNav === 'websites' ? 'page' : undefined}
         >
-          <IconWebsites className="mobile-nav-icon" />
+          <span className="mobile-nav-center-orb">
+            <IconWebsites className="mobile-nav-center-logo" aria-hidden="true" />
+          </span>
+          <span className="mobile-nav-label">Portals</span>
         </button>
 
         <button
@@ -1469,22 +1488,39 @@ export default function App() {
           className={`mobile-nav-item ${activeNav === 'bookmarks' ? 'active' : ''}`}
           onClick={() => setActiveNav('bookmarks')}
           aria-label="Bookmarks"
+          aria-current={activeNav === 'bookmarks' ? 'page' : undefined}
         >
           <IconBookmarks className="mobile-nav-icon" />
+          <span className="mobile-nav-label">Saved</span>
+          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
           type="button"
-          className={`mobile-nav-item ${activeNav === 'profile' || activeNav === 'notifications' ? 'active' : ''}`}
+          className={`mobile-nav-item ${['profile', 'notifications', 'faculty'].includes(activeNav) ? 'active' : ''}`}
           onClick={() => setActiveNav('profile')}
           aria-label="Profile"
+          aria-current={activeNav === 'profile' ? 'page' : undefined}
         >
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <IconProfile className="mobile-nav-icon" />
-            {unreadCount > 0 && <span className="badge-dot" style={{ top: -2, right: -2 }} />}
+            {unreadCount > 0 && <span className="badge-dot" style={{ top: -2, right: -3 }} />}
           </div>
+          <span className="mobile-nav-label">Profile</span>
+          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
       </nav>
+
+      <MobileDrawer
+        isOpen={isMobileDrawerOpen}
+        onClose={() => setIsMobileDrawerOpen(false)}
+        currentUser={currentUser}
+        onOpenDisplay={() => setIsDisplayOpen(true)}
+        onSelectNav={setActiveNav}
+        activeBranch={activeBranch}
+        onOpenCommunity={openCommunity}
+        onLogout={handleLogout}
+      />
 
       {/* MOBILE FLOATING ACTION BUTTON (Feed / Events only: Faculty, Coordinator, Admin) */}
       {currentUser.roleKey !== 'student' && (activeNav === 'announcements' || activeNav === 'events') && (
@@ -1528,7 +1564,10 @@ export default function App() {
         theme={theme}
         setTheme={setTheme}
         color={color}
-        setColor={setColor}
+        setColor={(nextColor) => {
+          localStorage.setItem('college_hub_color_explicit', 'true');
+          setColor(nextColor);
+        }}
       />
 
       <PwaInstallModal
