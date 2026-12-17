@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-color="orange">
+<html lang="en" data-theme="light" data-color="ink">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#fff8f2">
+  <meta name="theme-color" content="#f2f2f4">
   <meta name="description" content="Campus Hub - Real-time Notices, Events & Resources">
   <title>SMVITM Campus Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,14 +26,13 @@
         }
         document.documentElement.setAttribute('data-theme', t);
         var c = localStorage.getItem('college_hub_color');
-        // Blue was saved automatically by earlier versions.
-        if (!c || (c === 'blue' && localStorage.getItem('college_hub_color_explicit') !== 'true')) {
-          c = 'orange';
+        if (!c || ((c === 'blue' || c === 'orange') && localStorage.getItem('college_hub_color_explicit') !== 'true')) {
+          c = 'ink';
         }
         document.documentElement.setAttribute('data-color', c);
         var metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-          metaTheme.setAttribute('content', t === 'light' ? '#fff8f2' : (t === 'dim' ? '#15202b' : '#000000'));
+          metaTheme.setAttribute('content', t === 'light' ? '#f2f2f4' : (t === 'dim' ? '#15202b' : '#000000'));
         }
       } catch (e) {}
     })();
