@@ -5861,7 +5861,7 @@ html[data-theme="dim"] .x-toast {
     max-width: 100% !important;
     border-left: none !important;
     border-right: none !important;
-    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
     min-height: 100dvh;
     background-color: var(--card-bg);
   }
