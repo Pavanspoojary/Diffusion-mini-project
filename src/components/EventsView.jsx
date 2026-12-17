@@ -7,6 +7,7 @@ import {
 } from './Icons';
 import './EventsView.css';
 import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
+import { sanitizeHref } from '../utils/urlUtils';
 
 export default function EventsView({
   events,
@@ -242,7 +243,7 @@ export default function EventsView({
                   <div className="event-action-buttons">
                     {evt.type === 'internal' ? (
                       <a
-                        href={evt.link || INTERNAL_GOOGLE_FORM_URL}
+                        href={sanitizeHref(evt.link) || INTERNAL_GOOGLE_FORM_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-event-register"
@@ -254,7 +255,7 @@ export default function EventsView({
                       </a>
                     ) : (
                       <a
-                        href={evt.link || '#'}
+                        href={sanitizeHref(evt.link) || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-event-register"
