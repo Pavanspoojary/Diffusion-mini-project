@@ -21,7 +21,7 @@ import {
   VerifiedBadge
 } from './Icons';
 import { PORTAL_LOGOS, INITIAL_WEBSITES } from '../data/initialData';
-import { cleanInstagramUrl } from '../utils/urlUtils';
+import { cleanInstagramUrl, sanitizeHref } from '../utils/urlUtils';
 
 // Older directory records may still point at these generic or reused favicons.
 const replacedPortalImages = new Set([
@@ -221,12 +221,13 @@ export default function WebsitesView({
   const handleCreateWebsite = (e) => {
     e.preventDefault();
     if (currentUser.roleKey === 'student') return;
-    if (!newSiteName.trim() || !newSiteUrl.trim()) return;
+    const safeUrl = sanitizeHref(newSiteUrl.trim());
+    if (!newSiteName.trim() || !safeUrl) return;
 
     onAddWebsite({
       name: newSiteName.trim(),
       description: newSiteDesc.trim(),
-      url: cleanInstagramUrl(newSiteUrl.trim()),
+      url: cleanInstagramUrl(safeUrl),
       category: newSiteCat,
       badge: `${newSiteCat} Portal`,
       iconType: newSiteIcon
@@ -511,7 +512,7 @@ export default function WebsitesView({
                   </button>
 
                   <a
-                    href={cleanInstagramUrl(site.url)}
+                    href={sanitizeHref(cleanInstagramUrl(site.url)) || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="web-launch-btn"
