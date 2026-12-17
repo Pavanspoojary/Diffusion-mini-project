@@ -264,6 +264,7 @@
   .notice-feed .unstop-card-actions {
     width: 100%;
     flex-wrap: nowrap;
+    justify-content: flex-end;
   }
 
   .notice-feed .unstop-card-actions .x-action-btn {
@@ -275,13 +276,4 @@
     width: 17px;
     height: 17px;
   }
-
-  .notice-feed .notice-like-btn {
-    margin-right: auto;
-  }
-
-  .notice-feed .notice-like-btn.liked {
-    color: #c42f61;
-  }
-
 }
