@@ -741,7 +741,12 @@ export function saveLocalLecturers(lecturers) {
   }
 }
 
+const ENABLE_LECTURER_DB_SYNC = (import.meta.env?.VITE_ENABLE_LECTURER_SYNC || '') === 'true';
+
 export async function fetchLecturers() {
+  if (!ENABLE_LECTURER_DB_SYNC) {
+    return loadLocalLecturers();
+  }
   try {
     const { data, error } = await supabase
       .from('lecturer_profiles')
@@ -761,6 +766,9 @@ export async function fetchLecturers() {
 }
 
 export async function upsertLecturerProfile(profile) {
+  if (!ENABLE_LECTURER_DB_SYNC) {
+    return profile;
+  }
   try {
     const payload = mapLecturerToDB(profile);
     const { data, error } = await supabase
