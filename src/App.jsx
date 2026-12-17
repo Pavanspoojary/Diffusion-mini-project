@@ -1,5 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from './lib/supabase';
 import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
@@ -104,7 +104,10 @@ export default function App() {
   const supabaseUser = session?.user ?? null;
   const isSignedIn = Boolean(supabaseUser);
   const userEmail = supabaseUser?.email || '';
-  const collegeAccess = isSignedIn ? parseCollegeEmail(userEmail) : null;
+  const collegeAccess = useMemo(
+    () => isSignedIn ? parseCollegeEmail(userEmail) : null,
+    [isSignedIn, userEmail]
+  );
 
   const [activeUser, setActiveUser] = useState(() => {
     try {
