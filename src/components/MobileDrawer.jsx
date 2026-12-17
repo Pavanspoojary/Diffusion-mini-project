@@ -3,6 +3,7 @@ import {
   IconClose,
   IconDisplay,
   IconBookmarks,
+  IconLogout,
   CommunityAvatar,
   VerifiedBadge,
   UserAvatar
@@ -176,7 +177,8 @@ export default function MobileDrawer({
               onLogout();
             }}
           >
-            Log out @{currentUser.handle?.replace('@', '')}
+            <IconLogout className="mobile-drawer-logout-icon" />
+            <span>Log out @{currentUser.handle?.replace('@', '')}</span>
           </button>
         </div>
       </div>
