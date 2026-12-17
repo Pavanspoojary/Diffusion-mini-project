@@ -242,7 +242,7 @@ html[data-theme="light"] .events-view .event-meta-item:nth-child(4) {
   height: 18px;
 }
 
-@media (max-width: 768px) {
+@media all {
   .events-view .events-stream {
     gap: 12px;
   }
