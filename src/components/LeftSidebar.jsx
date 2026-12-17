@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Show, UserButton } from '@clerk/react';
 import {
   XLogo,
   IconAnnouncements,
@@ -8,7 +7,6 @@ import {
   IconNotifications,
   IconBookmarks,
   IconProfile,
-  IconDisplay,
   IconLogout,
   IconMore,
   IconSidebarToggle,
