@@ -9,6 +9,7 @@ import RightSidebar from './components/RightSidebar';
 import AnnouncementFeed from './components/AnnouncementFeed';
 import AuthPage from './components/AuthPage';
 import Toast from './components/Toast';
+import RouteLoadingSkeleton from './components/RouteLoadingSkeleton';
 
 const EventsView = lazy(() => import('./components/EventsView'));
 const WebsitesView = lazy(() => import('./components/WebsitesView'));
@@ -438,6 +439,14 @@ export default function App() {
     if (metaThemeColor) {
       metaThemeColor.setAttribute('content', theme === 'light' ? '#dcdce1' : (theme === 'dim' ? '#15202b' : '#000000'));
     }
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    if (metaScheme) {
+      metaScheme.setAttribute('content', theme === 'light' ? 'light' : 'dark');
+    }
+    const metaAppleBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (metaAppleBar) {
+      metaAppleBar.setAttribute('content', theme === 'light' ? 'default' : 'black-translucent');
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -600,6 +609,32 @@ export default function App() {
         });
     }
   }, []);
+
+  // Dismiss native pre-hydration splash once initial auth & shell state settle
+  useEffect(() => {
+    if (authLoading || typeof document === 'undefined') return;
+    const splash = document.getElementById('app-splash');
+    if (!splash) return;
+
+    const bootAt = Number(window.__PWA_BOOT_AT__ || Date.now());
+    const minVisibleMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280;
+    const remaining = Math.max(0, minVisibleMs - (Date.now() - bootAt));
+
+    let removeTimer = null;
+    const dismissTimer = window.setTimeout(() => {
+      splash.classList.add('is-dismissing');
+      const finish = () => {
+        if (splash.parentNode) splash.remove();
+      };
+      splash.addEventListener('transitionend', finish, { once: true });
+      removeTimer = window.setTimeout(finish, 340);
+    }, remaining);
+
+    return () => {
+      window.clearTimeout(dismissTimer);
+      if (removeTimer) window.clearTimeout(removeTimer);
+    };
+  }, [authLoading]);
 
   // Auto-hide mobile dock and top sticky header on scroll
   const [isBottomNavHidden, setIsBottomNavHidden] = useState(false);
@@ -1266,11 +1301,7 @@ export default function App() {
   };
 
   if (authLoading) {
-    return (
-      <div className="auth-root" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: 'var(--text-secondary)' }}>
-        Loading...
-      </div>
-    );
+    return <div className="auth-root app-boot-backdrop" aria-busy="true" />;
   }
 
   if (isSignedIn && supabaseUser && collegeAccess && !collegeAccess.isAllowed) {
@@ -1357,7 +1388,7 @@ export default function App() {
 
       {/* CENTER TIMELINE FEED */}
       <main className={`timeline-container ${activeNav !== 'announcements' ? 'campus-mobile-page' : ''}`} role="main">
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteLoadingSkeleton />}>
         {activeNav === 'announcements' && (
           <AnnouncementFeed
             announcements={announcements}
