@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
 import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy } from './Icons';
+import { sanitizeHref } from '../utils/urlUtils';
 
 function getEventAttendanceCode(evt, type = 'entry') {
   if (!evt?.id) return '';
@@ -122,10 +123,11 @@ export default function QRAttendanceModal({
 
   if (!isOpen || !event) return null;
 
-  const isCoordinator = mode === 'coordinator' || currentUser.roleKey !== 'student';
+  const canCoordinate = currentUser?.roleKey !== 'student';
+  const isCoordinator = canCoordinate && mode === 'coordinator';
   const existingAttendance = event.attendance?.find((a) => a.usn === currentUser.usn);
 
-  // Process decoded QR payload
+  // Process decoded QR payload (must include verified event attendance code)
   const handleVerifyDecodedQR = (decodedText) => {
     setScanError('');
     let parsed = null;
@@ -133,32 +135,32 @@ export default function QRAttendanceModal({
     try {
       parsed = JSON.parse(decodedText);
     } catch {
-      const matchedByPayload = internalEvents.find(
-        (e) => typeof decodedText === 'string' && ((e.qrPayload && decodedText.includes(e.qrPayload)) || decodedText.includes(e.id))
-      );
-      if (matchedByPayload) {
-        parsed = { eventId: matchedByPayload.id, type: qrType };
-      } else if (typeof decodedText === 'string' && (decodedText.includes(event.qrPayload || '') || decodedText.includes(event.id))) {
-        parsed = { eventId: event.id, type: qrType };
-      }
+      parsed = null;
     }
 
-    if (!parsed) {
-      setScanError('Unrecognized QR code format. Please scan the official event QR.');
+    if (!parsed || typeof parsed !== 'object' || !parsed.eventId || !parsed.code) {
+      setScanError('Invalid or forged QR code. Please scan the live coordinator QR display.');
       return;
     }
 
-    const targetEvent = (parsed.eventId && internalEvents.find((e) => e.id === parsed.eventId)) || event;
-    if (parsed.eventId && parsed.eventId !== targetEvent.id) {
+    const targetEvent = internalEvents.find((e) => e.id === parsed.eventId) || (event?.id === parsed.eventId ? event : null);
+    if (!targetEvent) {
       setScanError(`QR code belongs to "${parsed.eventTitle || parsed.eventId}", which is not in active internal events.`);
       return;
     }
+
+    const detectedType = parsed.type === 'exit' ? 'exit' : 'entry';
+    const expectedCode = getEventAttendanceCode(targetEvent, detectedType);
+    if (String(parsed.code).trim().toUpperCase() !== expectedCode) {
+      setScanError('Verification failed: QR attendance code does not match this event.');
+      return;
+    }
+
     if (targetEvent.id !== event.id) {
       setSelectedEventId(targetEvent.id);
     }
 
     const targetExistingAttendance = targetEvent.attendance?.find((a) => a.usn === currentUser.usn);
-    const detectedType = parsed.type || qrType;
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -326,12 +328,6 @@ export default function QRAttendanceModal({
         detectedType = 'exit';
         break;
       }
-      if (candidate.qrPayload && candidate.qrPayload.toUpperCase() === normalized) {
-        matchedEvent = candidate;
-        const hasEntry = candidate.attendance?.some((a) => a.usn === currentUser.usn);
-        detectedType = hasEntry ? 'exit' : 'entry';
-        break;
-      }
     }
 
     if (!matchedEvent || !detectedType) {
@@ -362,25 +358,34 @@ export default function QRAttendanceModal({
     stopScannerSafely();
   };
 
-  // Export attendance CSV
+  // Export attendance CSV with formula injection protection
   const handleExportCSV = () => {
+    if (!canCoordinate) return;
     const records = event.attendance || [];
     if (records.length === 0) {
-      alert('No attendance records to export.');
+      setScanError('No attendance records to export.');
       return;
     }
 
-    const headers = ['USN', 'Student Name', 'Check-In Timestamp', 'Check-Out Timestamp', 'Status'];
-    const rows = records.map((r) => [r.usn, r.name, r.checkIn, r.checkOut, r.status]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const escapeCsvCell = (val) => {
+      const str = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
 
-    const encodedUri = encodeURI(csvContent);
+    const headers = ['USN', 'Student Name', 'Check-In Timestamp', 'Check-Out Timestamp', 'Status'];
+    const rows = records.map((r) => [r.usn, r.name, r.checkIn, r.checkOut, r.status].map(escapeCsvCell).join(','));
+    const csvContent = [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `${event.title.replace(/\s+/g, '_')}_Attendance_Report.csv`);
+    link.href = objectUrl;
+    link.download = `${event.title.replace(/[^a-zA-Z0-9_-]+/g, '_')}_Attendance_Report.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(objectUrl);
   };
 
   return (
@@ -563,7 +568,7 @@ export default function QRAttendanceModal({
                     You have not registered for this event yet.
                   </span>
                   <a
-                    href={event.link || 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor'}
+                    href={sanitizeHref(event.link) || 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-primary-post"
