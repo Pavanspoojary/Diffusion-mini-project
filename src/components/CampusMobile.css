@@ -50,7 +50,7 @@
   padding: 0 4px;
   border-radius: 12px;
   background: var(--accent-color);
-  color: white;
+  color: var(--accent-ink);
   font-size: 10px;
   line-height: 17px;
 }
@@ -94,7 +94,7 @@
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html[data-theme] .campus-mobile-page :is(.sticky-header, .header-top-row, .web-filter-bar, .web-category-pills, .feed-filter-bar) {
@@ -158,55 +158,86 @@
   }
 
   .mobile-bottom-nav.campus-bottom-nav {
-    inset: auto 0 0 !important;
-    min-height: calc(62px + env(safe-area-inset-bottom, 0px));
-    height: auto !important;
-    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    inset: auto 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    height: 60px !important;
+    max-width: 480px;
+    margin-inline: auto;
+    padding: 6px;
     border: 0 !important;
-    border-top: 1px solid var(--border-color) !important;
-    border-radius: 0 !important;
-    box-shadow: 0 -3px 14px #14213a0a;
+    border-radius: 32px !important;
+    background: var(--campus-surface) !important;
+    box-shadow: 0 6px 22px #10101912;
   }
 
   .campus-bottom-nav .mobile-nav-item {
-    height: 62px;
-    position: relative;
-    justify-content: start;
-    gap: 3px;
-    padding-top: 10px;
+    flex: 1 1 44px;
+    min-width: 44px;
+    height: 48px;
+    flex-direction: row;
+    gap: 6px;
+    color: var(--text-primary);
+    border-radius: 26px;
+  }
+
+  .campus-bottom-nav .mobile-nav-item.active {
+    flex: 1.35 0 90px;
+    background: var(--accent-color);
+    color: var(--accent-ink);
   }
 
   .campus-bottom-nav .mobile-nav-label {
-    font-size: 10px;
-    font-weight: 650;
-    line-height: 1.2;
+    font-size: 12px;
+    font-weight: 600;
   }
 
-  .campus-bottom-nav .mobile-nav-active-dot {
-    position: absolute;
-    bottom: 7px;
-    width: 3px;
-    height: 3px;
-  }
-
+  .campus-bottom-nav .mobile-nav-item:not(.active) .mobile-nav-label,
   .campus-bottom-nav .mobile-nav-item.active::after {
-    content: none;
+    display: none;
   }
 
-  .campus-bottom-nav .mobile-nav-center-btn {
-    padding-top: 4px;
+  .campus-bottom-nav .mobile-nav-icon {
+    width: 20px;
+    height: 20px;
   }
 
-  .campus-bottom-nav .mobile-nav-center-orb {
-    width: 36px;
-    height: 36px;
-    background: var(--accent-color);
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--accent-color) 25%, transparent);
+  .app-layout .header-top-row .header-notif-btn {
+    background: var(--campus-surface);
+    color: var(--text-primary);
+    border: 0;
+    box-shadow: none;
   }
 
-  .campus-bottom-nav .mobile-nav-center-logo {
-    width: 19px;
-    height: 19px;
+  .app-layout .header-top-row :is(.header-main-title, .mobile-notices-title-text) {
+    font-weight: 600;
+    letter-spacing: -0.04em;
+  }
+
+  .app-layout .sticky-header {
+    border-bottom: none;
+  }
+
+  .app-layout .header-top-row .badge-dot,
+  .campus-bottom-nav .badge-dot {
+    background: #c63673;
+  }
+
+  html[data-theme="light"] .profile-quick-action {
+    border: none;
+    border-radius: 19px;
+    background: linear-gradient(145deg, #ffe5eb, #ffb8cf);
+  }
+
+  html[data-theme="light"] .profile-quick-action:nth-child(2) {
+    background: linear-gradient(145deg, #e2ebff, #b5c4ff);
+  }
+
+  html[data-theme="light"] .profile-quick-action:nth-child(3) {
+    background: linear-gradient(145deg, #f4e4ff, #dcb9fc);
+  }
+
+  html[data-theme="light"] .profile-quick-icon {
+    background: #ffffff80;
+    border-radius: 50%;
   }
 
   .campus-mobile-page .profile-content {
@@ -310,24 +341,24 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: auto;
-    gap: 4px;
-    padding: 3px;
+    gap: 8px;
+    padding: 0;
     margin: 0 14px 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    background: var(--campus-surface) !important;
+    border: 0;
+    background: transparent !important;
   }
 
   .campus-mobile-page .tab-item {
     min-height: 44px;
-    border-radius: 10px;
-    font-weight: 650;
+    border-radius: 28px;
+    background: var(--campus-surface);
+    font-weight: 600;
   }
 
   .campus-mobile-page .tab-item.active,
   .campus-mobile-page .web-category-pill.active {
     background: var(--accent-color);
-    color: white;
+    color: var(--accent-ink);
     border-color: transparent;
   }
 

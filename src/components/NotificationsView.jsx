@@ -131,9 +131,9 @@ export default function NotificationsView({
                     fontWeight: 700,
                     padding: '2px 8px',
                     borderRadius: 10,
-                    background: permission === 'granted' ? 'rgba(0, 186, 124, 0.12)' : (permission === 'denied' ? 'rgba(244, 33, 46, 0.12)' : 'rgba(234, 179, 8, 0.12)'),
-                    color: permission === 'granted' ? '#00ba7c' : (permission === 'denied' ? '#f4212e' : '#eab308'),
-                    border: `1px solid ${permission === 'granted' ? 'rgba(0, 186, 124, 0.25)' : (permission === 'denied' ? 'rgba(244, 33, 46, 0.25)' : 'rgba(234, 179, 8, 0.25)')}`
+                    background: permission === 'granted' ? 'rgba(0, 186, 124, 0.12)' : (permission === 'denied' ? 'rgba(244, 33, 46, 0.12)' : 'rgba(127, 105, 211, 0.12)'),
+                    color: permission === 'granted' ? '#00ba7c' : (permission === 'denied' ? '#f4212e' : 'var(--text-primary)'),
+                    border: `1px solid ${permission === 'granted' ? 'rgba(0, 186, 124, 0.25)' : (permission === 'denied' ? 'rgba(244, 33, 46, 0.25)' : 'rgba(127, 105, 211, 0.25)')}`
                   }}
                 >
                   {permission === 'granted' ? 'Active' : (permission === 'denied' ? 'Blocked' : 'Off')}

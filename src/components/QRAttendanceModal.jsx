@@ -432,8 +432,8 @@ export default function QRAttendanceModal({
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               {/* Unregistered warning notice */}
               {!event.isRegistered && onRegisterEvent && (
-                <div style={{ width: '100%', padding: '10px 14px', borderRadius: 8, backgroundColor: 'rgba(255, 122, 0, 0.1)', border: '1px solid #ff7a00', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ color: '#ff7a00', fontWeight: 600 }}>
+                <div style={{ width: '100%', padding: '10px 14px', borderRadius: 8, backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--text-primary)', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
                     You have not registered for this event yet.
                   </span>
                   <a

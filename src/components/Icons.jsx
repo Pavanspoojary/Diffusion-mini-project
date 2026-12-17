@@ -309,7 +309,7 @@ export const CommunityAvatar = ({ id, size = 36, className = '' }) => {
       return (
         <div
           className={`reddit-avatar-circle ${className}`}
-          style={{ ...containerStyle, backgroundColor: '#d97706', color: '#ffffff' }}
+          style={{ ...containerStyle, backgroundColor: '#6550a5', color: '#ffffff' }}
         >
           <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3" />

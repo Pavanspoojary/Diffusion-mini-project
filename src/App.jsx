@@ -418,7 +418,7 @@ export default function App() {
     localStorage.setItem('college_hub_theme', theme);
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'light' ? '#f2f2f4' : (theme === 'dim' ? '#15202b' : '#000000'));
+      metaThemeColor.setAttribute('content', theme === 'light' ? '#eaeaec' : (theme === 'dim' ? '#15202b' : '#000000'));
     }
   }, [theme]);
 
@@ -1458,7 +1458,6 @@ export default function App() {
         >
           <IconAnnouncements className="mobile-nav-icon" />
           <span className="mobile-nav-label">Notices</span>
-          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
@@ -1470,20 +1469,17 @@ export default function App() {
         >
           <IconEvents className="mobile-nav-icon" />
           <span className="mobile-nav-label">Events</span>
-          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
           type="button"
-          className={`mobile-nav-item mobile-nav-center-btn ${activeNav === 'websites' ? 'active' : ''}`}
+          className={`mobile-nav-item ${activeNav === 'websites' ? 'active' : ''}`}
           onClick={() => setActiveNav('websites')}
           aria-label="Campus Websites & Portals"
           title="Campus Portals"
           aria-current={activeNav === 'websites' ? 'page' : undefined}
         >
-          <span className="mobile-nav-center-orb">
-            <IconWebsites className="mobile-nav-center-logo" aria-hidden="true" />
-          </span>
+          <IconWebsites className="mobile-nav-icon" />
           <span className="mobile-nav-label">Portals</span>
         </button>
 
@@ -1496,7 +1492,6 @@ export default function App() {
         >
           <IconBookmarks className="mobile-nav-icon" />
           <span className="mobile-nav-label">Saved</span>
-          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
 
         <button
@@ -1511,7 +1506,6 @@ export default function App() {
             {unreadCount > 0 && <span className="badge-dot" style={{ top: -2, right: -3 }} />}
           </div>
           <span className="mobile-nav-label">Profile</span>
-          <span className="mobile-nav-active-dot" aria-hidden="true" />
         </button>
       </nav>
 

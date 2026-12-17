@@ -106,7 +106,7 @@ function getCategoryColor(category) {
     case 'Social Media':
       return { bg: 'rgba(225, 48, 108, 0.14)', border: 'rgba(225, 48, 108, 0.35)', color: '#e1306c' };
     case 'Academic':
-      return { bg: 'rgba(255, 112, 67, 0.14)', border: 'rgba(255, 112, 67, 0.4)', color: '#ff7043' };
+      return { bg: 'rgba(110, 119, 215, 0.14)', border: 'rgba(110, 119, 215, 0.4)', color: 'var(--text-primary)' };
     case 'Student Utilities':
       return { bg: 'rgba(0, 186, 124, 0.12)', border: 'rgba(0, 186, 124, 0.3)', color: '#00ba7c' };
     case 'University':
