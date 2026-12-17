@@ -1,5 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { supabase } from './lib/supabase';
 import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
@@ -7,21 +7,31 @@ import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
 import AnnouncementFeed from './components/AnnouncementFeed';
-import EventsView from './components/EventsView';
-import WebsitesView from './components/WebsitesView';
-import ProfileView from './components/ProfileView';
-import FacultyDirectoryView from './components/FacultyDirectoryView';
-import NotificationsView from './components/NotificationsView';
-import BookmarksView from './components/BookmarksView';
-import ComposeModal from './components/ComposeModal';
-import CreateEventModal from './components/CreateEventModal';
-import DisplayModal from './components/DisplayModal';
-import PwaInstallModal from './components/PwaInstallModal';
-import LightboxModal from './components/LightboxModal';
-import QRAttendanceModal from './components/QRAttendanceModal';
 import AuthPage from './components/AuthPage';
 import Toast from './components/Toast';
-import MobileDrawer from './components/MobileDrawer';
+
+const EventsView = lazy(() => import('./components/EventsView'));
+const WebsitesView = lazy(() => import('./components/WebsitesView'));
+const ProfileView = lazy(() => import('./components/ProfileView'));
+const FacultyDirectoryView = lazy(() => import('./components/FacultyDirectoryView'));
+const NotificationsView = lazy(() => import('./components/NotificationsView'));
+const BookmarksView = lazy(() => import('./components/BookmarksView'));
+const ComposeModal = lazy(() => import('./components/ComposeModal'));
+const CreateEventModal = lazy(() => import('./components/CreateEventModal'));
+const DisplayModal = lazy(() => import('./components/DisplayModal'));
+const PwaInstallModal = lazy(() => import('./components/PwaInstallModal'));
+const LightboxModal = lazy(() => import('./components/LightboxModal'));
+const QRAttendanceModal = lazy(() => import('./components/QRAttendanceModal'));
+const MobileDrawer = lazy(() => import('./components/MobileDrawer'));
+
+const scheduleIdleWork = (fn) => {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(fn, { timeout: 600 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const timer = setTimeout(fn, 120);
+  return () => clearTimeout(timer);
+};
 import './components/CampusMobile.css';
 import {
   IconAnnouncements,
@@ -37,8 +47,7 @@ import {
   INITIAL_EVENTS,
   INTERNAL_GOOGLE_FORM_URL,
   INITIAL_WEBSITES,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_LECTURERS
+  INITIAL_NOTIFICATIONS
 } from './data/initialData';
 import {
   fetchAnnouncements,
@@ -350,8 +359,10 @@ export default function App() {
   const [qrModal, setQrModal] = useState({ isOpen: false, event: null, mode: 'student' });
   const [toastMessage, setToastMessage] = useState('');
 
-  // Initial Data Sync & Realtime Listeners with Supabase
+  // Initial Data Sync & Realtime Listeners with Supabase (only when signed in & verified)
   useEffect(() => {
+    if (!isSignedIn || !collegeAccess?.isAllowed) return;
+
     let isMounted = true;
 
     async function loadBackendData() {
@@ -417,7 +428,7 @@ export default function App() {
       unsubAttendance();
       unsubWebsites();
     };
-  }, [currentUser.id]);
+  }, [isSignedIn, collegeAccess?.isAllowed, currentUser.id]);
 
   // Persist Theme & Color
   useEffect(() => {
@@ -425,7 +436,7 @@ export default function App() {
     localStorage.setItem('college_hub_theme', theme);
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'light' ? '#eaeaec' : (theme === 'dim' ? '#15202b' : '#000000'));
+      metaThemeColor.setAttribute('content', theme === 'light' ? '#dcdce1' : (theme === 'dim' ? '#15202b' : '#000000'));
     }
   }, [theme]);
 
@@ -480,23 +491,29 @@ export default function App() {
     }
   };
 
-  // Persist Data
+  // Persist Data (deferred to idle time so UI interactions stay 60fps)
   useEffect(() => {
-    try {
-      localStorage.setItem('college_hub_notices_v4', JSON.stringify(announcements));
-    } catch {}
+    return scheduleIdleWork(() => {
+      try {
+        localStorage.setItem('college_hub_notices_v4', JSON.stringify(announcements));
+      } catch {}
+    });
   }, [announcements]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('college_hub_events_v11', JSON.stringify(events));
-    } catch {}
+    return scheduleIdleWork(() => {
+      try {
+        localStorage.setItem('college_hub_events_v11', JSON.stringify(events));
+      } catch {}
+    });
   }, [events]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('college_hub_websites_v11', JSON.stringify(websites));
-    } catch {}
+    return scheduleIdleWork(() => {
+      try {
+        localStorage.setItem('college_hub_websites_v11', JSON.stringify(websites));
+      } catch {}
+    });
   }, [websites]);
 
   // Sync URL route with activeNav
@@ -536,7 +553,10 @@ export default function App() {
 
   // Persist Lecturer Profiles
   useEffect(() => {
-    saveLocalLecturers(lecturers);
+    if (!lecturers || lecturers.length === 0) return;
+    return scheduleIdleWork(() => {
+      saveLocalLecturers(lecturers);
+    });
   }, [lecturers]);
 
   const handleToggleSidebar = (forceDrawer) => {
@@ -1375,6 +1395,7 @@ export default function App() {
 
       {/* CENTER TIMELINE FEED */}
       <main className={`timeline-container ${activeNav !== 'announcements' ? 'campus-mobile-page' : ''}`} role="main">
+        <Suspense fallback={null}>
         {activeNav === 'announcements' && (
           <AnnouncementFeed
             announcements={announcements}
@@ -1536,6 +1557,7 @@ export default function App() {
             onOpenLecturer={handleOpenLecturer}
           />
         )}
+        </Suspense>
       </main>
 
       {/* RIGHT WIDGETS COLUMN */}
@@ -1628,16 +1650,20 @@ export default function App() {
         </button>
       </nav>
 
-      <MobileDrawer
-        isOpen={isMobileDrawerOpen}
-        onClose={() => setIsMobileDrawerOpen(false)}
-        currentUser={currentUser}
-        onOpenDisplay={() => setIsDisplayOpen(true)}
-        onSelectNav={setActiveNav}
-        activeBranch={activeBranch}
-        onOpenCommunity={openCommunity}
-        onLogout={handleLogout}
-      />
+      <Suspense fallback={null}>
+        {isMobileDrawerOpen && (
+          <MobileDrawer
+            isOpen={isMobileDrawerOpen}
+            onClose={() => setIsMobileDrawerOpen(false)}
+            currentUser={currentUser}
+            onOpenDisplay={() => setIsDisplayOpen(true)}
+            onSelectNav={setActiveNav}
+            activeBranch={activeBranch}
+            onOpenCommunity={openCommunity}
+            onLogout={handleLogout}
+          />
+        )}
+      </Suspense>
 
       {/* MOBILE FLOATING ACTION BUTTON (Feed / Events only: Faculty, Coordinator, Admin) */}
       {currentUser.roleKey !== 'student' && (activeNav === 'announcements' || activeNav === 'events') && (
@@ -1657,60 +1683,74 @@ export default function App() {
         </button>
       )}
 
-      {/* MODALS & DIALOGS */}
-      <ComposeModal
-        isOpen={isComposeOpen}
-        onClose={() => setIsComposeOpen(false)}
-        currentUser={currentUser}
-        onPublishNotice={handlePublishNotice}
-        intent={composeIntent}
-        users={USERS}
-        onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
-      />
+      {/* MODALS & DIALOGS (Lazy-loaded on demand) */}
+      <Suspense fallback={null}>
+        {isComposeOpen && (
+          <ComposeModal
+            isOpen={isComposeOpen}
+            onClose={() => setIsComposeOpen(false)}
+            currentUser={currentUser}
+            onPublishNotice={handlePublishNotice}
+            intent={composeIntent}
+            users={USERS}
+            onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
+          />
+        )}
 
-      <CreateEventModal
-        isOpen={isCreateEventOpen}
-        onClose={() => setIsCreateEventOpen(false)}
-        currentUser={currentUser}
-        onCreateEvent={handleCreateEvent}
-      />
+        {isCreateEventOpen && (
+          <CreateEventModal
+            isOpen={isCreateEventOpen}
+            onClose={() => setIsCreateEventOpen(false)}
+            currentUser={currentUser}
+            onCreateEvent={handleCreateEvent}
+          />
+        )}
 
-      <DisplayModal
-        isOpen={isDisplayOpen}
-        onClose={() => setIsDisplayOpen(false)}
-        theme={theme}
-        setTheme={setTheme}
-        color={color}
-        setColor={(nextColor) => {
-          localStorage.setItem('college_hub_color_explicit', 'true');
-          setColor(nextColor);
-        }}
-      />
+        {isDisplayOpen && (
+          <DisplayModal
+            isOpen={isDisplayOpen}
+            onClose={() => setIsDisplayOpen(false)}
+            theme={theme}
+            setTheme={setTheme}
+            color={color}
+            setColor={(nextColor) => {
+              localStorage.setItem('college_hub_color_explicit', 'true');
+              setColor(nextColor);
+            }}
+          />
+        )}
 
-      <PwaInstallModal
-        isOpen={isPwaModalOpen}
-        onClose={() => setIsPwaModalOpen(false)}
-        canInstallDirectly={Boolean(deferredInstallPrompt)}
-        onInstall={handleTriggerPwaInstall}
-        isAlreadyInstalled={isAppInstalled}
-      />
+        {isPwaModalOpen && (
+          <PwaInstallModal
+            isOpen={isPwaModalOpen}
+            onClose={() => setIsPwaModalOpen(false)}
+            canInstallDirectly={Boolean(deferredInstallPrompt)}
+            onInstall={handleTriggerPwaInstall}
+            isAlreadyInstalled={isAppInstalled}
+          />
+        )}
 
-      <LightboxModal
-        isOpen={!!lightboxImg}
-        onClose={() => setLightboxImg(null)}
-        imageUrl={lightboxImg}
-      />
+        {!!lightboxImg && (
+          <LightboxModal
+            isOpen={!!lightboxImg}
+            onClose={() => setLightboxImg(null)}
+            imageUrl={lightboxImg}
+          />
+        )}
 
-      <QRAttendanceModal
-        isOpen={qrModal.isOpen}
-        onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
-        event={qrModal.event}
-        internalEvents={events.filter((evt) => evt.type === 'internal')}
-        currentUser={currentUser}
-        mode={qrModal.mode}
-        onRecordAttendance={handleRecordAttendance}
-        onRegisterEvent={handleRegisterEvent}
-      />
+        {qrModal.isOpen && (
+          <QRAttendanceModal
+            isOpen={qrModal.isOpen}
+            onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
+            event={qrModal.event}
+            internalEvents={events.filter((evt) => evt.type === 'internal')}
+            currentUser={currentUser}
+            mode={qrModal.mode}
+            onRecordAttendance={handleRecordAttendance}
+            onRegisterEvent={handleRegisterEvent}
+          />
+        )}
+      </Suspense>
 
       {/* FLOATING TOAST NOTIFICATION */}
       <Toast message={toastMessage} />
