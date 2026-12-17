@@ -41,36 +41,38 @@ function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
   }, [open]);
 
   return (
-    <div className="feed-filter-wrap" ref={ref}>
+    <div className="feed-filter-dropdown" ref={ref}>
       <button
         type="button"
         className={`feed-filter-btn ${open ? 'open' : ''} ${value !== 'All' && value !== 'New' ? 'highlighted' : ''}`}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
+        aria-haspopup="listbox"
       >
         {Icon && <Icon className="feed-filter-icon" />}
         <span className="feed-filter-label">{label}:</span>
         <span className="feed-filter-value">{value}</span>
-        <IconChevronDown className={`feed-filter-chevron ${open ? 'rotated' : ''}`} />
+        <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
       </button>
 
       {open && (
-        <div className="feed-filter-dropdown" role="menu">
+        <div className="feed-dropdown-menu" role="listbox">
           {options.map((opt) => {
             const isSelected = opt === value;
             return (
               <button
                 key={opt}
                 type="button"
-                className={`feed-filter-option ${isSelected ? 'selected' : ''}`}
+                className={`feed-dropdown-option ${isSelected ? 'selected' : ''}`}
                 onClick={() => {
                   onChange(opt);
                   setOpen(false);
                 }}
-                role="menuitem"
+                role="option"
+                aria-selected={isSelected}
               >
                 <span>{opt}</span>
-                {isSelected && <IconCheck style={{ width: 14, height: 14, color: 'var(--accent-color)' }} />}
+                {isSelected && <IconCheck className="feed-dropdown-check" />}
               </button>
             );
           })}
