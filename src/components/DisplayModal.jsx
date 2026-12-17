@@ -22,7 +22,7 @@ export default function DisplayModal({
   if (!isOpen) return null;
 
   const colorOptions = [
-    { id: 'orange', hex: '#c73d0b' },
+    { id: 'ink', hex: '#0f0f11' },
     { id: 'blue', hex: '#1d9bf0' },
     { id: 'yellow', hex: '#ffd400' },
     { id: 'pink', hex: '#f91880' },

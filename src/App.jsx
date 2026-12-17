@@ -93,7 +93,7 @@ export default function App() {
       return 'light';
     }
   });
-  const [color, setColor] = useState(() => document.documentElement.dataset.color || 'orange');
+  const [color, setColor] = useState(() => document.documentElement.dataset.color || 'ink');
 
   // Authentication State (Supabase Auth)
   const [session, setSession] = useState(null);
@@ -415,7 +415,7 @@ export default function App() {
     localStorage.setItem('college_hub_theme', theme);
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'light' ? '#fff8f2' : (theme === 'dim' ? '#15202b' : '#000000'));
+      metaThemeColor.setAttribute('content', theme === 'light' ? '#f2f2f4' : (theme === 'dim' ? '#15202b' : '#000000'));
     }
   }, [theme]);
 
