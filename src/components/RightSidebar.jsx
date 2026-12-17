@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { IconSearch, IconClose, CommunityAvatar } from './Icons';
 import { COMMUNITIES } from '../data/initialData';
 import { canAccessCommunity } from '../utils/collegeAuth';
@@ -9,6 +9,7 @@ export default function RightSidebar({
   events,
   onSelectEvent,
   setActiveNav,
+  onSelectCategory,
   activeBranch,
   setActiveBranch,
   onOpenCommunity,
@@ -16,93 +17,106 @@ export default function RightSidebar({
   currentUser
 }) {
   const upcomingEvents = events.slice(0, 3);
+  const quickTopics = ['Academic', 'Exam', 'Hackathon', 'Placement'];
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleShortcut = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA'
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   return (
     <aside className="sidebar-right" role="complementary">
       <div className="sidebar-right-inner">
         {/* Search Bar */}
-        <div className="search-input-box">
+        <div className={`search-input-box ${searchQuery ? 'has-query' : ''}`}>
           <IconSearch className="search-icon" />
           <input
+            ref={searchInputRef}
             type="text"
             className="search-input"
             placeholder="Search notices, events, tags..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
-              style={{ color: 'var(--text-secondary)' }}
+              className="mobile-inline-search-close"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
             >
-              <IconClose />
+              <IconClose style={{ width: 12, height: 12 }} />
             </button>
+          ) : (
+            <kbd className="search-kbd-hint" aria-hidden="true">/</kbd>
           )}
         </div>
 
-        {/* Upcoming Events Card */}
-        <div className="widget-card">
-          <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="widget-title">Upcoming Events</h2>
+        {/* Dark Contrast Upcoming Events Card (Hot Campus Feed) */}
+        <div className="widget-card widget-card-dark">
+          <div className="card-header widget-card-header">
+            <h2 className="widget-title widget-title-hot">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2c.5 4-2 6.5-2 9.5a4 4 0 0 0 8 0c0-2-1-3.5-2-5 2.5 1.5 4 4.5 4 7.5a8 8 0 1 1-16 0c0-4.5 3-8.5 8-12z" />
+              </svg>
+              <span>Upcoming Events</span>
+            </h2>
             <button
               type="button"
+              className="widget-header-link widget-header-link-dark"
               onClick={() => setActiveNav('events')}
-              style={{ fontSize: 13, color: 'var(--accent-color)', fontWeight: 600 }}
             >
               View all
             </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="events-mini-list">
             {upcomingEvents.map((evt) => (
               <button
                 type="button"
                 key={evt.id}
                 onClick={() => onSelectEvent(evt)}
-                style={{
-                  padding: '12px 16px',
-                  border: 'none',
-                  borderTop: '1px solid var(--border-color)',
-                  background: 'transparent',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  width: '100%',
-                  display: 'block',
-                  transition: 'background-color 0.15s ease'
-                }}
-                className="hover-subtle"
+                className="event-mini-item event-mini-item-dark"
                 aria-label={`View event details for ${evt.title}`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-                  <span style={{ fontSize: 12, color: 'var(--accent-color)', fontWeight: 700 }}>
-                    {evt.type === 'internal' ? 'Internal Event' : 'External'}
+                <div className="event-mini-meta">
+                  <span className={`event-mini-badge ${evt.type === 'internal' ? 'internal' : 'external'}`}>
+                    {evt.type === 'internal' ? 'Internal' : 'External'}
                   </span>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{evt.date}</span>
+                  <span className="event-mini-date">{evt.date}</span>
                 </div>
-                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>
-                  {evt.title}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                  Venue: {evt.venue}
-                </div>
+                <div className="event-mini-title">{evt.title}</div>
+                <div className="event-mini-venue">{evt.venue}</div>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Reddit-style Branch Communities List Card (Exact Image Match) */}
+        {/* Ranked Branch Communities Card */}
         <div className="widget-card reddit-sub-card">
-          <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 12px 6px 12px' }}>
-            <h2 className="widget-title" style={{ fontSize: 17 }}>Communities</h2>
+          <div className="card-header widget-card-header">
+            <h2 className="widget-title">Communities</h2>
             {activeBranch !== 'ALL' && (
               <button
                 type="button"
+                className="widget-header-link"
                 onClick={() => {
                   setActiveBranch('ALL');
                   setActiveNav('announcements');
                 }}
-                style={{ fontSize: 12, color: 'var(--accent-color)', fontWeight: 600, cursor: 'pointer' }}
               >
                 Clear filter
               </button>
@@ -110,7 +124,7 @@ export default function RightSidebar({
           </div>
 
           <div className="reddit-feed-list">
-            {COMMUNITIES.map((b) => {
+            {COMMUNITIES.map((b, idx) => {
               const isActive = activeBranch === b.id;
               const isJoined = joinedCommunities.includes(b.id);
               const hasAccess = canAccessCommunity(currentUser, b.id);
@@ -118,8 +132,7 @@ export default function RightSidebar({
                 <button
                   type="button"
                   key={b.id}
-                  className={`reddit-community-row ${isActive ? 'active' : ''}`}
-                  style={!hasAccess ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                  className={`reddit-community-row ${isActive ? 'active' : ''} ${!hasAccess ? 'locked' : ''}`}
                   onClick={() => {
                     if (onOpenCommunity) {
                       onOpenCommunity(b.id);
@@ -131,23 +144,48 @@ export default function RightSidebar({
                   aria-label={hasAccess ? `Switch to ${b.slug}` : `${b.slug} (Restricted)`}
                   title={hasAccess ? `${b.label} (${b.slug})` : `${b.label} — Restricted to ${b.id} students`}
                 >
-                  <CommunityAvatar id={b.id} size={36} />
+                  <span className="community-rank-num">{idx + 1}</span>
+                  <svg className="community-rank-trend" viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true">
+                    <path d="M6 2l4.5 7h-9z" />
+                  </svg>
+                  <CommunityAvatar id={b.id} size={28} />
                   <span className="reddit-community-title">{b.slug}</span>
                   {!hasAccess ? (
-                    <span style={{ fontSize: 11, color: 'var(--text-secondary)', marginLeft: 'auto' }}>Locked</span>
+                    <span className="reddit-community-locked">Locked</span>
                   ) : (
-                    isJoined && <span className="reddit-joined-mark" title="Joined">Joined</span>
+                    isJoined ? (
+                      <span className="reddit-joined-mark" title="Joined">Joined</span>
+                    ) : (
+                      <svg className="community-open-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    )
                   )}
                 </button>
               );
             })}
           </div>
+
+          {onSelectCategory && (
+            <div className="sidebar-topic-pills" aria-label="Quick topic filters">
+              {quickTopics.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  className={`sidebar-topic-pill topic-${topic.toLowerCase()}`}
+                  onClick={() => onSelectCategory(topic)}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Legal & College Footer */}
-        <footer style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: '18px' }}>
+        <footer className="sidebar-footer">
           <div>SMVITM Bantakal · Dept. of AI&DS</div>
-          <div style={{ marginTop: 4 }}>© 2026 Campus Hub. All rights reserved.</div>
+          <div>© 2026 Campus Hub. All rights reserved.</div>
         </footer>
       </div>
     </aside>
