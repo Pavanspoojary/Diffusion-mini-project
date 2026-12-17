@@ -38,7 +38,6 @@ import {
   buildCalendarDayActivityMap,
   formatCalendarSummary,
   formatDateKeyInTimeZone,
-  formatDateKeyLabel,
   formatTimestampInTimeZone,
   getTimeZoneDisplayLabel
 } from '../utils/calendarUtils';
@@ -969,10 +968,6 @@ export default function AnnouncementFeed({
               <span className="post-user-name">{item.author}</span>
             );
 
-            const formattedDate = item.timestamp
-              ? formatDateKeyLabel(formatDateKeyInTimeZone(item.timestamp, calendarFilter.timeZone))
-              : '';
-
             return (
               <article key={item.id} className={`post-card unstop-notice-card ${isItemImportant ? 'is-important' : ''}`}>
                 {/* Top Row: Title + Author Left, Rounded-Square Avatar Right */}
@@ -1110,8 +1105,8 @@ export default function AnnouncementFeed({
                   ) : null}
                 </div>
 
-                {/* Pills Row: Neutral tags on left, Accent status pill on right */}
-                <div className="unstop-card-pills-row">
+                {/* Bottom Divider + Footer Row: Tags left, Save/Share actions right */}
+                <div className="unstop-card-footer">
                   <div className="unstop-card-pills-left">
                     <button
                       type="button"
@@ -1142,39 +1137,16 @@ export default function AnnouncementFeed({
                       <CommunityAvatar id={item.branch} size={15} />
                       <span>{item.branch === 'ALL' ? 's/all' : `s/${item.branch}`}</span>
                     </button>
-                  </div>
-
-                  <span className={`unstop-pill-highlight ${isItemImportant ? 'is-pinned' : ''}`}>
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      {isItemImportant ? (
-                        <>
+                    {isItemImportant && (
+                      <span className="unstop-pill-highlight is-pinned">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <circle cx="12" cy="12" r="10" />
                           <line x1="12" y1="8" x2="12" y2="12" />
                           <line x1="12" y1="16" x2="12.01" y2="16" />
-                        </>
-                      ) : (
-                        <polyline points="20 6 9 17 4 12" />
-                      )}
-                    </svg>
-                    <span>{isItemImportant ? 'Pinned Notice' : 'Campus Verified'}</span>
-                  </span>
-                </div>
-
-                {/* Bottom Divider + Footer Row: Date left, Actions right */}
-                <div className="unstop-card-footer">
-                  <div
-                    className="unstop-card-date"
-                    title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}
-                  >
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                      <line x1="16" y1="2" x2="16" y2="6" />
-                      <line x1="8" y1="2" x2="8" y2="6" />
-                      <line x1="3" y1="10" x2="21" y2="10" />
-                    </svg>
-                    <span>{formattedDate || item.time}</span>
-                    {formattedDate && <span className="post-dot">·</span>}
-                    {formattedDate && <span>{item.time}</span>}
+                        </svg>
+                        <span>Pinned Notice</span>
+                      </span>
+                    )}
                   </div>
 
                   <div className="post-actions-row unstop-card-actions">
