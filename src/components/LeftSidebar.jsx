@@ -77,9 +77,6 @@ export default function LeftSidebar({
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Show when="signed-in">
-                <UserButton />
-              </Show>
               <button
                 type="button"
                 className="sidebar-hide-btn"
