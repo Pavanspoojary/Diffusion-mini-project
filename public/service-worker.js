@@ -1,9 +1,11 @@
-const CACHE_NAME = 'smvitm-campus-v5';
+const CACHE_NAME = 'smvitm-campus-v6';
 const APP_SHELL_ASSETS = [
   '/smvitm-logo.png',
+  '/icon-192.png',
   '/apple-touch-icon.png',
-  '/manifest.webmanifest',
-  '/favicon.ico'
+  '/favicon-32x32.png',
+  '/favicon.ico',
+  '/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {
@@ -106,8 +108,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/smvitm-logo.png',
-      badge: '/apple-touch-icon.png',
+      icon: '/icon-192.png',
+      badge: '/smvitm-logo.png',
       data: payload.data || { url: '/' }
     })
   );
