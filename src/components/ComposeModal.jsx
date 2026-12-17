@@ -19,6 +19,7 @@ import {
   UserAvatar
 } from './Icons';
 import { COMMUNITIES, CATEGORIES, USERS } from '../data/initialData';
+import { sanitizeHref } from '../utils/urlUtils';
 
 const MAX_CHARS = 500;
 const MAX_CHARS_ARTICLE = 3000;
@@ -163,10 +164,13 @@ export default function ComposeModal({
   };
 
   const handleAddLink = () => {
-    const value = linkInput.trim();
-    if (!value) return;
-    const url = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-    setLinkUrl(url);
+    const safeUrl = sanitizeHref(linkInput.trim());
+    if (!safeUrl) {
+      setProofreadMsg('Please enter a valid http/https URL.');
+      return;
+    }
+    setProofreadMsg('');
+    setLinkUrl(safeUrl);
     setLinkInput('');
     setShowLinkInput(false);
   };
@@ -234,7 +238,7 @@ export default function ComposeModal({
       mediaKind: mediaKind || null,
       mediaName: mediaName || null,
       mediaSize: mediaSize || null,
-      linkUrl: linkUrl || null,
+      linkUrl: sanitizeHref(linkUrl) || null,
       comments: commentAudience,
       collaborators: collaborators.map((k) => users[k]).filter(Boolean),
       time: scheduledAt ? new Date(scheduledAt).toLocaleString() : 'Just now',
@@ -290,16 +294,22 @@ export default function ComposeModal({
             <UserAvatar user={currentUser} sizeClass="avatar-lg" />
             <div className="li-compose-identity-text">
               <div className="li-compose-name-wrap">
-                <button
-                  type="button"
-                  className="li-compose-name-btn"
-                  onClick={() => setShowIdentityMenu((v) => !v)}
-                  aria-expanded={showIdentityMenu}
-                >
-                  {currentUser.name}
-                  <IconChevronDown />
-                </button>
-                {showIdentityMenu && (
+                {currentUser.roleKey === 'admin' && onSwitchUser ? (
+                  <button
+                    type="button"
+                    className="li-compose-name-btn"
+                    onClick={() => setShowIdentityMenu((v) => !v)}
+                    aria-expanded={showIdentityMenu}
+                  >
+                    {currentUser.name}
+                    <IconChevronDown />
+                  </button>
+                ) : (
+                  <span className="li-compose-name-btn" style={{ cursor: 'default' }}>
+                    {currentUser.name}
+                  </span>
+                )}
+                {currentUser.roleKey === 'admin' && onSwitchUser && showIdentityMenu && (
                   <div className="li-menu" role="menu">
                     {Object.entries(users).map(([roleKey, u]) => (
                       <button
@@ -308,7 +318,7 @@ export default function ComposeModal({
                         className="li-menu-item"
                         onClick={() => {
                           setShowIdentityMenu(false);
-                          if (onSwitchUser) onSwitchUser(roleKey);
+                          onSwitchUser(roleKey);
                           const target = users[roleKey];
                           if (target) {
                             setBranch(target.branch === 'ALL' ? 'ALL' : target.branch);
