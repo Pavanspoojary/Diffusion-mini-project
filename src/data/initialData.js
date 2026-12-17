@@ -211,7 +211,7 @@ export const USERS = {
     department: 'Campus Administration',
     handle: '@campus_admin',
     avatarChar: 'A',
-    avatarBg: '#e65100',
+    avatarBg: '#0f0f11',
     verified: true,
     verifiedType: 'gold',
     canAccessAllDepts: true
@@ -8932,7 +8932,7 @@ export const INITIAL_ANNOUNCEMENTS = [
     verified: true,
     verifiedType: 'gold',
     avatarChar: 'A',
-    avatarBg: '#e65100',
+    avatarBg: '#0f0f11',
     branch: 'ALL',
     category: 'Exam',
     time: '8h',

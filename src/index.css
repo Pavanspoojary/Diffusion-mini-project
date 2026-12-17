@@ -11767,7 +11767,7 @@ html[data-theme="dim"] .saved-controls-row .feed-filter-btn {
 
 @media (max-width: 768px) {
   .saved-toolbar {
-    padding: 2px 12px 8px;
+    padding: 4px 12px 12px;
   }
 }
 
