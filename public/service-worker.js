@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smvitm-campus-v3';
+const CACHE_NAME = 'smvitm-campus-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
