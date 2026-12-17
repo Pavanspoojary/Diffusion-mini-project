@@ -18,7 +18,6 @@ export default function ProfileView({
   currentUser,
   lecturers = [],
   announcements = [],
-  onSwitchLecturer,
   onSavePhoto,
   onSaveProfile,
   isSidebarHidden,
@@ -35,7 +34,6 @@ export default function ProfileView({
   onLogout,
   isHeaderHidden = false
 }) {
-  const [showLecturerSwitcher, setShowLecturerSwitcher] = useState(false);
   const [showAllCommunities, setShowAllCommunities] = useState(false);
 
   const accessibleCommunities = COMMUNITIES.filter((branch) => canAccessCommunity(currentUser, branch.id));
@@ -146,54 +144,6 @@ export default function ProfileView({
               onOpenCommunity={onOpenCommunity}
               onSelectNoticeBranch={onOpenCommunity}
             />
-
-            {/* Switch Specific Lecturer Account */}
-            {lecturers.length > 1 && onSwitchLecturer && (
-              <div className="profile-section" style={{ paddingTop: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span className="profile-section-title" style={{ marginBottom: 0 }}>
-                    Switch Lecturer Profile ({lecturers.length})
-                  </span>
-                  <button
-                    type="button"
-                    className="profile-link-btn"
-                    onClick={() => setShowLecturerSwitcher((v) => !v)}
-                  >
-                    {showLecturerSwitcher ? 'Hide list' : 'Choose lecturer'}
-                  </button>
-                </div>
-
-                {showLecturerSwitcher && (
-                  <div className="profile-lecturer-switch-grid">
-                    {lecturers.map((lec) => {
-                      const isSelected = lec.id === activeLecturer.id;
-                      return (
-                        <button
-                          key={lec.id}
-                          type="button"
-                          className={`profile-role-chip-btn ${isSelected ? 'active' : ''}`}
-                          onClick={() => onSwitchLecturer(lec)}
-                        >
-                          <UserAvatar
-                            user={lec}
-                            sizeClass="avatar-xs"
-                            style={{ width: 26, height: 26, fontSize: 11 }}
-                          />
-                          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                            <span style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {lec.name}
-                            </span>
-                            <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                              {lec.branch} · {lec.designation}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
           </>
         ) : (
           /* Standard Non-Lecturer User Profile Card */
