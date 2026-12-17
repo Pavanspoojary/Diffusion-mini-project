@@ -133,7 +133,14 @@ export default function ProfileView({
             <LecturerProfileDetail
               lecturer={activeLecturer}
               announcements={announcements}
-              canEdit={true}
+              canEdit={
+                currentUser?.roleKey === 'admin' ||
+                activeLecturer.id === currentUser?.lecturerId ||
+                activeLecturer.userId === currentUser?.id ||
+                (activeLecturer.handle &&
+                  currentUser?.handle &&
+                  activeLecturer.handle.toLowerCase() === currentUser.handle.toLowerCase())
+              }
               onSavePhoto={onSavePhoto}
               onSaveProfile={onSaveProfile}
               onOpenCommunity={onOpenCommunity}
