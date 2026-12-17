@@ -38,16 +38,17 @@ export default function PwaInstallModal({
         <div className="modal-body" style={{ padding: '20px 24px 28px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
             <img
-              src="/smvitm-logo.png"
-              alt="SMVITM Logo"
+              src="/icon-192.png"
+              alt="SMVITM App Icon"
+              width={56}
+              height={56}
+              decoding="async"
               style={{
                 width: 56,
                 height: 56,
                 borderRadius: 14,
-                objectFit: 'contain',
-                padding: 6,
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--border-color)',
+                objectFit: 'cover',
+                display: 'block',
                 flexShrink: 0
               }}
             />
