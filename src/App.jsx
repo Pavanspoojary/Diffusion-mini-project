@@ -289,15 +289,15 @@ export default function App() {
         const reg = await navigator.serviceWorker.ready;
         reg.showNotification(title, {
           body,
-          icon: '/smvitm-logo.png',
-          badge: '/apple-touch-icon.png',
+          icon: '/icon-192.png',
+          badge: '/smvitm-logo.png',
           vibrate: [200, 100, 200],
           data: { url }
         });
       } else {
         new Notification(title, {
           body,
-          icon: '/smvitm-logo.png'
+          icon: '/icon-192.png'
         });
       }
     } catch (err) {
