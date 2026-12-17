@@ -4,7 +4,6 @@ import {
   INITIAL_EVENTS,
   INITIAL_WEBSITES,
   INITIAL_NOTIFICATIONS,
-  INITIAL_LECTURERS,
   PORTAL_LOGOS,
   USERS
 } from '../data/initialData.js';
@@ -729,11 +728,19 @@ export function loadLocalLecturers() {
       }
     }
   } catch {}
+  return [];
+}
+
+async function loadInitialLecturers() {
+  const cached = loadLocalLecturers();
+  if (cached.length >= 50) return cached;
+  const { INITIAL_LECTURERS } = await import('../data/lecturersData.js');
   saveLocalLecturers(INITIAL_LECTURERS);
   return INITIAL_LECTURERS;
 }
 
 export function saveLocalLecturers(lecturers) {
+  if (!Array.isArray(lecturers) || lecturers.length === 0) return;
   try {
     localStorage.setItem(LECTURERS_STORAGE_KEY, JSON.stringify(lecturers));
   } catch (err) {
@@ -745,7 +752,7 @@ const ENABLE_LECTURER_DB_SYNC = (import.meta.env?.VITE_ENABLE_LECTURER_SYNC || '
 
 export async function fetchLecturers() {
   if (!ENABLE_LECTURER_DB_SYNC) {
-    return loadLocalLecturers();
+    return loadInitialLecturers();
   }
   try {
     const { data, error } = await supabase
@@ -758,10 +765,10 @@ export async function fetchLecturers() {
       saveLocalLecturers(mapped);
       return mapped;
     }
-    return loadLocalLecturers();
+    return loadInitialLecturers();
   } catch (err) {
     console.info('[Supabase:fetchLecturers fallback]', err.message);
-    return loadLocalLecturers();
+    return loadInitialLecturers();
   }
 }
 
