@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
-import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy } from './Icons';
+import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy, IconPin } from './Icons';
 import { sanitizeHref } from '../utils/urlUtils';
+import { verifyCampusGeofence, SMVITM_CAMPUS_RADIUS_METERS, SMVITM_MAPS_URL } from '../utils/campusLocation';
 
 function getEventAttendanceCode(evt, type = 'entry') {
   if (!evt?.id) return '';
@@ -47,6 +48,8 @@ export default function QRAttendanceModal({
   const [selectedCameraIdx, setSelectedCameraIdx] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [locationInfo, setLocationInfo] = useState(null);
+  const [isVerifyingGeo, setIsVerifyingGeo] = useState(false);
 
   const dialogRef = useRef(null);
   const scannerRef = useRef(null);
@@ -118,6 +121,8 @@ export default function QRAttendanceModal({
       setScanStep('idle');
       setScanResult(null);
       setScanError('');
+      setLocationInfo(null);
+      setIsVerifyingGeo(false);
     }
   }, [isOpen]);
 
@@ -125,10 +130,77 @@ export default function QRAttendanceModal({
 
   const canCoordinate = currentUser?.roleKey !== 'student';
   const isCoordinator = canCoordinate && mode === 'coordinator';
-  const existingAttendance = event.attendance?.find((a) => a.usn === currentUser.usn);
+  const normalizedUserUsn = String(currentUser?.usn || '').trim().toUpperCase();
+  const findUserAttendance = (targetEvt) =>
+    targetEvt?.attendance?.find((a) => String(a.usn || '').trim().toUpperCase() === normalizedUserUsn);
+  const existingAttendance = findUserAttendance(event);
+
+  // Shared check-in / check-out validator + campus geofence gate
+  const completeAttendanceVerification = async (targetEvent, detectedType) => {
+    if (!targetEvent || targetEvent.type !== 'internal') {
+      setScanError('Attendance tracking is only enabled for official internal college events.');
+      return false;
+    }
+
+    if (targetEvent.id !== event.id) {
+      setSelectedEventId(targetEvent.id);
+    }
+
+    const targetExisting = findUserAttendance(targetEvent);
+    if (detectedType === 'entry' && targetExisting?.checkIn) {
+      setScanError(`Entry Check-In already recorded at ${targetExisting.checkIn}.`);
+      return false;
+    }
+    if (detectedType === 'exit') {
+      if (!targetExisting?.checkIn) {
+        setScanError('Entry Check-In is required before Exit Check-Out.');
+        return false;
+      }
+      if (targetExisting.status === 'Completed' && targetExisting.checkOut && targetExisting.checkOut !== 'In Progress') {
+        setScanError(`Exit Check-Out already completed at ${targetExisting.checkOut}.`);
+        return false;
+      }
+    }
+
+    setIsVerifyingGeo(true);
+    setScanStep('verifying_location');
+    await stopScannerSafely();
+
+    const geo = await verifyCampusGeofence();
+    setIsVerifyingGeo(false);
+
+    if (!geo.insideCampus) {
+      setLocationInfo({ inside: false, formattedDistance: geo.formattedDistance });
+      setScanStep('error');
+      setScanError(geo.reason || 'You must be inside SMVITM campus to mark attendance.');
+      return false;
+    }
+
+    setLocationInfo({ inside: true, formattedDistance: geo.formattedDistance });
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const newRecord = {
+      usn: normalizedUserUsn || currentUser.usn,
+      name: currentUser.name,
+      checkIn: detectedType === 'entry' ? timeStr : targetExisting.checkIn,
+      checkOut: detectedType === 'exit' ? timeStr : 'In Progress',
+      status: detectedType === 'exit' ? 'Completed' : 'Checked In'
+    };
+
+    const saveResult = await onRecordAttendance(targetEvent.id, newRecord);
+    setScanResult({
+      ...newRecord,
+      actionType: detectedType,
+      distanceLabel: geo.formattedDistance,
+      synced: saveResult?.ok !== false
+    });
+    setScanStep('success');
+    return true;
+  };
 
   // Process decoded QR payload (must include verified event attendance code)
-  const handleVerifyDecodedQR = (decodedText) => {
+  const handleVerifyDecodedQR = async (decodedText) => {
     setScanError('');
     let parsed = null;
 
@@ -156,30 +228,7 @@ export default function QRAttendanceModal({
       return;
     }
 
-    if (targetEvent.id !== event.id) {
-      setSelectedEventId(targetEvent.id);
-    }
-
-    const targetExistingAttendance = targetEvent.attendance?.find((a) => a.usn === currentUser.usn);
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const newRecord = {
-      usn: currentUser.usn,
-      name: currentUser.name,
-      checkIn: detectedType === 'entry'
-        ? timeStr
-        : (targetExistingAttendance?.checkIn || timeStr),
-      checkOut: detectedType === 'exit'
-        ? timeStr
-        : (targetExistingAttendance?.checkOut || 'In Progress'),
-      status: detectedType === 'exit' ? 'Completed' : 'Checked In'
-    };
-
-    onRecordAttendance(targetEvent.id, newRecord);
-    setScanResult({ ...newRecord, actionType: detectedType });
-    setScanStep('success');
-    stopScannerSafely();
+    await completeAttendanceVerification(targetEvent, detectedType);
   };
 
   // Start live device camera scanner
@@ -304,7 +353,7 @@ export default function QRAttendanceModal({
   };
 
   // Real code-based verification fallback (for devices without camera)
-  const handleVerifyManualCode = (e) => {
+  const handleVerifyManualCode = async (e) => {
     e.preventDefault();
     setScanError('');
     const normalized = manualCode.trim().toUpperCase();
@@ -335,27 +384,10 @@ export default function QRAttendanceModal({
       return;
     }
 
-    if (matchedEvent.id !== event?.id) {
-      setSelectedEventId(matchedEvent.id);
+    const ok = await completeAttendanceVerification(matchedEvent, detectedType);
+    if (ok) {
+      setManualCode('');
     }
-
-    const targetExisting = matchedEvent.attendance?.find((a) => a.usn === currentUser.usn);
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const newRecord = {
-      usn: currentUser.usn,
-      name: currentUser.name,
-      checkIn: detectedType === 'entry' ? timeStr : (targetExisting?.checkIn || timeStr),
-      checkOut: detectedType === 'exit' ? timeStr : (targetExisting?.checkOut || 'In Progress'),
-      status: detectedType === 'exit' ? 'Completed' : 'Checked In'
-    };
-
-    onRecordAttendance(matchedEvent.id, newRecord);
-    setScanResult({ ...newRecord, actionType: detectedType });
-    setScanStep('success');
-    setManualCode('');
-    stopScannerSafely();
   };
 
   // Export attendance CSV with formula injection protection
@@ -579,14 +611,29 @@ export default function QRAttendanceModal({
                 </div>
               )}
 
-              {/* Status pill */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {/* Status & Campus Geofence Pills */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                 <span className="qr-scan-badge">
-                  {existingAttendance ? `Current Status: ${existingAttendance.status}` : 'Not Checked In'}
+                  {existingAttendance ? `Status: ${existingAttendance.status}` : 'Not Checked In'}
                 </span>
+                <a
+                  href={SMVITM_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="qr-scan-badge"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  title="SMVITM Campus Geofence Center"
+                >
+                  <IconPin style={{ width: 12, height: 12 }} />
+                  <span>
+                    {locationInfo?.inside
+                      ? `On Campus (${locationInfo.formattedDistance})`
+                      : `SMVITM Campus Only (${SMVITM_CAMPUS_RADIUS_METERS}m)`}
+                  </span>
+                </a>
                 {existingAttendance?.checkIn && (
                   <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    (Check-in: {existingAttendance.checkIn})
+                    (In: {existingAttendance.checkIn}{existingAttendance.checkOut && existingAttendance.checkOut !== 'In Progress' ? ` · Out: ${existingAttendance.checkOut}` : ''})
                   </span>
                 )}
               </div>
@@ -610,11 +657,14 @@ export default function QRAttendanceModal({
                     Attendance Verified Successfully
                   </h4>
                   <div style={{ marginTop: 10, fontSize: 14, color: 'var(--text-primary)', lineHeight: '20px' }}>
-                    <div><strong>Student:</strong> {currentUser.name} ({currentUser.usn})</div>
+                    <div><strong>Student:</strong> {currentUser.name} ({scanResult.usn})</div>
                     <div><strong>Event:</strong> {event.title}</div>
                     <div><strong>Check-In:</strong> {scanResult.checkIn}</div>
                     <div><strong>Check-Out:</strong> {scanResult.checkOut}</div>
                     <div><strong>Action:</strong> {scanResult.actionType === 'exit' ? 'Exit Check-Out' : 'Entry Check-In'}</div>
+                    {scanResult.distanceLabel && (
+                      <div><strong>Campus GPS:</strong> Verified ({scanResult.distanceLabel} from center)</div>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -646,25 +696,31 @@ export default function QRAttendanceModal({
                     )}
                     
                     {/* Centered inactive placeholder */}
-                    {!isCameraActive && scanStep !== 'starting' && (
+                    {!isCameraActive && scanStep !== 'starting' && scanStep !== 'verifying_location' && (
                       <div className="qr-scanner-placeholder">
                         <div className="qr-camera-icon-badge">
                           <IconCamera style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
                         </div>
                         <p className="qr-placeholder-text">
-                          Camera is inactive. Click below to start scanning the event QR code.
+                          Camera is inactive. Start scanning or enter the coordinator code while on SMVITM campus.
                         </p>
                       </div>
                     )}
 
-                    {/* Starting state */}
-                    {scanStep === 'starting' && (
+                    {/* Starting / Verifying Location state */}
+                    {(scanStep === 'starting' || scanStep === 'verifying_location') && (
                       <div className="qr-scanner-placeholder">
                         <div className="qr-camera-icon-badge" style={{ animation: 'pulse 1.5s infinite' }}>
-                          <IconCamera style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
+                          {scanStep === 'verifying_location' ? (
+                            <IconPin style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
+                          ) : (
+                            <IconCamera style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
+                          )}
                         </div>
                         <p className="qr-placeholder-text">
-                          Initializing camera viewfinder...
+                          {scanStep === 'verifying_location'
+                            ? 'Verifying you are inside SMVITM campus...'
+                            : 'Initializing camera viewfinder...'}
                         </p>
                       </div>
                     )}
@@ -745,8 +801,8 @@ export default function QRAttendanceModal({
                       autoComplete="off"
                       aria-label="Attendance code"
                     />
-                    <button type="submit" className="btn-primary-post qr-code-verify-btn">
-                      Verify
+                    <button type="submit" className="btn-primary-post qr-code-verify-btn" disabled={isVerifyingGeo}>
+                      {isVerifyingGeo ? 'Checking GPS...' : 'Verify'}
                     </button>
                   </form>
 
