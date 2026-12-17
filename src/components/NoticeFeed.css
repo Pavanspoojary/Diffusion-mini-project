@@ -257,12 +257,23 @@
   }
 
   .notice-feed .unstop-card-footer {
-    margin-top: 5px;
-    padding-top: 1px;
+    margin-top: 8px;
+    padding-top: 6px;
+    gap: 8px;
+  }
+
+  .notice-feed .unstop-card-pills-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
   }
 
   .notice-feed .unstop-card-actions {
-    width: 100%;
+    width: auto;
+    flex-shrink: 0;
+    margin-left: auto !important;
     flex-wrap: nowrap;
     justify-content: flex-end;
   }
