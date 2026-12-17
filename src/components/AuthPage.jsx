@@ -26,7 +26,7 @@ export default function AuthPage({
         options: {
           redirectTo: window.location.origin,
           queryParams: {
-            hd: 'sode-edu.in'
+            prompt: 'select_account'
           }
         }
       });
