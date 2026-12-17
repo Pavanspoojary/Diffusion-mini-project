@@ -780,7 +780,6 @@ html[data-theme="light"] .auth-mobile-logo {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--border-color);
   background-color: var(--header-bg);
 }
 
@@ -10335,7 +10334,7 @@ html[data-theme="dim"] .feed-filter-btn {
 .feed-filter-btn.highlighted .feed-filter-value,
 .feed-filter-btn.highlighted .feed-filter-icon,
 .feed-filter-btn.highlighted .feed-filter-arrow {
-  color: #ffffff;
+  color: inherit !important;
 }
 
 html[data-theme="dark"] .feed-filter-btn.highlighted,
