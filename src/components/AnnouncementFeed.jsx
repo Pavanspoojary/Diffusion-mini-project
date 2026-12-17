@@ -638,7 +638,16 @@ export default function AnnouncementFeed({
                 aria-label="Switch community or open menu"
               >
                 <span className="mobile-notices-logo-circle">
-                  <img src="/smvitm-logo.png" alt="SMVITM" className="smvitm-brand-logo" />
+                  <img
+                  src="/smvitm-logo.png"
+                  alt="SMVITM"
+                  width={26}
+                  height={26}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="smvitm-brand-logo"
+                />
                 </span>
                 <span className="mobile-notices-title-text">Notices</span>
                 <IconChevronDown className="mobile-notices-chevron" />
@@ -937,7 +946,7 @@ export default function AnnouncementFeed({
             </div>
           )
         ) : (
-          sortedAnnouncements.map((item) => {
+          sortedAnnouncements.map((item, idx) => {
             const isItemImportant = Boolean(item.isImportant || item.important || item.tag === 'Important');
             const matchedLecturer = findLecturerProfile(lecturers, {
               userId: item.userId,
@@ -1099,7 +1108,14 @@ export default function AnnouncementFeed({
                         {item.media === '/events/algo-rhythm-2026.jpg' && (
                           <source media="(max-width: 768px)" srcSet="/events/algo-highlight-banner.jpg" />
                         )}
-                        <img src={item.media} alt={item.mediaName || 'Notice attachment'} className="post-media-img" loading="lazy" />
+                        <img
+                          src={item.media}
+                          alt={item.mediaName || 'Notice attachment'}
+                          className="post-media-img"
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
+                          fetchPriority={idx === 0 ? 'high' : 'auto'}
+                        />
                       </picture>
                     </button>
                   ) : null}
