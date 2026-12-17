@@ -1587,6 +1587,7 @@ export default function App() {
         isOpen={qrModal.isOpen}
         onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
         event={qrModal.event}
+        internalEvents={events.filter((evt) => evt.type === 'internal')}
         currentUser={currentUser}
         mode={qrModal.mode}
         onRecordAttendance={handleRecordAttendance}
