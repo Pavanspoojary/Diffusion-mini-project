@@ -4,6 +4,10 @@ export const XLogo = ({ className = 'x-logo', style = {} }) => (
   <img
     src="/smvitm-logo.png"
     alt="SMVITM Logo"
+    width={256}
+    height={247}
+    decoding="async"
+    fetchPriority="high"
     className={`smvitm-brand-logo ${className}`}
     style={{
       objectFit: 'contain',
@@ -604,6 +608,9 @@ export const UserAvatar = ({ user, sizeClass = 'avatar-md', className = '', styl
     <img
       src={photo}
       alt={user?.name || 'User profile photo'}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
       onError={() => setFailedPhoto(photo)}
       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
     />
