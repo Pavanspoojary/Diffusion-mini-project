@@ -7,12 +7,23 @@ import { IconClose, IconQR, IconCheck, IconCamera, IconMedia } from './Icons';
 export default function QRAttendanceModal({
   isOpen,
   onClose,
-  event,
+  event: propEvent,
+  internalEvents = [],
   currentUser,
   mode, // 'coordinator' | 'student'
   onRecordAttendance,
   onRegisterEvent
 }) {
+  const [selectedEventId, setSelectedEventId] = useState(propEvent?.id || internalEvents[0]?.id || '');
+  useEffect(() => {
+    if (propEvent?.id) setSelectedEventId(propEvent.id);
+  }, [propEvent?.id]);
+
+  const event =
+    internalEvents.find((e) => e.id === selectedEventId) ||
+    propEvent ||
+    internalEvents[0] ||
+    null;
   const [qrType, setQrType] = useState('entry'); // 'entry' | 'exit'
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [scanStep, setScanStep] = useState('idle'); // 'idle' | 'starting' | 'scanning' | 'success' | 'error'
@@ -106,8 +117,12 @@ export default function QRAttendanceModal({
     try {
       parsed = JSON.parse(decodedText);
     } catch {
-      // Fallback: Check if plain string contains event identifier
-      if (typeof decodedText === 'string' && (decodedText.includes(event.qrPayload || '') || decodedText.includes(event.id))) {
+      const matchedByPayload = internalEvents.find(
+        (e) => typeof decodedText === 'string' && ((e.qrPayload && decodedText.includes(e.qrPayload)) || decodedText.includes(e.id))
+      );
+      if (matchedByPayload) {
+        parsed = { eventId: matchedByPayload.id, type: qrType };
+      } else if (typeof decodedText === 'string' && (decodedText.includes(event.qrPayload || '') || decodedText.includes(event.id))) {
         parsed = { eventId: event.id, type: qrType };
       }
     }
@@ -117,12 +132,16 @@ export default function QRAttendanceModal({
       return;
     }
 
-    // Verify event matching
-    if (parsed.eventId && parsed.eventId !== event.id) {
-      setScanError(`QR code belongs to "${parsed.eventTitle || parsed.eventId}", not "${event.title}".`);
+    const targetEvent = (parsed.eventId && internalEvents.find((e) => e.id === parsed.eventId)) || event;
+    if (parsed.eventId && parsed.eventId !== targetEvent.id) {
+      setScanError(`QR code belongs to "${parsed.eventTitle || parsed.eventId}", which is not in active internal events.`);
       return;
     }
+    if (targetEvent.id !== event.id) {
+      setSelectedEventId(targetEvent.id);
+    }
 
+    const targetExistingAttendance = targetEvent.attendance?.find((a) => a.usn === currentUser.usn);
     const detectedType = parsed.type || qrType;
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -132,14 +151,14 @@ export default function QRAttendanceModal({
       name: currentUser.name,
       checkIn: detectedType === 'entry'
         ? timeStr
-        : (existingAttendance?.checkIn || timeStr),
+        : (targetExistingAttendance?.checkIn || timeStr),
       checkOut: detectedType === 'exit'
         ? timeStr
-        : (existingAttendance?.checkOut || 'In Progress'),
+        : (targetExistingAttendance?.checkOut || 'In Progress'),
       status: detectedType === 'exit' ? 'Completed' : 'Checked In'
     };
 
-    onRecordAttendance(event.id, newRecord);
+    onRecordAttendance(targetEvent.id, newRecord);
     setScanResult({ ...newRecord, actionType: detectedType });
     setScanStep('success');
     stopScannerSafely();
@@ -333,7 +352,29 @@ export default function QRAttendanceModal({
 
         <div className="modal-body qr-modal-body">
           <div style={{ textAlign: 'center' }}>
-            <h3 style={{ fontSize: 17, fontWeight: 700 }}>{event.title}</h3>
+            {internalEvents.length > 1 ? (
+              <select
+                aria-label="Select internal event"
+                value={event.id}
+                onChange={(e) => setSelectedEventId(e.target.value)}
+                style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  padding: '6px 12px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-primary)',
+                  color: 'var(--text-primary)',
+                  maxWidth: '100%'
+                }}
+              >
+                {internalEvents.map((evt) => (
+                  <option key={evt.id} value={evt.id}>{evt.title}</option>
+                ))}
+              </select>
+            ) : (
+              <h3 style={{ fontSize: 17, fontWeight: 700 }}>{event.title}</h3>
+            )}
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
               {event.venue} · {event.date}
             </p>
