@@ -1,6 +1,6 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef } from 'react';
-import { useAuth, useUser, useClerk } from '@clerk/react';
+import { supabase } from './lib/supabase';
 import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
 import { createDefaultCalendarFilter } from './utils/calendarUtils';
@@ -75,7 +75,7 @@ const getRouteNav = () => {
   return 'announcements';
 };
 
-export default function App({ isClerkConfigured = false, clerkPublishableKey = '' }) {
+export default function App() {
   // Theme & Styling - default to 'light' / white theme
   const [theme, setTheme] = useState(() => {
     try {
@@ -91,56 +91,16 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
   });
   const [color, setColor] = useState(() => localStorage.getItem('college_hub_color') || 'blue');
 
-  // Authentication State
-  const isClerkEnabled = Boolean(
-    isClerkConfigured ||
-    Boolean(clerkPublishableKey) ||
-    Boolean(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim()) ||
-    Boolean(import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim())
-  );
+  // Authentication State (Supabase Auth)
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authErrorBanner, setAuthErrorBanner] = useState('');
+  const redirectedUserRef = useRef(null);
 
-  const { isLoaded, isSignedIn } = useAuth();
-  const { user: clerkUser } = useUser();
-  const { signOut } = useClerk();
-  const redirectedClerkUserRef = useRef(null);
-
-  const [clerkTimedOut, setClerkTimedOut] = useState(!isClerkEnabled);
-
-  useEffect(() => {
-    if (!isClerkEnabled) {
-      setClerkTimedOut(true);
-      return;
-    }
-    if (isLoaded) return;
-    const timer = setTimeout(() => {
-      setClerkTimedOut(true);
-    }, 2000);
-
-    const handleClerkScriptError = (event) => {
-      const msg = event?.message || event?.reason?.message || '';
-      if (typeof msg === 'string' && (msg.includes('clerk') || msg.includes('Clerk'))) {
-        setClerkTimedOut(true);
-      }
-    };
-    window.addEventListener('error', handleClerkScriptError);
-    window.addEventListener('unhandledrejection', handleClerkScriptError);
-
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('error', handleClerkScriptError);
-      window.removeEventListener('unhandledrejection', handleClerkScriptError);
-    };
-  }, [isClerkEnabled, isLoaded]);
-
-  const clerkEmail =
-    clerkUser?.primaryEmailAddress?.emailAddress ||
-    clerkUser?.emailAddresses?.[0]?.emailAddress ||
-    '';
-  const collegeAccess = isClerkEnabled && isSignedIn && clerkUser ? parseCollegeEmail(clerkEmail) : null;
-
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('college_hub_auth') === 'true';
-  });
+  const supabaseUser = session?.user ?? null;
+  const isSignedIn = Boolean(supabaseUser);
+  const userEmail = supabaseUser?.email || '';
+  const collegeAccess = isSignedIn ? parseCollegeEmail(userEmail) : null;
 
   const [activeUser, setActiveUser] = useState(() => {
     try {
@@ -935,38 +895,89 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
     await createWebsite(newWeb);
   };
 
-  // Persist Auth
+  // Hydrate & subscribe to Supabase Auth session
   useEffect(() => {
-    localStorage.setItem('college_hub_auth', isAuthenticated);
-  }, [isAuthenticated]);
+    let isMounted = true;
+    localStorage.removeItem('college_hub_auth');
+
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const queryParams = new URLSearchParams(window.location.search);
+    const urlError =
+      hashParams.get('error_description') ||
+      queryParams.get('error_description') ||
+      hashParams.get('error') ||
+      queryParams.get('error');
+    if (urlError) {
+      setAuthErrorBanner(urlError.replace(/\+/g, ' '));
+    }
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (error) {
+          setAuthErrorBanner(error.message || 'Session expired. Please sign in again.');
+          setSession(null);
+        } else {
+          setSession(data?.session ?? null);
+        }
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setSession(null);
+        setAuthLoading(false);
+      });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!isMounted) return;
+
+      if (event === 'SIGNED_OUT') {
+        redirectedUserRef.current = null;
+        localStorage.removeItem('college_hub_auth');
+        localStorage.removeItem('college_hub_user_profile');
+      } else if (event === 'TOKEN_REFRESHED' && !nextSession) {
+        setAuthErrorBanner('Your session has expired. Please sign in again.');
+      }
+
+      setSession(nextSession ?? null);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
+    if (!isSignedIn) return;
     try {
       localStorage.setItem('college_hub_user_profile', JSON.stringify(activeUser));
     } catch {}
-  }, [activeUser]);
+  }, [activeUser, isSignedIn]);
 
   useEffect(() => {
-    if (!isSignedIn || !clerkUser) {
-      redirectedClerkUserRef.current = null;
+    if (!isSignedIn || !supabaseUser) {
+      redirectedUserRef.current = null;
       return;
     }
 
     if (!collegeAccess?.isAllowed) return;
 
     const displayName =
-      clerkUser.fullName ||
-      clerkUser.username ||
-      clerkEmail.split('@')[0] ||
+      supabaseUser.user_metadata?.full_name ||
+      supabaseUser.user_metadata?.name ||
+      userEmail.split('@')[0] ||
       'Campus User';
 
     setCurrentRoleKey(collegeAccess.roleKey);
     setActiveUser((prev) => ({
-      ...USERS[collegeAccess.roleKey] || USERS.student,
+      ...(USERS[collegeAccess.roleKey] || USERS.student),
       ...prev,
-      id: clerkUser.id,
+      id: supabaseUser.id,
       name: displayName,
-      email: clerkEmail,
+      email: userEmail,
       usn: collegeAccess.usn || (collegeAccess.roleKey === 'faculty' ? 'FACULTY' : prev?.usn || USERS.student.usn),
       role: collegeAccess.role,
       roleKey: collegeAccess.roleKey,
@@ -974,90 +985,27 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
       verifiedType: collegeAccess.roleKey === 'student' ? 'blue' : 'gold',
       branch: collegeAccess.branchId,
       department: collegeAccess.branch?.description || `Dept. of ${collegeAccess.branchId}`,
-      handle: clerkUser.username
-        ? `@${clerkUser.username}`
-        : `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      handle: `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
       avatarChar: displayName.charAt(0).toUpperCase(),
-      avatarUrl: clerkUser.imageUrl || prev?.avatarUrl
+      avatarUrl: supabaseUser.user_metadata?.avatar_url || prev?.avatarUrl
     }));
 
-    if (redirectedClerkUserRef.current !== clerkUser.id) {
-      redirectedClerkUserRef.current = clerkUser.id;
+    if (redirectedUserRef.current !== supabaseUser.id) {
+      redirectedUserRef.current = supabaseUser.id;
       setActiveBranch(collegeAccess.branchId);
       setActiveNav('announcements');
       showToast(`Welcome, ${displayName}! Opened ${collegeAccess.branch?.slug || collegeAccess.branchId}`);
     }
-  }, [isSignedIn, clerkUser, clerkEmail, collegeAccess]);
-
-  const handleLogin = (user) => {
-    setActiveUser(user);
-    setCurrentRoleKey(user.roleKey || 'student');
-    setIsAuthenticated(true);
-    showToast(`Welcome back, ${user.name}!`);
-  };
-
-  const handleSignup = (newUser) => {
-    let userToSet = newUser;
-    if (newUser.roleKey === 'faculty') {
-      const existing = findLecturerProfile(lecturers, {
-        id: newUser.id,
-        handle: newUser.handle,
-        name: newUser.name
-      });
-      if (!existing) {
-        const newLecId = `lec-${Date.now()}`;
-        const starterLecturer = {
-          id: newLecId,
-          userId: newUser.id,
-          name: newUser.name,
-          handle: newUser.handle,
-          aliases: [],
-          employeeId: newUser.usn || `FAC-${Date.now().toString().slice(-4)}`,
-          designation: 'Assistant Professor',
-          headline: `Faculty · ${newUser.department}`,
-          branch: newUser.branch || 'AI&DS',
-          department: newUser.department || 'Dept. of AI & Data Science',
-          location: 'SMVITM Campus, Bantakal, Udupi',
-          experienceYears: '1+ years',
-          avatarChar: newUser.avatarChar,
-          avatarBg: newUser.avatarBg,
-          photoUrl: null,
-          bannerBg: 'linear-gradient(135deg, #4f46e5 0%, #7856ff 55%, #1d9bf0 100%)',
-          verified: true,
-          verifiedType: 'gold',
-          about: `Faculty member in ${newUser.department} at SMVITM Bantakal.`,
-          contact: {
-            email: '',
-            phone: '',
-            office: '',
-            officeHours: 'Mon – Fri · 3:00 PM – 4:30 PM',
-            linkedin: '',
-            scholar: '',
-            website: ''
-          },
-          yearsTaught: ['2nd Year'],
-          semestersTaught: ['3rd Sem'],
-          subjects: [],
-          education: [],
-          experience: [],
-          skills: []
-        };
-        setLecturers((prev) => [starterLecturer, ...prev]);
-        upsertLecturerProfile(starterLecturer);
-        userToSet = { ...newUser, lecturerId: newLecId };
-      }
-    }
-    setActiveUser(userToSet);
-    setCurrentRoleKey(userToSet.roleKey || 'student');
-    setIsAuthenticated(true);
-    showToast(`Account created! Welcome, ${userToSet.name}.`);
-  };
+  }, [isSignedIn, supabaseUser, userEmail, collegeAccess]);
 
   const handleLogout = async () => {
-    if (isSignedIn) {
-      await signOut();
-    }
-    setIsAuthenticated(false);
+    try {
+      await supabase.auth.signOut();
+    } catch {}
+    redirectedUserRef.current = null;
+    setSession(null);
+    localStorage.removeItem('college_hub_auth');
+    localStorage.removeItem('college_hub_user_profile');
     showToast('Signed out of campus account');
   };
 
@@ -1218,7 +1166,7 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
     });
   };
 
-  if (isClerkEnabled && !isLoaded && !clerkTimedOut) {
+  if (authLoading) {
     return (
       <div className="auth-root" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: 'var(--text-secondary)' }}>
         Loading...
@@ -1226,7 +1174,7 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
     );
   }
 
-  if (isSignedIn && clerkUser && collegeAccess && !collegeAccess.isAllowed) {
+  if (isSignedIn && supabaseUser && collegeAccess && !collegeAccess.isAllowed) {
     return (
       <div
         className="auth-root"
@@ -1251,7 +1199,7 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
         >
           <h2 style={{ marginBottom: 10, fontSize: 22 }}>Access Restricted</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5, marginBottom: 12 }}>
-            Signed in as <strong>{clerkEmail || 'unknown email'}</strong>.
+            Signed in as <strong>{userEmail || 'unknown email'}</strong>.
           </p>
           <p style={{ color: '#f4212e', fontSize: 14, lineHeight: 1.5, marginBottom: 20 }}>
             {collegeAccess.reason}
@@ -1270,16 +1218,12 @@ export default function App({ isClerkConfigured = false, clerkPublishableKey = '
     );
   }
 
-  if (!isSignedIn && !isAuthenticated) {
-    const isClerkReady = Boolean(isClerkEnabled && isLoaded);
+  if (!isSignedIn) {
     return (
       <div className="auth-root">
         <AuthPage
-          onLogin={handleLogin}
-          onSignup={handleSignup}
-          users={USERS}
-          isClerkEnabled={isClerkReady}
-          clerkFallbackNotice={Boolean(isClerkEnabled && clerkTimedOut && !isLoaded)}
+          initialError={authErrorBanner}
+          onClearError={() => setAuthErrorBanner('')}
         />
         <Toast message={toastMessage} />
       </div>
