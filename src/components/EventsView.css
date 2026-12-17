@@ -205,11 +205,17 @@ html[data-theme="light"] .events-view .event-meta-item:nth-child(4) {
   align-items: center;
   gap: 8px;
   margin: 0 14px 10px;
-  padding: 0 12px;
+  padding: 0 14px;
   min-height: 44px;
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 9999px;
   background: var(--bg-primary);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.event-search:focus-within {
+  border-color: var(--accent-color) !important;
+  box-shadow: 0 0 0 3px var(--accent-subtle) !important;
 }
 
 .event-search input {
@@ -221,6 +227,14 @@ html[data-theme="light"] .events-view .event-meta-item:nth-child(4) {
   background: transparent;
   color: var(--text-primary);
   border: 0;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.event-search input:focus,
+.event-search input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .event-search-toggle svg {
