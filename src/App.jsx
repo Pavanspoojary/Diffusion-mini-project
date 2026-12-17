@@ -1447,7 +1447,7 @@ export default function App() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav
-        className="mobile-bottom-nav campus-bottom-nav"
+        className={`mobile-bottom-nav campus-bottom-nav ${isBottomNavHidden ? 'nav-hidden' : ''}`}
         aria-label="Mobile Navigation"
       >
         <button
