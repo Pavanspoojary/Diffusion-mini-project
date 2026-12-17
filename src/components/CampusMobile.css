@@ -103,6 +103,18 @@
 
   .campus-mobile-page .sticky-header {
     box-shadow: none;
+    padding-bottom: 8px;
+  }
+
+  .campus-mobile-page .sticky-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 18px;
+    background: linear-gradient(to bottom, var(--campus-paper), transparent);
+    pointer-events: none;
   }
 
   .campus-mobile-page .header-top-row {
