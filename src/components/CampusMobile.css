@@ -466,6 +466,7 @@
 
   .campus-mobile-page .web-card-actions .web-launch-btn {
     background: var(--accent-color);
+    color: var(--accent-ink, #ffffff) !important;
   }
 
   .campus-mobile-page .bookmarks-container .feed-filter-bar {
