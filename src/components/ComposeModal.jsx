@@ -33,8 +33,7 @@ export default function ComposeModal({
   currentUser,
   onPublishNotice,
   intent,
-  users = USERS,
-  onSwitchUser
+  users = USERS
 }) {
   const [text, setText] = useState('');
   const [articleTitle, setArticleTitle] = useState('');
@@ -52,7 +51,6 @@ export default function ComposeModal({
   const [commentAudience, setCommentAudience] = useState('Anyone');
   const [collaborators, setCollaborators] = useState([]);
   const [showCollaborators, setShowCollaborators] = useState(false);
-  const [showIdentityMenu, setShowIdentityMenu] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [linkInput, setLinkInput] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -61,7 +59,6 @@ export default function ComposeModal({
   const [showSchedule, setShowSchedule] = useState(false);
   const [isReadingFile, setIsReadingFile] = useState(false);
   const fileReader = useRef(null);
-  const identityRef = useRef(null);
 
   // Hidden file inputs
   const dialogRef = useRef(null);
@@ -82,16 +79,15 @@ export default function ComposeModal({
 
   useEffect(() => {
     function handleClickOutside(e) {
-      if (!identityRef.current?.contains(e.target)) setShowIdentityMenu(false);
       if (collabRef.current && !collabRef.current.contains(e.target)) {
         setShowCollaborators(false);
       }
     }
-    if (showCollaborators || showIdentityMenu) {
+    if (showCollaborators) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCollaborators, showIdentityMenu]);
+  }, [showCollaborators]);
 
   const isArticle = currentMode === 'article';
   const charLimit = isArticle ? MAX_CHARS_ARTICLE : MAX_CHARS;
@@ -121,7 +117,6 @@ export default function ComposeModal({
     setCommentAudience('Anyone');
     setCollaborators([]);
     setShowCollaborators(false);
-    setShowIdentityMenu(false);
     setShowLinkInput(false);
     setLinkInput('');
     setLinkUrl('');
@@ -333,50 +328,10 @@ export default function ComposeModal({
               <div className="li-compose-identity">
                 <UserAvatar user={currentUser} sizeClass="avatar-lg" />
                 <div className="li-compose-identity-text">
-                  <div className="li-compose-name-wrap" ref={identityRef}>
-                    {currentUser.roleKey === 'admin' && onSwitchUser ? (
-                      <button
-                        type="button"
-                        className="li-compose-name-btn"
-                        onClick={() => setShowIdentityMenu((v) => !v)}
-                        aria-expanded={showIdentityMenu}
-                      >
-                        {currentUser.name}
-                        <IconChevronDown />
-                      </button>
-                    ) : (
-                      <span className="li-compose-name-btn" style={{ cursor: 'default' }}>
-                        {currentUser.name}
-                      </span>
-                    )}
-                    {currentUser.roleKey === 'admin' && onSwitchUser && showIdentityMenu && (
-                      <div className="li-menu" role="menu">
-                        {Object.entries(users).filter(([roleKey]) => roleKey !== 'student').map(([roleKey, u]) => (
-                          <button
-                            key={roleKey}
-                            type="button"
-                            className="li-menu-item"
-                            onClick={() => {
-                              setShowIdentityMenu(false);
-                              onSwitchUser(roleKey);
-                              const target = users[roleKey];
-                              if (target) {
-                                setBranch(target.branch === 'ALL' ? 'ALL' : target.branch);
-                              }
-                            }}
-                            role="menuitem"
-                          >
-                            <span className="avatar avatar-sm" style={{ background: u.avatarBg }}>
-                              <span>{u.avatarChar}</span>
-                            </span>
-                            <span>
-                              <span className="li-menu-item-name">{u.name}</span>
-                              <span className="li-menu-item-sub">{u.role}</span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  <div className="li-compose-name-wrap">
+                    <span className="li-compose-name-btn" style={{ cursor: 'default' }}>
+                      {currentUser.name}
+                    </span>
                   </div>
                   <div className="li-compose-sub">
                     {currentUser.role} · {currentUser.handle}
