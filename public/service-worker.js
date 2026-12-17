@@ -1,7 +1,19 @@
-const CACHE_NAME = 'smvitm-campus-v4';
+const CACHE_NAME = 'smvitm-campus-v5';
+const APP_SHELL_ASSETS = [
+  '/smvitm-logo.png',
+  '/apple-touch-icon.png',
+  '/manifest.webmanifest',
+  '/favicon.ico'
+];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL_ASSETS))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
