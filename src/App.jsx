@@ -398,6 +398,12 @@ export default function App() {
       });
     });
 
+    const unsubAttendance = subscribeToTable('event_attendance', () => {
+      fetchEvents(currentUser.id).then((data) => {
+        if (isMounted && data) setEvents(data);
+      });
+    });
+
     const unsubWebsites = subscribeToTable('websites', () => {
       fetchWebsites().then((data) => {
         if (isMounted && data) setWebsites(data);
@@ -408,6 +414,7 @@ export default function App() {
       isMounted = false;
       unsubNotices();
       unsubEvents();
+      unsubAttendance();
       unsubWebsites();
     };
   }, [currentUser.id]);
@@ -839,20 +846,31 @@ export default function App() {
   };
 
   const handleRecordAttendance = async (eventId, record) => {
+    if (!isSignedIn || !currentUser?.usn) {
+      return { ok: false, error: 'Authenticated campus account is required.' };
+    }
+
+    const dbResult = await recordAttendanceInDB(eventId, record);
+
     setEvents((prev) =>
       prev.map((evt) => {
         if (evt.id === eventId) {
           const currentLogs = evt.attendance || [];
-          const existingIndex = currentLogs.findIndex((a) => a.usn === record.usn);
+          const normalizedUsn = String(record.usn || '').trim().toUpperCase();
+          const existingIndex = currentLogs.findIndex(
+            (a) => String(a.usn || '').trim().toUpperCase() === normalizedUsn
+          );
           let updatedLogs = [...currentLogs];
 
           if (existingIndex >= 0) {
             updatedLogs[existingIndex] = {
               ...updatedLogs[existingIndex],
-              ...record
+              ...record,
+              usn: normalizedUsn,
+              checkIn: updatedLogs[existingIndex].checkIn || record.checkIn
             };
           } else {
-            updatedLogs.push(record);
+            updatedLogs.push({ ...record, usn: normalizedUsn });
           }
 
           return {
@@ -864,23 +882,27 @@ export default function App() {
       })
     );
 
-    showToast(`Attendance verified for ${record.name} (${record.usn})`);
+    if (dbResult?.ok) {
+      showToast(`Attendance synced for ${record.name} (${record.usn})`);
+    } else {
+      showToast('Recorded locally — unable to sync to server yet');
+    }
 
     // In-app notification for student
+    const timeLabel = record.status === 'Completed' ? record.checkOut : record.checkIn;
     const newNotif = {
       id: `notif-${Date.now()}`,
       type: 'attendance',
-      title: 'Attendance Confirmed',
-      body: `${record.status} recorded for ${record.name} at ${record.checkIn || record.checkOut}`,
+      title: record.status === 'Completed' ? 'Exit Check-Out Confirmed' : 'Entry Check-In Confirmed',
+      body: `${record.status} recorded for ${record.name} at ${timeLabel}`,
       time: 'Just now',
       unread: true
     };
     setNotifications((prev) => [newNotif, ...prev]);
     triggerNativeNotification(newNotif.title, newNotif.body, '/events');
 
-    // Persist to Supabase
-    await recordAttendanceInDB(eventId, record);
     await createNotification(newNotif);
+    return dbResult;
   };
 
   const handleCreateEvent = async (eventData) => {
