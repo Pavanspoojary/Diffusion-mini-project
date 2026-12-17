@@ -875,7 +875,7 @@ export default function App() {
       time: 'Just now',
       unread: true
     };
-    setNotifications([newNotif, ...notifications]);
+    setNotifications((prev) => [newNotif, ...prev]);
     triggerNativeNotification(newNotif.title, newNotif.body, '/events');
 
     // Persist to Supabase
@@ -895,7 +895,7 @@ export default function App() {
       attendance: []
     };
 
-    setEvents([newEvent, ...events]);
+    setEvents((prev) => [newEvent, ...prev]);
     showToast('New event published');
 
     const newNotif = {
@@ -944,7 +944,7 @@ export default function App() {
       ...websiteData
     };
 
-    setWebsites([newWeb, ...websites]);
+    setWebsites((prev) => [newWeb, ...prev]);
     showToast('Website added to directory');
 
     // Persist to Supabase
@@ -1028,23 +1028,27 @@ export default function App() {
       'Campus User';
 
     setCurrentRoleKey(collegeAccess.roleKey);
-    setActiveUser((prev) => ({
-      ...(USERS[collegeAccess.roleKey] || USERS.student),
-      ...prev,
-      id: supabaseUser.id,
-      name: displayName,
-      email: userEmail,
-      usn: collegeAccess.usn || (collegeAccess.roleKey === 'faculty' ? 'FACULTY' : prev?.usn || USERS.student.usn),
-      role: collegeAccess.role,
-      roleKey: collegeAccess.roleKey,
-      canAccessAllDepts: Boolean(collegeAccess.canAccessAllDepts),
-      verifiedType: collegeAccess.roleKey === 'student' ? 'blue' : 'gold',
-      branch: collegeAccess.branchId,
-      department: collegeAccess.branch?.description || `Dept. of ${collegeAccess.branchId}`,
-      handle: `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
-      avatarChar: displayName.charAt(0).toUpperCase(),
-      avatarUrl: supabaseUser.user_metadata?.avatar_url || prev?.avatarUrl
-    }));
+    setActiveUser((prev) => {
+      const roleTemplate = USERS[collegeAccess.roleKey] || USERS.student;
+      const preservePhoto = prev?.email === userEmail ? prev?.photoUrl || null : null;
+      return {
+        ...roleTemplate,
+        id: supabaseUser.id,
+        name: displayName,
+        email: userEmail,
+        usn: collegeAccess.usn || (collegeAccess.roleKey === 'faculty' ? 'FACULTY' : roleTemplate.usn),
+        role: collegeAccess.role,
+        roleKey: collegeAccess.roleKey,
+        canAccessAllDepts: Boolean(collegeAccess.canAccessAllDepts),
+        verifiedType: collegeAccess.roleKey === 'student' ? 'blue' : 'gold',
+        branch: collegeAccess.branchId,
+        department: collegeAccess.branch?.description || `Dept. of ${collegeAccess.branchId}`,
+        handle: `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+        avatarChar: displayName.charAt(0).toUpperCase(),
+        avatarUrl: supabaseUser.user_metadata?.avatar_url || null,
+        photoUrl: preservePhoto
+      };
+    });
 
     if (redirectedUserRef.current !== supabaseUser.id) {
       redirectedUserRef.current = supabaseUser.id;
@@ -1064,15 +1068,25 @@ export default function App() {
     showToast('Signed out of campus account');
   };
 
+  const isVerifiedAdmin = collegeAccess?.roleKey === 'admin';
+
   const handleSwitchUser = (roleKey) => {
-    setCurrentRoleKey(roleKey);
+    if (!isVerifiedAdmin) {
+      showToast('Access restricted: Only administrators can switch roles');
+      return;
+    }
     const u = USERS[roleKey];
+    if (!u) return;
+    setCurrentRoleKey(roleKey);
     setActiveUser(u);
     showToast(`Switched active role: ${u.role} (${u.name})`);
   };
 
   const handleSwitchLecturer = (lecturer) => {
-    if (!lecturer) return;
+    if (!lecturer || !isVerifiedAdmin) {
+      showToast('Access restricted: Only administrators can switch lecturer profiles');
+      return;
+    }
     setCurrentRoleKey('faculty');
     setActiveUser({
       id: lecturer.userId || lecturer.id,
@@ -1093,7 +1107,23 @@ export default function App() {
     showToast(`Switched lecturer profile: ${lecturer.name}`);
   };
 
+  const canModifyLecturerRecord = (lecturer) => {
+    if (!lecturer) return false;
+    if (isVerifiedAdmin || currentUser?.roleKey === 'admin') return true;
+    if (currentUser?.roleKey !== 'faculty') return false;
+    return (
+      lecturer.id === currentUser.lecturerId ||
+      lecturer.userId === currentUser.id ||
+      (lecturer.handle && currentUser.handle && lecturer.handle.toLowerCase() === currentUser.handle.toLowerCase())
+    );
+  };
+
   const handleSaveLecturerPhoto = async (lecturerId, photoUrl) => {
+    const existingTarget = lecturers.find((lec) => lec.id === lecturerId);
+    if (!canModifyLecturerRecord(existingTarget)) {
+      showToast('Access restricted: You can only update your own lecturer photo');
+      return;
+    }
     let updatedTarget = null;
     setLecturers((prev) =>
       prev.map((lec) => {
@@ -1119,6 +1149,11 @@ export default function App() {
   };
 
   const handleSaveLecturerProfile = async (updatedProfile) => {
+    const existingTarget = lecturers.find((lec) => lec.id === updatedProfile?.id) || updatedProfile;
+    if (!canModifyLecturerRecord(existingTarget)) {
+      showToast('Access restricted: You can only edit your own lecturer profile');
+      return;
+    }
     setLecturers((prev) =>
       prev.map((lec) => (lec.id === updatedProfile.id ? updatedProfile : lec))
     );
@@ -1141,6 +1176,10 @@ export default function App() {
   };
 
   const handleCreateLecturer = async (newProfile) => {
+    if (!isVerifiedAdmin && currentUser?.roleKey !== 'admin' && currentUser?.roleKey !== 'faculty') {
+      showToast('Access restricted: Students cannot create faculty profiles');
+      return;
+    }
     setLecturers((prev) => [newProfile, ...prev]);
     setSelectedLecturerId(newProfile.id);
     showToast(`Created lecturer profile for ${newProfile.name}`);
@@ -1295,7 +1334,7 @@ export default function App() {
           setActiveNav(nav);
         }}
         currentUser={currentUser}
-        onSwitchUser={handleSwitchUser}
+        onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
         users={USERS}
         onOpenCompose={() => {
           if (currentUser.roleKey === 'student') return;
@@ -1354,8 +1393,17 @@ export default function App() {
             currentUser={currentUser}
             onRegisterEvent={handleRegisterEvent}
             onOpenQRScanner={(evt) => setQrModal({ isOpen: true, event: evt, mode: 'student' })}
-            onOpenQRGenerator={(evt) => setQrModal({ isOpen: true, event: evt, mode: 'coordinator' })}
-            onOpenCreateEvent={() => setIsCreateEventOpen(true)}
+            onOpenQRGenerator={(evt) => {
+              if (currentUser.roleKey === 'student') {
+                setQrModal({ isOpen: true, event: evt, mode: 'student' });
+                return;
+              }
+              setQrModal({ isOpen: true, event: evt, mode: 'coordinator' });
+            }}
+            onOpenCreateEvent={() => {
+              if (currentUser.roleKey === 'student') return;
+              setIsCreateEventOpen(true);
+            }}
             onOpenImage={(img) => setLightboxImg(img)}
             onDeleteEvent={handleDeleteEvent}
             searchQuery={searchQuery}
@@ -1421,7 +1469,7 @@ export default function App() {
             currentUser={currentUser}
             lecturers={lecturers}
             announcements={announcements}
-            onSwitchLecturer={handleSwitchLecturer}
+            onSwitchLecturer={isVerifiedAdmin ? handleSwitchLecturer : undefined}
             onSavePhoto={handleSaveLecturerPhoto}
             onSaveProfile={handleSaveLecturerProfile}
             isSidebarHidden={isSidebarHidden}
@@ -1595,7 +1643,7 @@ export default function App() {
         onPublishNotice={handlePublishNotice}
         intent={composeIntent}
         users={USERS}
-        onSwitchUser={handleSwitchUser}
+        onSwitchUser={isVerifiedAdmin ? handleSwitchUser : undefined}
       />
 
       <CreateEventModal
