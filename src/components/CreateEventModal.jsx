@@ -1,6 +1,7 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef } from 'react';
 import { IconClose, IconMedia } from './Icons';
+import { sanitizeHref } from '../utils/urlUtils';
 
 export default function CreateEventModal({
   isOpen,
@@ -23,18 +24,34 @@ export default function CreateEventModal({
   const posterInputRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen && dialogRef.current) {
-      dialogRef.current.showModal();
-    } else if (!isOpen && dialogRef.current && dialogRef.current.open) {
+    if (isOpen) {
+      setTitle('');
+      setType('internal');
+      setOrganizer(currentUser.department || 'Dept. of AI&DS');
+      setDate('');
+      setTime('');
+      setVenue('');
+      setDeadline('');
+      setDescription('');
+      setPoster('');
+      setBanner('');
+      setLink('');
+      if (dialogRef.current && !dialogRef.current.open) {
+        dialogRef.current.showModal();
+      }
+    } else if (dialogRef.current && dialogRef.current.open) {
       dialogRef.current.close();
     }
-  }, [isOpen]);
+  }, [isOpen, currentUser.department]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (currentUser?.roleKey === 'student') return;
     if (!title.trim() || !date.trim()) return;
+
+    const safeLink = sanitizeHref(link.trim());
 
     onCreateEvent({
       title: title.trim(),
@@ -47,7 +64,7 @@ export default function CreateEventModal({
       description: description.trim(),
       poster: poster || null,
       banner: banner || null,
-      link: link.trim() || (type === 'internal' ? 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor' : null)
+      link: safeLink || (type === 'internal' ? 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor' : null)
     });
 
     onClose();
