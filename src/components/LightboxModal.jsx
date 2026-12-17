@@ -72,6 +72,7 @@ export default function LightboxModal({ isOpen, onClose, imageUrl }) {
         <img
           src={imageUrl}
           alt="Enlarged poster view"
+          decoding="async"
           style={{
             maxWidth: '90vw',
             maxHeight: '90vh',
