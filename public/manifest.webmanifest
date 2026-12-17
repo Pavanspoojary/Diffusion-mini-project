@@ -1,9 +1,12 @@
 {
+  "id": "/",
   "name": "SMVITM Campus Hub",
   "short_name": "SMVITM Hub",
   "description": "SMVITM Campus Hub - Real-time Notices, Events & Resources",
-  "start_url": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#dcdce1",
   "theme_color": "#dcdce1",
   "icons": [
