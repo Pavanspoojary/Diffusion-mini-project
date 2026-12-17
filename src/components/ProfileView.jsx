@@ -40,7 +40,10 @@ export default function ProfileView({
 
   const accessibleCommunities = COMMUNITIES.filter((branch) => canAccessCommunity(currentUser, branch.id));
   const visibleCommunities = showAllCommunities ? accessibleCommunities : accessibleCommunities.slice(0, 3);
-  const departmentLabel = accessibleCommunities.find((branch) => branch.id === currentUser.branch)?.label || currentUser.department;
+  const rawDepartment = accessibleCommunities.find((branch) => branch.id === currentUser.branch)?.code || currentUser.department || '';
+  const departmentLabel = rawDepartment
+    .replace(/Artificial Intelligence\s*&\s*Data Science(?:\s*Community)?/gi, 'AI & DS')
+    .replace(/^AI&DS$/i, 'AI & DS');
 
   const activeLecturer =
     currentUser?.roleKey === 'faculty'
