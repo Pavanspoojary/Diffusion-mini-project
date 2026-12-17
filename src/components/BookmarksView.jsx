@@ -23,6 +23,7 @@ import {
   UserAvatar
 } from './Icons';
 import { findLecturerProfile } from '../services/dbService';
+import { sanitizeHref } from '../utils/urlUtils';
 
 function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
   const [open, setOpen] = useState(false);
@@ -518,10 +519,10 @@ export default function BookmarksView({
 
                   <div className="post-text">{item.text}</div>
 
-                  {item.linkUrl && (
+                  {sanitizeHref(item.linkUrl) && (
                     <div style={{ margin: '6px 0' }}>
                       <a
-                        href={item.linkUrl}
+                        href={sanitizeHref(item.linkUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="post-link"
@@ -552,7 +553,7 @@ export default function BookmarksView({
                         <span className="post-doc-meta">{item.mediaSize || 'File attachment'}</span>
                       </div>
                       <a
-                        href={item.media}
+                        href={sanitizeHref(item.media, { allowDataMedia: true }) || '#'}
                         download={item.mediaName || 'document'}
                         className="post-doc-download-btn"
                       >
