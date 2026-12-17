@@ -4,8 +4,8 @@
   "description": "SMVITM Campus Hub - Real-time Notices, Events & Resources",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#ffffff",
+  "theme_color": "#fff8f2",
   "icons": [
     {
       "src": "smvitm-logo.png",

@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-color="blue">
+<html lang="en" data-theme="light" data-color="orange">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fff8f2">
   <meta name="description" content="Campus Hub - Real-time Notices, Events & Resources">
   <title>SMVITM Campus Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/smvitm-logo.png">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,11 +25,15 @@
           localStorage.setItem('college_hub_theme', 'light');
         }
         document.documentElement.setAttribute('data-theme', t);
-        var c = localStorage.getItem('college_hub_color') || 'blue';
+        var c = localStorage.getItem('college_hub_color');
+        // Blue was saved automatically by earlier versions.
+        if (!c || (c === 'blue' && localStorage.getItem('college_hub_color_explicit') !== 'true')) {
+          c = 'orange';
+        }
         document.documentElement.setAttribute('data-color', c);
         var metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) {
-          metaTheme.setAttribute('content', t === 'light' ? '#ffffff' : (t === 'dim' ? '#15202b' : '#000000'));
+          metaTheme.setAttribute('content', t === 'light' ? '#fff8f2' : (t === 'dim' ? '#15202b' : '#000000'));
         }
       } catch (e) {}
     })();
