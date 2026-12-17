@@ -11692,6 +11692,55 @@ html[data-theme="dim"] .notices-unified-controls .feed-filter-btn.highlighted {
   color: inherit !important;
 }
 
+/* Saved Notices (/saved) Clean Toolbar */
+.saved-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 10px;
+}
+
+.saved-search-box {
+  width: 100%;
+  height: 38px !important;
+  padding: 0 12px !important;
+}
+
+.saved-controls-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.saved-controls-row .feed-filter-dropdown {
+  width: 100%;
+  min-width: 0;
+}
+
+.saved-controls-row .feed-filter-btn {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--border-color) !important;
+  background: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  justify-content: center;
+  gap: 5px;
+}
+
+html[data-theme="dark"] .saved-controls-row .feed-filter-btn,
+html[data-theme="dim"] .saved-controls-row .feed-filter-btn {
+  background: var(--card-bg) !important;
+}
+
+@media (max-width: 768px) {
+  .saved-toolbar {
+    padding: 2px 12px 8px;
+  }
+}
+
 .notices-unified-controls .feed-filter-btn .feed-filter-label {
   display: none;
 }
