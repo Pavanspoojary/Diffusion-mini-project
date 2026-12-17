@@ -30,6 +30,7 @@ export default function EventsView({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchTerm = searchQuery.trim().toLowerCase();
   const canCreateEvent = currentUser.roleKey !== 'student';
+  const primaryInternalEvent = events.find((evt) => evt.type === 'internal') || null;
 
   const filteredEvents = events.filter((event) =>
     event.type === activeTab &&
@@ -60,6 +61,21 @@ export default function EventsView({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {primaryInternalEvent && (
+              <button
+                type="button"
+                className="header-notif-btn event-qr-top-btn"
+                onClick={() => (
+                  currentUser.roleKey === 'student'
+                    ? onOpenQRScanner(primaryInternalEvent)
+                    : onOpenQRGenerator(primaryInternalEvent)
+                )}
+                title={currentUser.roleKey === 'student' ? 'QR Check-in / Check-out' : 'Manage QR Attendance'}
+                aria-label={currentUser.roleKey === 'student' ? 'QR Check-in / Check-out' : 'Manage QR Attendance'}
+              >
+                <IconQR style={{ width: 18, height: 18 }} />
+              </button>
+            )}
             <button
               type="button"
               className="header-notif-btn event-search-toggle"
@@ -225,42 +241,17 @@ export default function EventsView({
                 <div className="event-actions-bar">
                   <div className="event-action-buttons">
                     {evt.type === 'internal' ? (
-                      <>
-                        <a
-                          href={evt.link || INTERNAL_GOOGLE_FORM_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-event-register"
-                          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                          title="Opens official Google Form in a new tab"
-                        >
-                          <span>Register</span>
-                          <IconExternal style={{ width: 13, height: 13 }} />
-                        </a>
-
-                        {/* QR Attendance Buttons */}
-                        {currentUser.roleKey === 'student' ? (
-                          <button
-                            type="button"
-                            className="btn-qr-action"
-                            onClick={() => onOpenQRScanner(evt)}
-                            title="Scan QR Code at entry and exit for verified attendance"
-                          >
-                            <IconQR style={{ width: 16, height: 16 }} />
-                            <span>{hasCheckedIn ? 'QR check-out' : 'QR check-in'}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn-qr-action"
-                            onClick={() => onOpenQRGenerator(evt)}
-                            title="Generate event QR code and manage student attendance roster"
-                          >
-                            <IconQR style={{ width: 16, height: 16 }} />
-                            <span>Manage attendance ({evt.attendance?.length || 0})</span>
-                          </button>
-                        )}
-                      </>
+                      <a
+                        href={evt.link || INTERNAL_GOOGLE_FORM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-event-register"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'center' }}
+                        title="Opens official Google Form in a new tab"
+                      >
+                        <span>Register</span>
+                        <IconExternal style={{ width: 13, height: 13 }} />
+                      </a>
                     ) : (
                       <a
                         href={evt.link || '#'}
