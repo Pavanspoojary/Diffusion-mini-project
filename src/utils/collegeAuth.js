@@ -69,7 +69,8 @@ export function parseCollegeEmail(rawEmail) {
 
   const isAdmin = ADMIN_EMAILS.has(email);
   if (isAdmin) {
-    let adminUsn = 'ADMIN';
+    const isDevAdmin = email === '01pavan06@gmail.com';
+    let adminUsn = isDevAdmin ? 'DEV' : 'ADMIN';
     const localPart = email.split('@')[0] || '';
     const studentMatch = localPart.match(/(?:^|\.)?(\d{2})([a-z]{2})(\d+)$/i);
     if (studentMatch) {
@@ -80,11 +81,16 @@ export function parseCollegeEmail(rawEmail) {
       isCollegeEmail: true,
       isAllowed: true,
       roleKey: 'admin',
-      role: 'Administrator',
+      role: isDevAdmin ? 'Dev' : 'Administrator',
       canAccessAllDepts: true,
       deptCode: 'admin',
       branchId: 'ALL',
-      branch: { id: 'ALL', name: 'All Departments', description: 'Institutional Administration', slug: 'all' },
+      branch: {
+        id: 'ALL',
+        name: 'All Departments',
+        description: isDevAdmin ? 'Campus Hub Admin' : 'Institutional Administration',
+        slug: 'all'
+      },
       usn: adminUsn,
       reason: null
     };
