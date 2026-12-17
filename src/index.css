@@ -11726,8 +11726,38 @@ html[data-theme="dim"] .notices-unified-controls .feed-filter-btn.highlighted {
   background: var(--bg-primary) !important;
   color: var(--text-primary) !important;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   gap: 5px;
+  font-size: 12.5px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.saved-controls-row .feed-filter-btn .feed-filter-label {
+  display: inline !important;
+  color: var(--text-secondary) !important;
+  font-size: 12px !important;
+  opacity: 1 !important;
+}
+
+.saved-controls-row .feed-filter-btn .feed-filter-value {
+  display: inline !important;
+  color: var(--text-primary) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+.saved-controls-row .feed-filter-btn .feed-filter-icon,
+.saved-controls-row .feed-filter-btn .feed-filter-arrow {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  color: var(--text-secondary) !important;
+  opacity: 1 !important;
+  flex-shrink: 0;
 }
 
 html[data-theme="dark"] .saved-controls-row .feed-filter-btn,
