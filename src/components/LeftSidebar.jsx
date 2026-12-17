@@ -233,22 +233,6 @@ export default function LeftSidebar({
                 </div>
               </button>
 
-              <button
-                type="button"
-                className="dropdown-item"
-                onClick={() => {
-                  setShowUserDropdown(false);
-                  onOpenDisplay();
-                }}
-              >
-                <div className="dropdown-item-left">
-                  <IconDisplay style={{ width: 18, height: 18 }} />
-                  <span className="dropdown-item-label">Display & Appearance</span>
-                </div>
-              </button>
-
-              <div className="dropdown-divider" />
-
               {onLogout && (
                 <button
                   type="button"
