@@ -12000,6 +12000,25 @@ html[data-theme="light"] .mobile-bottom-nav.campus-bottom-nav {
   border: 1px solid rgba(15, 15, 17, 0.06) !important;
 }
 
+/* Circular View Transition Theme Switcher */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-circle-toggle svg {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-circle-toggle:active svg {
+  transform: rotate(30deg) scale(0.86);
+}
+
 .notices-unified-controls .feed-filter-btn .feed-filter-label {
   display: none;
 }
