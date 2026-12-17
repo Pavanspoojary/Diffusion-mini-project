@@ -11540,6 +11540,14 @@ html[data-theme="dim"] .search-input-box {
 .search-input-box .search-input {
   font-weight: 500;
   letter-spacing: -0.01em;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.search-input-box .search-input:focus,
+.search-input-box .search-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .search-input-box .search-input::placeholder {
