@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase.js';
 import {
   INITIAL_ANNOUNCEMENTS,
   INITIAL_EVENTS,
@@ -7,8 +7,8 @@ import {
   INITIAL_LECTURERS,
   PORTAL_LOGOS,
   USERS
-} from '../data/initialData';
-import { cleanInstagramUrl } from '../utils/urlUtils';
+} from '../data/initialData.js';
+import { cleanInstagramUrl } from '../utils/urlUtils.js';
 
 // --- Helpers to Map DB Schema to Frontend State ---
 
@@ -131,7 +131,6 @@ function mapEventToDB(event) {
     time: event.time,
     venue: event.venue,
     poster: event.poster || null,
-    banner: event.banner || null,
     deadline: event.deadline || null,
     description: event.description || '',
     max_capacity: event.maxCapacity || 150,
@@ -180,6 +179,7 @@ function mapNotificationFromDB(row) {
 function mapNotificationToDB(notif) {
   return {
     id: notif.id,
+    user_id: notif.userId || 'all',
     type: notif.type || 'notice',
     title: notif.title,
     body: notif.body,
@@ -456,20 +456,58 @@ export async function toggleEventRegistration(eventId, currentUser, currentIsReg
 
 export async function recordAttendanceInDB(eventId, record) {
   try {
-    const { error } = await supabase.from('event_attendance').upsert({
-      event_id: eventId,
-      usn: record.usn,
-      name: record.name,
-      check_in: record.checkIn,
-      check_out: record.checkOut || 'In Progress',
-      status: record.status || 'Checked In'
-    }, { onConflict: 'event_id,usn' });
+    const normalizedUsn = String(record.usn || '').trim().toUpperCase();
+    if (!eventId || !normalizedUsn) {
+      throw new Error('Event ID and USN are required to record attendance.');
+    }
 
-    if (error) throw error;
-    return true;
+    const { data: existingRows, error: findErr } = await supabase
+      .from('event_attendance')
+      .select('id, check_in, check_out, status')
+      .eq('event_id', eventId)
+      .ilike('usn', normalizedUsn)
+      .order('id', { ascending: false })
+      .limit(1);
+
+    if (findErr) throw findErr;
+
+    const existing = existingRows?.[0] || null;
+    if (existing) {
+      const { data: updated, error: updateErr } = await supabase
+        .from('event_attendance')
+        .update({
+          usn: normalizedUsn,
+          name: record.name,
+          check_in: existing.check_in || record.checkIn,
+          check_out: record.checkOut || existing.check_out || 'In Progress',
+          status: record.status || existing.status || 'Checked In'
+        })
+        .eq('id', existing.id)
+        .select()
+        .single();
+
+      if (updateErr) throw updateErr;
+      return { ok: true, data: updated };
+    }
+
+    const { data: inserted, error: insertErr } = await supabase
+      .from('event_attendance')
+      .insert({
+        event_id: eventId,
+        usn: normalizedUsn,
+        name: record.name,
+        check_in: record.checkIn,
+        check_out: record.checkOut || 'In Progress',
+        status: record.status || 'Checked In'
+      })
+      .select()
+      .single();
+
+    if (insertErr) throw insertErr;
+    return { ok: true, data: inserted };
   } catch (err) {
     console.warn('[Supabase:recordAttendance fallback]', err.message);
-    return false;
+    return { ok: false, error: err.message };
   }
 }
 
@@ -571,17 +609,23 @@ export async function fetchNotifications(userId = 'all') {
 export async function createNotification(newNotif) {
   try {
     const payload = mapNotificationToDB(newNotif);
-    await supabase.from('notifications').insert(payload);
+    const { error } = await supabase.from('notifications').insert(payload);
+    if (error) throw error;
+    return true;
   } catch (err) {
     console.warn('[Supabase:createNotification fallback to local]', err.message);
+    return false;
   }
 }
 
 export async function markAllNotificationsReadInDB() {
   try {
-    await supabase.from('notifications').update({ unread: false }).eq('unread', true);
+    const { error } = await supabase.from('notifications').update({ unread: false }).eq('unread', true);
+    if (error) throw error;
+    return true;
   } catch (err) {
     console.warn('[Supabase:markAllRead fallback]', err.message);
+    return false;
   }
 }
 
