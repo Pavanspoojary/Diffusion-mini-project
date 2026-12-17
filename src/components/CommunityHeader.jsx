@@ -20,7 +20,6 @@ export default function CommunityHeader({
         aria-hidden="true"
       >
         <div className="community-hero-banner-overlay" />
-        <div className="community-hero-banner-grid" />
 
         <button
           type="button"
