@@ -1009,7 +1009,7 @@ html[data-theme="light"] .x-logo {
   margin-bottom: 4px;
 }
 
-@media (max-width: 768px) {
+@media all {
   .category-submenu {
     position: static;
     min-width: 0;
@@ -5854,7 +5854,7 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
   }
 }
 
-@media (max-width: 768px) {
+@media all {
   .mobile-only {
     display: flex !important;
   }
@@ -6234,7 +6234,9 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
     font-size: 13px;
     justify-content: center;
   }
+}
 
+@media (max-width: 768px) {
   /* Dialogs & Modals on Mobile */
   dialog.x-modal {
     width: 100% !important;
@@ -6849,6 +6851,31 @@ html[data-theme="light"] .btn-auth-signin {
 
   .auth-modal-body {
     padding: 16px 20px 24px 20px;
+  }
+}
+
+/* Unified Mobile-Matched Desktop Shell (>= 769px; mobile <= 768px untouched) */
+@media (min-width: 769px) {
+  .app-layout {
+    max-width: none;
+    width: 100%;
+    background-color: var(--bg-secondary);
+  }
+
+  .timeline-container {
+    width: 100% !important;
+    max-width: 540px !important;
+    margin: 0 auto !important;
+    padding-bottom: 96px !important;
+  }
+
+  .timeline-container.campus-mobile-page {
+    padding-bottom: 96px !important;
+  }
+
+  .mobile-fab-btn {
+    right: max(18px, calc(50% - 252px)) !important;
+    bottom: 86px !important;
   }
 }
 
@@ -9665,7 +9692,7 @@ html[data-theme="dim"] .widget-card {
 }
 
 /* Restore compact mobile metrics where the refinement pass touched them */
-@media (max-width: 768px) {
+@media all {
   .header-top-row {
     padding: 10px 16px 4px;
   }
@@ -9947,7 +9974,7 @@ html[data-theme="dim"] .profile-shortcut-item {
   box-shadow: var(--shadow-popover);
 }
 
-@media (max-width: 768px) {
+@media all {
   .profile-user-card {
     margin: 12px 14px 10px;
     padding: 16px;
@@ -10198,7 +10225,7 @@ html[data-theme="dim"] .unstop-pill-highlight.is-pinned {
   gap: 2px;
 }
 
-@media (max-width: 768px) {
+@media all {
   .feed-list {
     padding: 10px 12px 12px;
     gap: 10px;
@@ -10420,7 +10447,7 @@ html[data-theme="dim"] .notification-item {
   border-color: color-mix(in srgb, var(--accent-color) 25%, transparent) !important;
 }
 
-@media (max-width: 768px) {
+@media all {
   .li-composer {
     margin: 10px 12px 2px;
     padding: 12px 14px 8px;
@@ -10760,7 +10787,7 @@ html[data-theme="dim"] .campus-highlight-card {
   color: #059669;
 }
 
-@media (max-width: 768px) {
+@media all {
   .campus-accent-strip {
     margin: 2px 12px 8px;
   }
@@ -11103,7 +11130,7 @@ html[data-theme="dim"] .campus-highlight-card {
   box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--accent-color) 42%, transparent);
 }
 
-@media (max-width: 768px) {
+@media all {
   .notices-segmented-bar {
     margin: 4px 12px 8px;
   }
@@ -11215,7 +11242,7 @@ html[data-theme="dim"] .search-input-box {
   transform: scale(1.1);
 }
 
-@media (max-width: 768px) {
+@media all {
   .mobile-inline-search-box {
     flex: 1;
     min-width: 0;
@@ -11313,6 +11340,31 @@ html[data-theme="dim"] .search-input-box {
 
 .mobile-nav-center-orb:active {
   transform: scale(0.92);
+}
+
+/* Unified Mobile-Matched Desktop Shell (>= 769px; mobile <= 768px untouched) */
+@media (min-width: 769px) {
+  .app-layout {
+    max-width: none;
+    width: 100%;
+    background-color: var(--bg-secondary);
+  }
+
+  .timeline-container {
+    width: 100% !important;
+    max-width: 540px !important;
+    margin: 0 auto !important;
+    padding-bottom: 96px !important;
+  }
+
+  .timeline-container.campus-mobile-page {
+    padding-bottom: 96px !important;
+  }
+
+  .mobile-fab-btn {
+    right: max(18px, calc(50% - 252px)) !important;
+    bottom: 86px !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -11614,7 +11666,7 @@ html[data-theme="dim"] .search-input-box {
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 }
 
-@media (max-width: 768px) {
+@media all {
   .header-top-row {
     padding: 8px 12px 2px !important;
   }
@@ -11732,7 +11784,7 @@ html[data-theme="dim"] .saved-controls-row .feed-filter-btn {
   background: var(--card-bg) !important;
 }
 
-@media (max-width: 768px) {
+@media all {
   .saved-toolbar {
     padding: 4px 12px 12px;
   }
@@ -12330,6 +12382,31 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
 @media (max-width: 768px) {
   .x-toast {
     animation: modalPopIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Unified Mobile-Matched Desktop Shell (>= 769px; mobile <= 768px untouched) */
+@media (min-width: 769px) {
+  .app-layout {
+    max-width: none;
+    width: 100%;
+    background-color: var(--bg-secondary);
+  }
+
+  .timeline-container {
+    width: 100% !important;
+    max-width: 540px !important;
+    margin: 0 auto !important;
+    padding-bottom: 96px !important;
+  }
+
+  .timeline-container.campus-mobile-page {
+    padding-bottom: 96px !important;
+  }
+
+  .mobile-fab-btn {
+    right: max(18px, calc(50% - 252px)) !important;
+    bottom: 86px !important;
   }
 }
 
