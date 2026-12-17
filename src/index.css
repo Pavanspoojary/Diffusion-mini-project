@@ -11741,6 +11741,183 @@ html[data-theme="dim"] .saved-controls-row .feed-filter-btn {
   }
 }
 
+/* ==========================================================================
+   QR Attendance Modal Website-Matched UI & Code Entry
+   ========================================================================== */
+
+.qr-modal-body {
+  background-color: var(--bg-secondary);
+  padding: 18px 20px 24px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qr-scanner-wrapper {
+  width: 248px;
+  height: 248px;
+  border-radius: 22px;
+  background-color: #111114;
+  border: 1px solid rgba(15, 15, 17, 0.12);
+  box-shadow: 0 12px 28px -10px rgba(15, 15, 17, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+
+.qr-scanner-placeholder {
+  padding: 20px;
+}
+
+.qr-camera-icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.qr-camera-icon-badge svg {
+  color: #ffffff !important;
+}
+
+.qr-placeholder-text {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.qr-controls-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 4px;
+}
+
+.qr-primary-btn,
+.qr-secondary-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px !important;
+}
+
+.qr-secondary-btn {
+  background-color: var(--bg-primary) !important;
+  border: 1px solid var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+
+.qr-code-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.qr-code-divider::before,
+.qr-code-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-color);
+}
+
+.qr-code-entry-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.qr-code-entry-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.qr-code-entry-input:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.qr-code-verify-btn {
+  height: 40px;
+  padding: 0 18px !important;
+  border-radius: 9999px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  flex-shrink: 0;
+}
+
+.qr-manual-code-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 9999px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+}
+
+.qr-manual-code-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.qr-manual-code-value {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.qr-copy-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background-color: var(--accent-color);
+  color: var(--accent-ink, #ffffff);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
 .notices-unified-controls .feed-filter-btn .feed-filter-label {
   display: none;
 }
