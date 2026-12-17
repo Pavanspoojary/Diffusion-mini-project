@@ -26,3 +26,36 @@ export function cleanInstagramUrl(url) {
     return url.split('?')[0];
   }
 }
+
+/**
+ * Validates and sanitizes external/link URLs to prevent javascript:/data: XSS injection.
+ * Returns a safe href string or null if the URL protocol is unsafe.
+ */
+export function sanitizeHref(rawUrl, { allowDataMedia = false } = {}) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+
+  if (allowDataMedia && trimmed.startsWith('blob:')) {
+    return trimmed;
+  }
+
+  if (allowDataMedia && /^data:(image\/(png|jpeg|jpg|webp|gif)|video\/|application\/pdf);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:' || parsed.protocol === 'tel:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
