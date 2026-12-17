@@ -48,10 +48,10 @@
   color-scheme: light;
 }
 
-/* Lights Out (Pitch Black Cards on Deep Obsidian Ground) */
+/* Lights Out (Pitch Black #000000 Background, Dark Greyish #16181c Cards) */
 html[data-theme="dark"] {
   --bg-primary: #000000;
-  --bg-secondary: #0e0e12;
+  --bg-secondary: #000000;
   --bg-hover: rgba(255, 255, 255, 0.08);
   --bg-hover-subtle: rgba(255, 255, 255, 0.04);
   --border-color: rgba(255, 255, 255, 0.11);
@@ -59,14 +59,14 @@ html[data-theme="dark"] {
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
   --nav-hover-bg: rgba(255, 255, 255, 0.08);
-  --search-bg: #000000;
-  --header-bg: #0e0e12;
+  --search-bg: #16181c;
+  --header-bg: #000000;
   --post-btn-bg: #ffffff;
   --post-btn-color: #09090b;
-  --card-bg: #000000;
-  --dialog-bg: #0a0a0d;
+  --card-bg: #16181c;
+  --dialog-bg: #121417;
   --dialog-border: rgba(255, 255, 255, 0.14);
-  --glass-bg: rgba(14, 14, 18, 0.86);
+  --glass-bg: rgba(0, 0, 0, 0.86);
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.72), 0 8px 24px -8px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.8), 0 14px 32px -10px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --shadow-popover: 0 12px 36px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.12);
@@ -12019,11 +12019,11 @@ html[data-theme="light"] .mobile-bottom-nav.campus-bottom-nav {
   border: 1px solid rgba(15, 15, 17, 0.06) !important;
 }
 
-/* Dark Mode: Pure Black Cards (#000000) on Deep Obsidian Ground (#0e0e12) */
+/* Dark Mode: Pitch Black Ground (#000000) with Dark Greyish Cards (#16181c) */
 html[data-theme="dark"] body,
 html[data-theme="dark"] .app-layout,
 html[data-theme="dark"] .main-column {
-  background-color: var(--bg-secondary);
+  background-color: #000000;
 }
 
 html[data-theme="dark"] :is(
@@ -12044,7 +12044,7 @@ html[data-theme="dark"] :is(
   .campus-highlight-card,
   .faculty-card
 ) {
-  background-color: #000000 !important;
+  background-color: #16181c !important;
   box-shadow: var(--shadow-card) !important;
   border-color: rgba(255, 255, 255, 0.10) !important;
 }
@@ -12077,7 +12077,7 @@ html[data-theme="dark"] :is(
   .header-notif-btn,
   .campus-header-crest
 ) {
-  background-color: #000000 !important;
+  background-color: #16181c !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #e4e4e7 !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
@@ -12094,7 +12094,7 @@ html[data-theme="dark"] :is(
 }
 
 html[data-theme="dark"] .mobile-bottom-nav.campus-bottom-nav {
-  background-color: #000000 !important;
+  background-color: #16181c !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
 }
@@ -12102,7 +12102,7 @@ html[data-theme="dark"] .mobile-bottom-nav.campus-bottom-nav {
 html[data-theme="dark"] .events-view .event-meta-item,
 html[data-theme="dark"] .events-view .btn-qr-action,
 html[data-theme="dark"] .web-copy-btn {
-  background-color: #0b0b0e !important;
+  background-color: #202327 !important;
   border: 1px solid rgba(255, 255, 255, 0.10) !important;
 }
 
@@ -12113,7 +12113,7 @@ html[data-theme="dark"] .unstop-pill-tag {
 }
 
 html[data-theme="dark"] .campus-mobile-page .profile-user-card {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), #000000 70%) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), #16181c 70%) !important;
 }
 
 html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
