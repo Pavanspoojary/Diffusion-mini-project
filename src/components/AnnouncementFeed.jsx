@@ -1,7 +1,6 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
-  IconHeart,
   IconBookmarkAction,
   IconShare,
   IconSidebarToggle,
@@ -43,13 +42,6 @@ import {
   formatTimestampInTimeZone,
   getTimeZoneDisplayLabel
 } from '../utils/calendarUtils';
-
-function formatCount(n) {
-  if (!n) return '0';
-  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return String(n);
-}
 
 function ExpandableNoticeText({ text }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1186,16 +1178,6 @@ export default function AnnouncementFeed({
                   </div>
 
                   <div className="post-actions-row unstop-card-actions">
-                    <button
-                      type="button"
-                      className={`x-action-btn notice-like-btn mobile-only ${item.isLiked ? 'liked' : ''}`}
-                      onClick={() => onLike(item.id)}
-                      aria-label={`Like notice, ${item.likes || 0} likes`}
-                      aria-pressed={Boolean(item.isLiked)}
-                    >
-                      <span className="x-action-icon-wrap"><IconHeart filled={item.isLiked} /></span>
-                      <span className="x-action-count">{formatCount(item.likes)}</span>
-                    </button>
                     {canManagePin && onTogglePin && (
                       <button
                         type="button"
