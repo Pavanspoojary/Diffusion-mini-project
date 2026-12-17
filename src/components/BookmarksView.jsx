@@ -568,7 +568,7 @@ export default function BookmarksView({
                       aria-label="Enlarge bookmark attachment"
                       style={{ background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'zoom-in', width: '100%', display: 'block' }}
                     >
-                      <img src={item.media} alt="Notice attachment" className="post-media-img" />
+                      <img src={item.media} alt="Notice attachment" className="post-media-img" loading="lazy" decoding="async" />
                     </button>
                   ) : null}
 
