@@ -167,6 +167,14 @@
     border-radius: 32px !important;
     background: var(--campus-surface) !important;
     box-shadow: 0 6px 22px #10101912;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: transform;
+  }
+
+  .mobile-bottom-nav.campus-bottom-nav.nav-hidden {
+    transform: translate3d(0, calc(100% + 28px), 0) !important;
+    pointer-events: none;
   }
 
   .campus-bottom-nav .mobile-nav-item {
