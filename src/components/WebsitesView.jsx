@@ -23,26 +23,37 @@ import {
 import { PORTAL_LOGOS, INITIAL_WEBSITES } from '../data/initialData';
 import { cleanInstagramUrl } from '../utils/urlUtils';
 
+// Older directory records may still point at these generic or reused favicons.
+const replacedPortalImages = new Set([
+  '/portals/library.png',
+  '/portals/asv.svg',
+  '/portals/menntr.ico',
+  '/portals/election.ico',
+  '/portals/vichaara.ico'
+]);
+
 function PortalLogoIcon({ site, getSiteIcon }) {
-  const [hasError, setHasError] = useState(false);
-  let logo = site.logo || (PORTAL_LOGOS && PORTAL_LOGOS[site.id]);
-  if (site.id === 'web-2' && (logo === '/portals/edmin.png' || !logo)) {
-    logo = '/portals/edmin.svg';
-  }
+  const [failedLogo, setFailedLogo] = useState(null);
+  const logo = site.logo === '/portals/edmin.png'
+    ? '/portals/edmin.svg'
+    : site.logo || PORTAL_LOGOS[site.id];
+  const showLogo = logo && logo !== failedLogo && !replacedPortalImages.has(logo);
+  const hasFullTileLogo = showLogo && (site.id === 'web-1' || site.id === 'web-2');
+  const fallbackType = site.id === 'web-9' ? 'ballot' : site.iconType;
 
-  if (logo && !hasError) {
-    return (
-      <img
-        src={logo}
-        alt=""
-        className="web-card-logo-img"
-        loading="lazy"
-        onError={() => setHasError(true)}
-      />
-    );
-  }
-
-  return getSiteIcon(site.iconType);
+  return (
+    <div className={`web-card-icon${hasFullTileLogo ? ' web-card-icon-app' : ''}`} aria-hidden="true">
+      {showLogo ? (
+        <img
+          src={logo}
+          alt=""
+          className="web-card-logo-img"
+          loading="lazy"
+          onError={() => setFailedLogo(logo)}
+        />
+      ) : getSiteIcon(fallbackType)}
+    </div>
+  );
 }
 
 function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
@@ -157,6 +168,7 @@ export default function WebsitesView({
       case 'book': return <IconBook style={{ width: 22, height: 22 }} />;
       case 'users': return <IconUsers style={{ width: 22, height: 22 }} />;
       case 'briefcase': return <IconBriefcase style={{ width: 22, height: 22 }} />;
+      case 'ballot': return <IconCheck style={{ width: 22, height: 22 }} />;
       case 'shield': return <IconShield style={{ width: 22, height: 22 }} />;
       default: return <IconExternal style={{ width: 22, height: 22 }} />;
     }
@@ -446,26 +458,10 @@ export default function WebsitesView({
             const isCopied = copiedId === site.id;
             const hostname = getHostname(site.url);
 
-            const isAppIcon = site.id === 'web-1' || site.id === 'web-2' || site.logo?.includes('printin') || site.logo?.includes('edmin');
-
             return (
               <article key={site.id} className="web-card">
                 <div className="web-card-top">
-                  {/* Category Branded Icon */}
-                  <div
-                    className={`web-card-icon ${isAppIcon ? 'web-card-icon-app' : ''}`}
-                    style={
-                      isAppIcon
-                        ? { backgroundColor: 'transparent', borderColor: 'transparent', padding: 0 }
-                        : {
-                            backgroundColor: colors.bg,
-                            color: colors.color,
-                            borderColor: colors.border
-                          }
-                    }
-                  >
-                    <PortalLogoIcon site={site} getSiteIcon={getSiteIcon} />
-                  </div>
+                  <PortalLogoIcon site={site} getSiteIcon={getSiteIcon} />
 
                   {/* Main Information */}
                   <div className="web-card-info">

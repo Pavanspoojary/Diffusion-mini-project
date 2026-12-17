@@ -9153,14 +9153,9 @@ export const PORTAL_LOGOS = {
   'web-1': '/portals/printin.svg',
   'web-2': '/portals/edmin.svg',
   'web-3': '/portals/vtu.png',
-  'web-4': '/portals/library.png',
-  'web-5': '/portals/asv.svg',
-  'web-6': '/portals/menntr.ico',
   'web-7': '/portals/smvitm.png',
   'web-8': '/portals/aasare.ico',
-  'web-9': '/portals/election.ico',
   'web-10': '/portals/varnothsava.ico',
-  'web-11': '/portals/vichaara.ico',
   'web-12': '/portals/techfest.png',
   'web-13': '/portals/projecthub.svg',
   'web-14': '/portals/instagram.svg',
@@ -9215,8 +9210,7 @@ export const INITIAL_WEBSITES = [
     description: 'Access 10,000+ technical journals, e-books, previous VTU examination question papers, and reserve library titles.',
     url: 'https://smvitm.ac.in/library',
     badge: 'Library Portal',
-    iconType: 'book',
-    logo: '/portals/library.png'
+    iconType: 'book'
   },
   {
     id: 'web-5',
@@ -9225,8 +9219,7 @@ export const INITIAL_WEBSITES = [
     description: 'Student volunteering hours logging, blood donation camp registrations, environmental drives, and certificate downloads.',
     url: 'https://asv.sode-edu.in/login',
     badge: 'Volunteering',
-    iconType: 'users',
-    logo: '/portals/asv.svg'
+    iconType: 'users'
   },
   {
     id: 'web-6',
@@ -9235,8 +9228,7 @@ export const INITIAL_WEBSITES = [
     description: 'Campus hiring drives, placement test preparation material, mock interviews, and technical internship announcements.',
     url: 'https://menntr.in/',
     badge: 'Career & Placement',
-    iconType: 'briefcase',
-    logo: '/portals/menntr.ico'
+    iconType: 'briefcase'
   },
   {
     id: 'web-7',
@@ -9265,8 +9257,7 @@ export const INITIAL_WEBSITES = [
     description: 'Official SMVITM student council digital election and voting authentication portal.',
     url: 'https://smvitm-election.vercel.app/auth/signin',
     badge: 'Elections',
-    iconType: 'users',
-    logo: '/portals/election.ico'
+    iconType: 'users'
   },
   {
     id: 'web-10',
@@ -9285,8 +9276,7 @@ export const INITIAL_WEBSITES = [
     description: 'Research publications, student forum for intellectual discussions, and academic exchange.',
     url: 'https://vichaara.vercel.app/',
     badge: 'Academic Forum',
-    iconType: 'book',
-    logo: '/portals/vichaara.ico'
+    iconType: 'book'
   },
   {
     id: 'web-12',

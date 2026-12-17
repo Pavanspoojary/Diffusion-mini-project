@@ -4408,14 +4408,15 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--card-bg));
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.15s ease;
   overflow: hidden;
-  padding: 6px;
+  padding: 7px;
   box-sizing: border-box;
 }
 
@@ -4429,17 +4430,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 4px;
   display: block;
-}
-
-.web-card-icon.web-card-icon-app .web-card-logo-img {
-  object-fit: cover;
-  border-radius: 12px;
-}
-
-.web-card:hover .web-card-icon {
-  transform: scale(1.05);
 }
 
 .web-card-info {
