@@ -1,4 +1,4 @@
-@media (max-width: 768px) {
+@media all {
   .notice-feed {
     --notice-paper: var(--bg-secondary);
     --notice-card: var(--card-bg);
