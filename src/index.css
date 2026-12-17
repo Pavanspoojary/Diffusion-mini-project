@@ -606,13 +606,13 @@ html[data-theme="light"] .auth-mobile-logo {
   background-color: var(--header-bg);
   z-index: 20;
   border-bottom: 1px solid var(--border-color);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.3, 1);
+  will-change: transform;
 }
 
 .sticky-header.header-hidden {
-  transform: translateY(-108%) !important;
-  opacity: 0;
+  transform: translate3d(0, -106%, 0) !important;
   pointer-events: none;
 }
 
@@ -10839,17 +10839,27 @@ html[data-theme="dim"] .campus-highlight-card {
     right: 12px !important;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
     height: 60px !important;
-    border-radius: 24px !important;
-    background-color: var(--glass-bg) !important;
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--border-color) !important;
-    box-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+    border-radius: 26px !important;
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid rgba(15, 15, 17, 0.06) !important;
+    box-shadow: 0 8px 28px -6px rgba(15, 15, 17, 0.14), 0 2px 6px rgba(15, 15, 17, 0.04) !important;
     padding: 0 8px;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: transform;
+  }
+
+  html[data-theme="dark"] .mobile-bottom-nav,
+  html[data-theme="dim"] .mobile-bottom-nav {
+    background-color: var(--card-bg) !important;
+    border-color: var(--border-color) !important;
   }
 
   .mobile-bottom-nav.nav-hidden {
-    transform: translateY(calc(100% + 24px)) !important;
+    transform: translate3d(0, calc(100% + 28px), 0) !important;
+    pointer-events: none;
   }
 
   .mobile-nav-item {
