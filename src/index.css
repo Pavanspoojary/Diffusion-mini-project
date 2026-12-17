@@ -12119,8 +12119,13 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
 }
 
 /* ==========================================================================
-   Sitewide Premium Motion System (60fps GPU-Composited Springs)
+   Sitewide Premium Motion System & Rendering Optimization
    ========================================================================== */
+
+:is(.unstop-notice-card, .event-card, .web-card, .li-dir-card, .campus-notification-row) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
 
 @keyframes viewEnter {
   from {
