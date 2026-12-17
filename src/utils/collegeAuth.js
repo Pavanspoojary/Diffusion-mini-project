@@ -1,4 +1,4 @@
-import { BRANCHES } from '../data/initialData';
+import { BRANCHES } from '../data/initialData.js';
 
 /**
  * Maps department codes/aliases in @sode-edu.in emails to app BRANCHES ids.
