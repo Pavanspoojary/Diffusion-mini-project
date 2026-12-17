@@ -7761,8 +7761,9 @@ html[data-theme="light"] .li-directory-card {
   position: relative;
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  padding: 8px 10px;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 12px;
   overflow: hidden;
 }
 
