@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
   IconClose,
-  IconDisplay,
   IconBookmarks,
   IconLogout,
   CommunityAvatar,
@@ -87,7 +86,7 @@ export default function MobileDrawer({
             </div>
             <span className="mobile-drawer-handle">{currentUser.handle}</span>
             <span className="mobile-drawer-role-badge">
-              {currentUser.role} · {currentUser.department}
+              {currentUser.role} · {(currentUser.department || '').replace(/Artificial Intelligence\s*&\s*Data Science(?:\s*Community)?/gi, 'AI & DS').replace(/^AI&DS$/i, 'AI & DS')}
             </span>
           </div>
         </div>
@@ -150,18 +149,6 @@ export default function MobileDrawer({
           >
             <IconBookmarks className="mobile-drawer-action-icon" />
             <span>Bookmarks</span>
-          </button>
-
-          <button
-            type="button"
-            className="mobile-drawer-action-btn"
-            onClick={() => {
-              onOpenDisplay();
-              onClose();
-            }}
-          >
-            <IconDisplay className="mobile-drawer-action-icon" />
-            <span>Display & Appearance</span>
           </button>
         </div>
 
