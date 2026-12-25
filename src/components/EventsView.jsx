@@ -330,10 +330,13 @@ function EventTimeline({ entries, matches, onOpenImage }) {
     <div className="event-history">
       <div className="history-toolbar">
         <h2>Event timeline</h2>
-        <select aria-label="Filter by year" value={selected} onChange={e => setYear(e.target.value)}>
-          <option value="">All years</option>
-          {years.map(value => <option key={value}>{value}</option>)}
-        </select>
+        <div className="history-year-wrap">
+          <select aria-label="Filter by year" value={selected} onChange={e => setYear(e.target.value)}>
+            <option value="">All years</option>
+            {years.map(value => <option key={value}>{value}</option>)}
+          </select>
+          <IconChevronDown className="history-year-chevron" />
+        </div>
       </div>
       {!entries.length && <p>Finished events will appear here automatically.</p>}
       {entries.length > 0 && !entries.some(({ event, date }) => date.startsWith(selected) && matches(event)) &&
