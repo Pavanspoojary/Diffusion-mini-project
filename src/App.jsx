@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { partitionEvents } from './utils/eventTimeline';
 import { supabase } from './lib/supabase';
-import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
+import { parseCollegeEmail, canAccessCommunity, parseBranchList } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
 import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
@@ -432,18 +432,21 @@ export default function App() {
       if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
         const row = payload.new;
         const noticeId = row.id || '';
-        const noticeBranch = row.branch || 'ALL';
+        const branches = parseBranchList(row.branch);
         const dedupeKey = `notice-${noticeId}`;
         const canSee =
-          noticeBranch === 'ALL' ||
+          branches.includes('ALL') ||
           currentUser.roleKey === 'admin' ||
-          canAccessCommunity(currentUser, noticeBranch);
+          branches.some((b) => canAccessCommunity(currentUser, b));
         if (noticeId && canSee && !notifiedIdsRef.current.has(dedupeKey)) {
           notifiedIdsRef.current.add(dedupeKey);
           const snippet = String(row.text || row.article_title || '').slice(0, 80);
+          const scopeLabel = branches.includes('ALL')
+            ? 'All Branches'
+            : branches.join(', ');
           const title = row.is_important
-            ? `Important Notice (${noticeBranch === 'ALL' ? 'All Branches' : noticeBranch})`
-            : `New Notice (${noticeBranch === 'ALL' ? 'All Branches' : noticeBranch})`;
+            ? `Important Notice (${scopeLabel})`
+            : `New Notice (${scopeLabel})`;
           const body = row.article_title
             ? `${row.article_title}${row.author ? ` — ${row.author}` : ''}`
             : `${row.author || 'Campus Hub'}: ${snippet}`;
