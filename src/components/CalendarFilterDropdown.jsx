@@ -121,10 +121,10 @@ export default function CalendarFilterDropdown({
     const vh = window.innerHeight;
 
     if (vw <= 640) {
-      const width = Math.min(344, vw - 20);
-      const left = Math.max(10, Math.round((vw - width) / 2));
-      const maxTop = Math.max(12, vh - 490);
-      const top = Math.min(rect.bottom + 8, maxTop);
+      const width = Math.min(352, vw - 24);
+      const left = Math.max(12, Math.round((vw - width) / 2));
+      const estimatedHeight = 468;
+      const top = Math.max(16, Math.round((vh - estimatedHeight) / 2));
       setPopoverStyle({
         position: 'fixed',
         top,
@@ -432,13 +432,23 @@ export default function CalendarFilterDropdown({
       </button>
 
       {open && popoverStyle && createPortal(
-        <div
-          ref={popoverRef}
-          className="calendar-filter-popover"
-          style={popoverStyle}
-          role="dialog"
-          aria-label="Filter notices by calendar date, range, month, or year"
-        >
+        <>
+          <div
+            className="calendar-filter-backdrop"
+            onClick={() => {
+              setOpen(false);
+              setShowMonthGrid(false);
+              setHoverDateKey(null);
+            }}
+            aria-hidden="true"
+          />
+          <div
+            ref={popoverRef}
+            className="calendar-filter-popover"
+            style={popoverStyle}
+            role="dialog"
+            aria-label="Filter notices by calendar date, range, month, or year"
+          >
           {/* Header: Month & Year Controls */}
           <div className="cal-header">
             <button
@@ -463,19 +473,22 @@ export default function CalendarFilterDropdown({
                 <IconChevronDown className={`cal-mini-arrow ${showMonthGrid ? 'open' : ''}`} />
               </button>
 
-              <select
-                className="cal-year-select"
-                value={viewYear}
-                onChange={(e) => handleSelectYear(Number(e.target.value))}
-                aria-label="Select year"
-                title="Select year"
-              >
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              <div className="cal-select-wrap">
+                <select
+                  className="cal-year-select"
+                  value={viewYear}
+                  onChange={(e) => handleSelectYear(Number(e.target.value))}
+                  aria-label="Select year"
+                  title="Select year"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <IconChevronDown className="cal-select-chevron" />
+              </div>
             </div>
 
             <button
@@ -674,34 +687,41 @@ export default function CalendarFilterDropdown({
           <div className="cal-footer">
             <label className="cal-footer-field">
               <span>Date order</span>
-              <select
-                className="cal-footer-select"
-                value={value?.dateSort || 'default'}
-                onChange={(e) => onChange({ ...value, dateSort: e.target.value })}
-              >
-                <option value="default">Feed Sort</option>
-                <option value="desc">Latest first</option>
-                <option value="asc">Earliest first</option>
-              </select>
+              <div className="cal-select-wrap cal-select-wrap-full">
+                <select
+                  className="cal-footer-select"
+                  value={value?.dateSort || 'default'}
+                  onChange={(e) => onChange({ ...value, dateSort: e.target.value })}
+                >
+                  <option value="default">Feed Sort</option>
+                  <option value="desc">Latest first</option>
+                  <option value="asc">Earliest first</option>
+                </select>
+                <IconChevronDown className="cal-select-chevron" />
+              </div>
             </label>
 
             <label className="cal-footer-field">
               <span>Timezone</span>
-              <select
-                className="cal-footer-select"
-                value={value?.timeZone || 'local'}
-                onChange={(e) => onChange({ ...value, timeZone: e.target.value })}
-                title={`Active timezone: ${getTimeZoneDisplayLabel(value?.timeZone || 'local')}`}
-              >
-                {TIMEZONE_OPTIONS.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.value === 'local' ? getTimeZoneDisplayLabel('local') : tz.label}
-                  </option>
-                ))}
-              </select>
+              <div className="cal-select-wrap cal-select-wrap-full">
+                <select
+                  className="cal-footer-select"
+                  value={value?.timeZone || 'local'}
+                  onChange={(e) => onChange({ ...value, timeZone: e.target.value })}
+                  title={`Active timezone: ${getTimeZoneDisplayLabel(value?.timeZone || 'local')}`}
+                >
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.value === 'local' ? getTimeZoneDisplayLabel('local') : tz.label}
+                    </option>
+                  ))}
+                </select>
+                <IconChevronDown className="cal-select-chevron" />
+              </div>
             </label>
           </div>
-        </div>,
+          </div>
+        </>,
         document.body
       )}
     </div>
