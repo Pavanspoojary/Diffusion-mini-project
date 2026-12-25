@@ -19,9 +19,7 @@ export default function LightboxModal({ isOpen, onClose, imageUrl }) {
       ref={dialogRef}
       closedby="any"
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onClick={onClose}
       style={{
         position: 'fixed',
         inset: 0,
@@ -35,12 +33,16 @@ export default function LightboxModal({ isOpen, onClose, imageUrl }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        cursor: 'zoom-out',
         outline: 'none'
       }}
     >
       <button
         type="button"
-        onClick={onClose}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
         style={{
           position: 'fixed',
           top: 20,
@@ -61,12 +63,14 @@ export default function LightboxModal({ isOpen, onClose, imageUrl }) {
       </button>
 
       <div
+        onClick={onClose}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           width: '90vw',
-          height: '90vh'
+          height: '90vh',
+          cursor: 'zoom-out'
         }}
       >
         <img
@@ -77,7 +81,8 @@ export default function LightboxModal({ isOpen, onClose, imageUrl }) {
             maxWidth: '90vw',
             maxHeight: '90vh',
             objectFit: 'contain',
-            borderRadius: 8
+            borderRadius: 8,
+            cursor: 'default'
           }}
           onClick={(e) => e.stopPropagation()}
         />
