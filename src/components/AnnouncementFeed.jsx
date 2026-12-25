@@ -27,6 +27,7 @@ import CommunityHeader from './CommunityHeader';
 import CalendarFilterDropdown from './CalendarFilterDropdown';
 import { BRANCHES, CATEGORY_MENU } from '../data/initialData';
 import { findLecturerProfile } from '../services/dbService';
+import { parseBranchList } from '../utils/collegeAuth';
 import { sanitizeHref } from '../utils/urlUtils';
 import './NoticeFeed.css';
 import {
@@ -407,11 +408,12 @@ export default function AnnouncementFeed({
     : null;
 
   const branchVisibleAnnouncements = useMemo(() => announcements.filter((item) => {
+    const branches = parseBranchList(item.branch);
     if (activeBranch !== 'ALL') {
-      return item.branch === activeBranch;
+      return branches.includes(activeBranch);
     }
     if (currentUser.roleKey === 'student' && !currentUser.canAccessAllDepts) {
-      return item.branch === 'ALL' || item.branch === currentUser.branch;
+      return branches.includes('ALL') || branches.includes(currentUser.branch);
     }
     return true;
   }), [announcements, activeBranch, currentUser.roleKey, currentUser.canAccessAllDepts, currentUser.branch]);
@@ -1040,7 +1042,11 @@ export default function AnnouncementFeed({
                       <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
                       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
-                    <span>{item.branch === 'ALL' ? 'All Departments (s/all)' : `Department · s/${item.branch}`}</span>
+                    <span>
+                      {parseBranchList(item.branch).includes('ALL')
+                        ? 'All Departments (s/all)'
+                        : `Department · ${parseBranchList(item.branch).map((b) => `s/${b}`).join(', ')}`}
+                    </span>
                   </div>
                   <div className="unstop-card-meta-row">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1143,18 +1149,26 @@ export default function AnnouncementFeed({
                       className="unstop-pill-neutral reddit-sub-badge"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (item.branch === 'ALL') {
+                        const branches = parseBranchList(item.branch);
+                        const primary = branches[0] || 'ALL';
+                        if (primary === 'ALL') {
                           setActiveBranch('ALL');
                         } else if (onOpenCommunity) {
-                          onOpenCommunity(item.branch);
+                          onOpenCommunity(primary);
                         } else {
-                          setActiveBranch(item.branch);
+                          setActiveBranch(primary);
                         }
                       }}
-                      title={`Filter by ${item.branch === 'ALL' ? 's/all' : `s/${item.branch}`}`}
+                      title={`Filter by ${parseBranchList(item.branch).map((b) => (b === 'ALL' ? 's/all' : `s/${b}`)).join(', ')}`}
                     >
-                      <CommunityAvatar id={item.branch} size={15} />
-                      <span>{item.branch === 'ALL' ? 's/all' : `s/${item.branch}`}</span>
+                      <CommunityAvatar id={parseBranchList(item.branch)[0] || 'ALL'} size={15} />
+                      <span>
+                        {parseBranchList(item.branch).includes('ALL')
+                          ? 's/all'
+                          : parseBranchList(item.branch).length === 1
+                            ? `s/${parseBranchList(item.branch)[0]}`
+                            : `s/${parseBranchList(item.branch)[0]} +${parseBranchList(item.branch).length - 1}`}
+                      </span>
                     </button>
                     {isItemImportant && (
                       <span className="unstop-pill-highlight is-pinned">
