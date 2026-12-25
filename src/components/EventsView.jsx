@@ -1,12 +1,19 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED, AX-01
 import CampusMenuButton from './CampusMenuButton';
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   IconQR, IconExternal, IconMedia, IconSidebarToggle, IconNotifications,
   IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown
 } from './Icons';
 import './EventsView.css';
-import { MONTH_SHORT_NAMES } from '../utils/calendarUtils';
+import CalendarFilterDropdown from './CalendarFilterDropdown';
+import {
+  MONTH_SHORT_NAMES,
+  createDefaultCalendarFilter,
+  isCalendarFilterActive,
+  matchesCalendarFilter,
+  buildCalendarDayActivityMap
+} from '../utils/calendarUtils';
 import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
 import { sanitizeHref } from '../utils/urlUtils';
 
@@ -322,28 +329,46 @@ export default function EventsView({
 }
 
 function EventTimeline({ entries, matches, onOpenImage }) {
-  const [year, setYear] = useState('');
-  const years = [...new Set(entries.map(entry => entry.date.slice(0, 4)))];
-  const selected = years.includes(year) ? year : '';
+  const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
+  const isCalActive = isCalendarFilterActive(calendarFilter);
+
+  const activityMap = useMemo(
+    () => buildCalendarDayActivityMap([], entries.map((e) => e.event), calendarFilter.timeZone),
+    [entries, calendarFilter.timeZone]
+  );
+
+  const filteredEntries = useMemo(() => {
+    const list = entries.filter(({ event, date }) => {
+      if (!matches(event)) return false;
+      if (isCalActive && !matchesCalendarFilter([{ start: date, end: date }], calendarFilter)) {
+        return false;
+      }
+      return true;
+    });
+    if (calendarFilter?.dateSort === 'asc') {
+      return [...list].sort((a, b) => a.date.localeCompare(b.date));
+    }
+    return list;
+  }, [entries, matches, isCalActive, calendarFilter]);
+
+  const years = [...new Set(filteredEntries.map((entry) => entry.date.slice(0, 4)))];
 
   return (
     <div className="event-history">
       <div className="history-toolbar">
         <h2>Event timeline</h2>
-        <div className="history-year-wrap">
-          <select aria-label="Filter by year" value={selected} onChange={e => setYear(e.target.value)}>
-            <option value="">All years</option>
-            {years.map(value => <option key={value}>{value}</option>)}
-          </select>
-          <IconChevronDown className="history-year-chevron" />
-        </div>
+        <CalendarFilterDropdown
+          value={calendarFilter}
+          onChange={setCalendarFilter}
+          activityMap={activityMap}
+        />
       </div>
       {!entries.length && <p>Finished events will appear here automatically.</p>}
-      {entries.length > 0 && !entries.some(({ event, date }) => date.startsWith(selected) && matches(event)) &&
-        <p>No events match your search in {selected || 'the timeline'}.</p>}
-      {years.map(value => {
-        if (selected && value !== selected) return null;
-        const items = entries.filter(({ event, date }) => date.startsWith(value) && matches(event));
+      {entries.length > 0 && filteredEntries.length === 0 && (
+        <p>No events match the selected date filter.</p>
+      )}
+      {years.map((value) => {
+        const items = filteredEntries.filter(({ date }) => date.startsWith(value));
         if (!items.length) return null;
         return (
           <section key={value}>
