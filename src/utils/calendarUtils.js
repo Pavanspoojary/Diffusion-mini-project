@@ -389,6 +389,7 @@ export function createDefaultCalendarFilter(timeZone = 'local') {
     endDate: null,
     timeframe: 'all', // 'all' | 'past' | 'upcoming'
     dateSort: 'default', // 'default' | 'asc' | 'desc'
+    eventType: 'all', // 'all' | 'internal' | 'external'
     timeZone
   };
 }
@@ -398,7 +399,8 @@ export function isCalendarFilterActive(filter) {
   return (
     filter.mode !== 'all' ||
     filter.timeframe !== 'all' ||
-    filter.dateSort !== 'default'
+    filter.dateSort !== 'default' ||
+    (filter.eventType && filter.eventType !== 'all')
   );
 }
 
@@ -460,6 +462,12 @@ export function formatCalendarSummary(filter) {
     parts.push('Past');
   } else if (filter.timeframe === 'upcoming') {
     parts.push('Upcoming');
+  }
+
+  if (filter.eventType === 'internal') {
+    parts.push('Internal');
+  } else if (filter.eventType === 'external') {
+    parts.push('External');
   }
 
   if (parts.length === 0) {
