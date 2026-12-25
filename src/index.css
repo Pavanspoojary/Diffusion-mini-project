@@ -1078,15 +1078,28 @@ html[data-theme="light"] .x-logo {
    Calendar Filter Popover & Active Feed Strip
    ========================================================================== */
 
+.calendar-filter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1190;
+  background: rgba(15, 15, 17, 0.24);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+html[data-theme="dark"] .calendar-filter-backdrop {
+  background: rgba(0, 0, 0, 0.56);
+}
+
 .calendar-filter-popover {
   background-color: var(--dialog-bg);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
-  padding: 12px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-popover, 0 16px 40px rgba(15, 23, 42, 0.16));
+  padding: 14px;
   color: var(--text-primary);
   animation: fadeInMenu 0.16s ease-out;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 28px);
   overflow-y: auto;
 }
 
@@ -1164,8 +1177,29 @@ html[data-theme="light"] .x-logo {
   transform: rotate(180deg);
 }
 
+.cal-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cal-select-wrap-full {
+  width: 100%;
+}
+
+.cal-select-chevron {
+  position: absolute;
+  right: 8px;
+  width: 13px;
+  height: 13px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
 .cal-year-select {
-  padding: 5px 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 26px 5px 10px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
   background-color: var(--card-bg);
@@ -1305,7 +1339,7 @@ html[data-theme="light"] .x-logo {
 }
 
 .cal-month-cell.selected .cal-dot {
-  background-color: #ffffff;
+  background-color: var(--accent-ink, #ffffff);
 }
 
 .cal-month-dots {
@@ -1394,7 +1428,7 @@ html[data-theme="light"] .x-logo {
 .cal-day-cell.selected-single .cal-dot,
 .cal-day-cell.range-start .cal-dot,
 .cal-day-cell.range-end .cal-dot {
-  background-color: #ffffff;
+  background-color: var(--accent-ink, #ffffff);
 }
 
 .cal-day-num {
@@ -1474,8 +1508,10 @@ html[data-theme="light"] .x-logo {
 }
 
 .cal-footer-select {
+  appearance: none;
+  -webkit-appearance: none;
   width: 100%;
-  padding: 5px 6px;
+  padding: 6px 26px 6px 9px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
   background-color: var(--card-bg);
