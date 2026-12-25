@@ -285,7 +285,7 @@ html[data-theme] .campus-mobile-page .events-view .tabs-bar {
 }
 .event-history {
   color: var(--text-primary);
-  padding-bottom: 70px;
+  padding-bottom: 92px;
 }
 .history-toolbar, .event-history h3, .event-history summary {
   display: flex;
@@ -299,16 +299,35 @@ html[data-theme] .campus-mobile-page .events-view .tabs-bar {
   line-height: 1.15;
 }
 .history-toolbar h2 { font-size: clamp(20px, 5.6vw, 26px); }
+.history-year-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .history-toolbar select {
-  border-radius: 24px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 9999px;
   background: var(--bg-primary);
-  color: inherit;
+  color: var(--text-primary);
   font: inherit;
-  font-size: 14px;
-  padding: 0 12px;
-  min-height: 44px;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 0 36px 0 16px;
+  min-height: 40px;
   border: 1px solid var(--border-color);
   cursor: pointer;
+}
+
+.history-year-chevron {
+  position: absolute;
+  right: 13px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+  pointer-events: none;
 }
 .event-history h3 {
   margin: 22px 0 15px;
