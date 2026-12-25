@@ -102,7 +102,7 @@
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html[data-theme] .campus-mobile-page :is(.sticky-header, .header-top-row, .web-filter-bar, .web-category-pills, .feed-filter-bar) {
