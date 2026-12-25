@@ -135,6 +135,7 @@ html[data-theme="light"] .li-compose-modal[open] {
 }
 
 .compose-targets {
+  position: relative;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   align-items: start;
@@ -149,12 +150,10 @@ html[data-theme="light"] .li-compose-modal[open] {
   padding: 10px 12px;
 }
 
-html[data-theme="light"] .compose-targets .li-pill:first-child,
 html[data-theme="light"] .compose-targets .compose-audience-wrap:first-child .compose-audience-btn {
   background: linear-gradient(120deg, #e6ecff, #d9e1ff);
 }
 
-html[data-theme="light"] .compose-targets .li-pill:last-child,
 html[data-theme="light"] .compose-targets .compose-audience-wrap:last-child .compose-audience-btn {
   background: linear-gradient(120deg, #f2e7ff, #f7dfef);
 }
@@ -190,8 +189,8 @@ html[data-theme="light"] .compose-targets .compose-audience-wrap:last-child .com
   font-weight: 600;
 }
 
-.compose-audience-wrap {
-  position: relative;
+.compose-targets .compose-audience-wrap {
+  position: static;
   min-width: 0;
 }
 
@@ -217,95 +216,85 @@ html[data-theme="light"] .compose-targets .compose-audience-wrap:last-child .com
   transform: rotate(180deg);
 }
 
-.li-compose-modal .compose-audience-menu {
+.compose-audience-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: auto;
-  width: max(100%, 220px);
-  max-height: 260px;
+  width: min(100%, 340px);
+  max-height: min(42dvh, 380px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 80;
-  margin-top: 0;
   padding: 6px;
+  background: var(--compose-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
   box-shadow: var(--shadow-popover);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.li-compose-modal .compose-category-menu {
+.compose-category-menu {
   left: auto;
   right: 0;
-  width: max(100%, 250px);
-  max-height: 300px;
 }
 
-.compose-audience-menu .li-collab-option {
-  display: flex;
+.compose-audience-menu .compose-choice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: 10px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
   background: transparent;
-  border: none;
   color: var(--text-primary);
-  font-size: 13.5px;
+  text-align: left;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color 0.14s ease;
 }
 
-.compose-audience-menu .li-collab-option:hover {
-  background-color: var(--bg-hover);
+.compose-choice input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-color);
+  cursor: pointer;
 }
 
-.compose-audience-menu .li-collab-option.selected {
-  background-color: var(--bg-hover-subtle);
-  font-weight: 600;
+.compose-audience-menu .compose-choice:has(input:checked) {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  font-weight: 650;
 }
 
-.compose-audience-menu .li-collab-info {
-  flex: 1;
-  min-width: 0;
+@media (hover: hover) {
+  .compose-audience-menu .compose-choice:hover {
+    background: var(--bg-hover);
+  }
 }
 
-.compose-audience-menu .li-collab-name {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.li-compose-modal .compose-targets :is(.compose-choice:focus-visible, .compose-choice:has(input:focus-visible), .compose-audience-btn:focus-visible) {
+  outline: 2px solid var(--text-primary) !important;
+  outline-offset: -2px;
 }
 
-.compose-audience-menu .li-collab-checkbox {
-  flex-shrink: 0;
+.compose-cat-group-toggle svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-90deg);
 }
 
-.compose-cat-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.compose-cat-group-arrow {
-  width: 14px;
-  height: 14px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-  transition: transform 0.16s ease;
-}
-
-.compose-cat-group-arrow.open {
-  transform: rotate(180deg);
+.compose-cat-group-toggle[aria-expanded="true"] svg {
+  transform: none;
 }
 
 .compose-cat-sublist {
-  display: flex;
-  flex-direction: column;
-  padding-left: 12px;
-  margin-left: 10px;
-  border-left: 1px solid var(--border-color);
+  padding-left: 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
 .compose-editor,

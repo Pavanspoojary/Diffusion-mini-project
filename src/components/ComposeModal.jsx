@@ -40,10 +40,11 @@ export default function ComposeModal({
   const [selectedBranches, setSelectedBranches] = useState(() =>
     currentUser.branch === 'ALL' ? ['ALL'] : [currentUser.branch]
   );
-  const [showAudience, setShowAudience] = useState(false);
+  const [openTarget, setOpenTarget] = useState(null);
+  const showAudience = openTarget === 'audience';
+  const showCategories = openTarget === 'category';
   const [selectedCategories, setSelectedCategories] = useState(['Academic']);
-  const [showCategories, setShowCategories] = useState(false);
-  const [expandedCatGroup, setExpandedCatGroup] = useState('Club');
+  const [expandedCatGroup, setExpandedCatGroup] = useState(null);
   const [currentMode, setCurrentMode] = useState('text');
   const [isImportant, setIsImportant] = useState(false);
 
@@ -67,8 +68,7 @@ export default function ComposeModal({
 
   // Hidden file inputs
   const dialogRef = useRef(null);
-  const audienceRef = useRef(null);
-  const categoryRef = useRef(null);
+  const targetsRef = useRef(null);
   const collabRef = useRef(null);
   const dateRef = useRef(null);
 
@@ -89,18 +89,26 @@ export default function ComposeModal({
       if (collabRef.current && !collabRef.current.contains(e.target)) {
         setShowCollaborators(false);
       }
-      if (audienceRef.current && !audienceRef.current.contains(e.target)) {
-        setShowAudience(false);
-      }
-      if (categoryRef.current && !categoryRef.current.contains(e.target)) {
-        setShowCategories(false);
-      }
+      if (!targetsRef.current?.contains(e.target)) setOpenTarget(null);
     }
-    if (showCollaborators || showAudience || showCategories) {
-      document.addEventListener('mousedown', handleClickOutside);
+    if (showCollaborators || openTarget) {
+      document.addEventListener('pointerdown', handleClickOutside);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCollaborators, showAudience, showCategories]);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
+  }, [showCollaborators, openTarget]);
+
+  function categoryOption(label) {
+    return (
+      <label key={label} className="compose-choice">
+        <input type="checkbox" checked={selectedCategories.includes(label)}
+          onChange={() => setSelectedCategories(prev => {
+            if (!prev.includes(label)) return [...prev, label];
+            return prev.length > 1 ? prev.filter(value => value !== label) : prev;
+          })} />
+        {label}
+      </label>
+    );
+  }
 
   const isArticle = currentMode === 'article';
   const charLimit = isArticle ? MAX_CHARS_ARTICLE : MAX_CHARS;
@@ -125,9 +133,9 @@ export default function ComposeModal({
     setArticleTitle('');
     const targetBranch = intent?.branch || currentUser.branch || 'ALL';
     setSelectedBranches(targetBranch === 'ALL' ? ['ALL'] : [targetBranch]);
-    setShowAudience(false);
+    setOpenTarget(null);
     setSelectedCategories(['Academic']);
-    setShowCategories(false);
+    setExpandedCatGroup(null);
     setIsImportant(Boolean(intent?.isImportant));
     setCommentAudience('Anyone');
     setCollaborators([]);
@@ -303,6 +311,12 @@ export default function ComposeModal({
       aria-labelledby="compose-title"
       className="x-modal li-compose-modal"
       onClose={onClose}
+      onCancel={e => {
+        if (!openTarget) return;
+        e.preventDefault();
+        targetsRef.current?.querySelector('button[aria-expanded="true"]')?.focus();
+        setOpenTarget(null);
+      }}
     >
       {/* Hidden file pickers */}
       <input
@@ -370,14 +384,16 @@ export default function ComposeModal({
               </button>
             </div>
             {/* Audience / category pills */}
-            <div className="compose-targets">
-              <div className="li-pill-wrap compose-audience-wrap" ref={audienceRef}>
+            <div className="compose-targets" ref={targetsRef}
+              onBlur={e => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpenTarget(null);
+              }}>
+              <div className="li-pill-wrap compose-audience-wrap">
                 <button
                   type="button"
                   className="li-pill compose-audience-btn"
-                  onClick={() => setShowAudience((v) => !v)}
+                  onClick={() => setOpenTarget(showAudience ? null : 'audience')}
                   aria-expanded={showAudience}
-                  aria-haspopup="listbox"
                   title="Who can see this notice"
                 >
                   <IconEye />
@@ -392,66 +408,33 @@ export default function ComposeModal({
                   <IconChevronDown className={showAudience ? 'open' : ''} />
                 </button>
                 {showAudience && (
-                  <div className="li-menu compose-audience-menu" role="listbox" aria-multiselectable="true">
-                    <button
-                      type="button"
-                      className={`li-collab-option ${selectedBranches.includes('ALL') ? 'selected' : ''}`}
-                      onClick={() => setSelectedBranches(['ALL'])}
-                      role="option"
-                      aria-selected={selectedBranches.includes('ALL')}
-                    >
-                      <span className={`li-collab-checkbox ${selectedBranches.includes('ALL') ? 'checked' : ''}`}>
-                        {selectedBranches.includes('ALL') && '✓'}
-                      </span>
-                      <div className="li-collab-info">
-                        <span className="li-collab-name">All departments</span>
-                      </div>
-                    </button>
-                    {COMMUNITIES.map((b) => {
-                      const isChecked = selectedBranches.includes('ALL') || selectedBranches.includes(b.id);
-                      const isIndividuallyChecked = !selectedBranches.includes('ALL') && selectedBranches.includes(b.id);
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          className={`li-collab-option ${isIndividuallyChecked ? 'selected' : ''}`}
-                          onClick={() => {
-                            setSelectedBranches((prev) => {
-                              if (prev.includes('ALL')) {
-                                return [b.id];
-                              }
-                              const next = prev.includes(b.id)
-                                ? prev.filter((id) => id !== b.id)
-                                : [...prev, b.id];
-                              if (next.length === 0 || next.length >= COMMUNITIES.length) {
-                                return ['ALL'];
-                              }
-                              return next;
-                            });
-                          }}
-                          role="option"
-                          aria-selected={isChecked}
-                        >
-                          <span className={`li-collab-checkbox ${isIndividuallyChecked ? 'checked' : ''}`}>
-                            {isIndividuallyChecked && '✓'}
-                          </span>
-                          <div className="li-collab-info">
-                            <span className="li-collab-name">{b.slug}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
+                  <div className="compose-audience-menu" role="group" aria-label="Audience">
+                    <label className="compose-choice">
+                      <input type="checkbox" checked={selectedBranches.includes('ALL')}
+                        onChange={() => setSelectedBranches(['ALL'])} />
+                      All departments
+                    </label>
+                    {COMMUNITIES.map(({ id, label }) => (
+                      <label key={id} className="compose-choice">
+                        <input type="checkbox" checked={selectedBranches.includes(id)}
+                          onChange={() => setSelectedBranches(prev => {
+                            if (prev.includes('ALL')) return [id];
+                            const next = prev.includes(id) ? prev.filter(value => value !== id) : [...prev, id];
+                            return !next.length || next.length === COMMUNITIES.length ? ['ALL'] : next;
+                          })} />
+                        {label}
+                      </label>
+                    ))}
                   </div>
                 )}
               </div>
 
-              <div className="li-pill-wrap compose-audience-wrap" ref={categoryRef}>
+              <div className="li-pill-wrap compose-audience-wrap">
                 <button
                   type="button"
                   className="li-pill compose-audience-btn"
-                  onClick={() => setShowCategories((v) => !v)}
+                  onClick={() => setOpenTarget(showCategories ? null : 'category')}
                   aria-expanded={showCategories}
-                  aria-haspopup="listbox"
                   title="Notice category"
                 >
                   <IconTag />
@@ -464,83 +447,22 @@ export default function ComposeModal({
                   <IconChevronDown className={showCategories ? 'open' : ''} />
                 </button>
                 {showCategories && (
-                  <div className="li-menu compose-audience-menu compose-category-menu" role="listbox" aria-multiselectable="true">
-                    {CATEGORY_MENU.filter((c) => c.label !== 'All').map((opt) => {
-                      const hasChildren = Array.isArray(opt.children) && opt.children.length > 0;
-                      if (!hasChildren) {
-                        const isChecked = selectedCategories.includes(opt.label);
-                        return (
-                          <button
-                            key={opt.label}
-                            type="button"
-                            className={`li-collab-option ${isChecked ? 'selected' : ''}`}
-                            onClick={() => {
-                              setSelectedCategories((prev) => {
-                                if (prev.includes(opt.label)) {
-                                  return prev.length > 1 ? prev.filter((c) => c !== opt.label) : prev;
-                                }
-                                return [...prev, opt.label];
-                              });
-                            }}
-                            role="option"
-                            aria-selected={isChecked}
-                          >
-                            <span className={`li-collab-checkbox ${isChecked ? 'checked' : ''}`}>
-                              {isChecked && '✓'}
-                            </span>
-                            <div className="li-collab-info">
-                              <span className="li-collab-name">{opt.label}</span>
-                            </div>
-                          </button>
-                        );
-                      }
-
-                      const isExpanded = expandedCatGroup === opt.label;
-                      const selectedCount = opt.children.filter((ch) => selectedCategories.includes(ch)).length;
+                  <div className="compose-audience-menu compose-category-menu" role="group" aria-label="Categories">
+                    {CATEGORY_MENU.filter(opt => opt.label !== 'All').map(({ label, children }) => {
+                      if (!children?.length) return categoryOption(label);
+                      const expanded = expandedCatGroup === label;
+                      const count = children.filter(child => selectedCategories.includes(child)).length;
                       return (
-                        <div key={opt.label} className="compose-cat-group">
-                          <button
-                            type="button"
-                            className={`li-collab-option compose-cat-group-toggle ${selectedCount > 0 ? 'selected' : ''}`}
-                            onClick={() => setExpandedCatGroup(isExpanded ? null : opt.label)}
-                            aria-expanded={isExpanded}
-                          >
-                            <div className="li-collab-info">
-                              <span className="li-collab-name">
-                                {opt.label}{selectedCount > 0 ? ` (${selectedCount})` : ''}
-                              </span>
-                            </div>
-                            <IconChevronDown className={`compose-cat-group-arrow ${isExpanded ? 'open' : ''}`} />
+                        <div key={label}>
+                          <button type="button" className="compose-choice compose-cat-group-toggle"
+                            onClick={() => setExpandedCatGroup(expanded ? null : label)}
+                            aria-expanded={expanded}>
+                            <IconChevronDown aria-hidden="true" />
+                            {label}{count > 0 && ` (${count})`}
                           </button>
-                          {isExpanded && (
-                            <div className="compose-cat-sublist">
-                              {opt.children.map((child) => {
-                                const isChildChecked = selectedCategories.includes(child);
-                                return (
-                                  <button
-                                    key={child}
-                                    type="button"
-                                    className={`li-collab-option compose-cat-subopt ${isChildChecked ? 'selected' : ''}`}
-                                    onClick={() => {
-                                      setSelectedCategories((prev) => {
-                                        if (prev.includes(child)) {
-                                          return prev.length > 1 ? prev.filter((c) => c !== child) : prev;
-                                        }
-                                        return [...prev, child];
-                                      });
-                                    }}
-                                    role="option"
-                                    aria-selected={isChildChecked}
-                                  >
-                                    <span className={`li-collab-checkbox ${isChildChecked ? 'checked' : ''}`}>
-                                      {isChildChecked && '✓'}
-                                    </span>
-                                    <div className="li-collab-info">
-                                      <span className="li-collab-name">{child}</span>
-                                    </div>
-                                  </button>
-                                );
-                              })}
+                          {expanded && (
+                            <div className="compose-cat-sublist" role="group" aria-label={label}>
+                              {children.map(categoryOption)}
                             </div>
                           )}
                         </div>
