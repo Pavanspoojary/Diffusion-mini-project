@@ -3748,7 +3748,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
 .post-doc-download-btn:hover {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .post-media-img {
@@ -4310,7 +4310,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
 
 .web-category-pill.active {
   background: var(--accent-color);
-  color: #fff;
+  color: var(--accent-ink, #ffffff);
   border-color: var(--accent-color);
   font-weight: 600;
 }
@@ -4808,7 +4808,7 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
 .community-action-btn.active {
   background-color: var(--accent-color);
   border-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .reddit-sub-badge {
@@ -5469,7 +5469,7 @@ html[data-theme="dim"] .x-toast {
   height: 56px;
   border-radius: 50%;
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 90;
   align-items: center;
@@ -6110,7 +6110,7 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
     height: 52px;
     border-radius: 50%;
     background-color: var(--accent-color);
-    color: #ffffff;
+    color: var(--accent-ink, #ffffff);
     box-shadow: 0 4px 18px color-mix(in srgb, var(--accent-color) 45%, transparent), 0 2px 8px rgba(0, 0, 0, 0.3);
     z-index: 85;
     align-items: center;
@@ -6440,7 +6440,7 @@ html:not([data-theme="light"]) .google-sign-in {
 
 .btn-auth-create {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-weight: 700;
   font-size: 15px;
   padding: 11px 16px;
@@ -6791,7 +6791,7 @@ html[data-theme="light"] .btn-auth-signin {
 .btn-auth-submit {
   margin-top: 6px;
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-weight: 700;
   font-size: 15px;
   padding: 13px 16px;
@@ -7021,7 +7021,7 @@ html[data-theme="light"] .btn-auth-signin {
 
 .profile-tab-badge {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-size: 11px;
   font-weight: 700;
   padding: 1px 7px;
@@ -7396,7 +7396,7 @@ html[data-theme="dim"] .profile-logout-btn {
   padding: 8px 22px;
   border-radius: 9999px;
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   font-size: 13px;
   font-weight: 600;
   border: none;
@@ -7770,7 +7770,7 @@ html[data-theme="light"] .li-directory-card {
   z-index: 2;
   font-size: 10.5px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   background: color-mix(in srgb, var(--accent-color) 90%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -8067,7 +8067,7 @@ html[data-theme="dim"] .li-dir-avatar {
   height: 34px;
   border-radius: 50%;
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   border: 3px solid var(--card-bg);
   display: flex;
   align-items: center;
@@ -8208,7 +8208,7 @@ html[data-theme="dim"] .li-dir-avatar {
 
 .li-btn-primary {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   border: 1px solid var(--accent-color);
 }
 
@@ -8809,7 +8809,7 @@ dialog.x-modal.li-photo-modal {
 
 .li-photo-action-btn.primary:hover {
   background-color: var(--accent-color);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .li-photo-action-btn.danger {
@@ -10909,6 +10909,11 @@ html[data-theme="dim"] .campus-highlight-card {
     filter: brightness(0) invert(1);
   }
 
+  html[data-theme="dark"][data-color="ink"] .mobile-nav-center-logo,
+  html[data-theme="dim"][data-color="ink"] .mobile-nav-center-logo {
+    filter: brightness(0);
+  }
+
   .mobile-fab-btn {
     bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
   }
@@ -12027,6 +12032,11 @@ html[data-theme="dark"] .main-column {
   background-color: #000000;
 }
 
+html[data-theme="dark"] .campus-notification-row.is-unread {
+  background-color: #1d2026 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
 html[data-theme="dark"] :is(
   .unstop-notice-card,
   .bookmarks-container .post-card,
@@ -12048,6 +12058,11 @@ html[data-theme="dark"] :is(
   background-color: #16181c !important;
   box-shadow: var(--shadow-card) !important;
   border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html[data-theme="dark"] .campus-notification-row.is-unread {
+  background-color: #1d2026 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 html[data-theme="dark"] :is(
