@@ -332,13 +332,18 @@ function EventTimeline({ entries, matches, onOpenImage }) {
   const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
   const isCalActive = isCalendarFilterActive(calendarFilter);
 
-  const activityMap = useMemo(
-    () => buildCalendarDayActivityMap([], entries.map((e) => e.event), calendarFilter.timeZone),
-    [entries, calendarFilter.timeZone]
-  );
+  const activityMap = useMemo(() => {
+    const scopeType = calendarFilter?.eventType || 'all';
+    const matchingTypeEvents = entries
+      .filter(({ event }) => scopeType === 'all' || event.type === scopeType)
+      .map((e) => e.event);
+    return buildCalendarDayActivityMap([], matchingTypeEvents, calendarFilter.timeZone);
+  }, [entries, calendarFilter?.eventType, calendarFilter.timeZone]);
 
   const filteredEntries = useMemo(() => {
+    const scopeType = calendarFilter?.eventType || 'all';
     const list = entries.filter(({ event, date }) => {
+      if (scopeType !== 'all' && event.type !== scopeType) return false;
       if (!matches(event)) return false;
       if (isCalActive && !matchesCalendarFilter([{ start: date, end: date }], calendarFilter)) {
         return false;
