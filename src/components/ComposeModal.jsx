@@ -37,7 +37,10 @@ export default function ComposeModal({
 }) {
   const [text, setText] = useState('');
   const [articleTitle, setArticleTitle] = useState('');
-  const [branch, setBranch] = useState(currentUser.branch === 'ALL' ? 'ALL' : currentUser.branch);
+  const [selectedBranches, setSelectedBranches] = useState(() =>
+    currentUser.branch === 'ALL' ? ['ALL'] : [currentUser.branch]
+  );
+  const [showAudience, setShowAudience] = useState(false);
   const [category, setCategory] = useState('Academic');
   const [currentMode, setCurrentMode] = useState('text');
   const [isImportant, setIsImportant] = useState(false);
@@ -62,6 +65,7 @@ export default function ComposeModal({
 
   // Hidden file inputs
   const dialogRef = useRef(null);
+  const audienceRef = useRef(null);
   const collabRef = useRef(null);
   const dateRef = useRef(null);
 
@@ -82,12 +86,15 @@ export default function ComposeModal({
       if (collabRef.current && !collabRef.current.contains(e.target)) {
         setShowCollaborators(false);
       }
+      if (audienceRef.current && !audienceRef.current.contains(e.target)) {
+        setShowAudience(false);
+      }
     }
-    if (showCollaborators) {
+    if (showCollaborators || showAudience) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showCollaborators]);
+  }, [showCollaborators, showAudience]);
 
   const isArticle = currentMode === 'article';
   const charLimit = isArticle ? MAX_CHARS_ARTICLE : MAX_CHARS;
@@ -111,7 +118,8 @@ export default function ComposeModal({
     setText('');
     setArticleTitle('');
     const targetBranch = intent?.branch || currentUser.branch || 'ALL';
-    setBranch(targetBranch === 'ALL' ? 'ALL' : targetBranch);
+    setSelectedBranches(targetBranch === 'ALL' ? ['ALL'] : [targetBranch]);
+    setShowAudience(false);
     setCategory('Academic');
     setIsImportant(Boolean(intent?.isImportant));
     setCommentAudience('Anyone');
@@ -250,10 +258,17 @@ export default function ComposeModal({
       return;
     }
 
+    const branchValue =
+      selectedBranches.length === 0 ||
+      selectedBranches.includes('ALL') ||
+      selectedBranches.length >= COMMUNITIES.length
+        ? 'ALL'
+        : selectedBranches.join(',');
+
     onPublishNotice({
       articleTitle: isArticle ? articleTitle.trim() : null,
       text: text.trim(),
-      branch,
+      branch: branchValue,
       category,
       isImportant,
       media: media || null,
@@ -346,22 +361,79 @@ export default function ComposeModal({
             </div>
             {/* Audience / category pills */}
             <div className="compose-targets">
-              <label className="li-pill" title="Who can see this notice">
-                <IconEye />
-                <span className="li-pill-label">Audience</span>
-                <select
-                  className="li-pill-select"
-                  aria-label="Audience"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
+              <div className="li-pill-wrap compose-audience-wrap" ref={audienceRef}>
+                <button
+                  type="button"
+                  className="li-pill compose-audience-btn"
+                  onClick={() => setShowAudience((v) => !v)}
+                  aria-expanded={showAudience}
+                  aria-haspopup="listbox"
+                  title="Who can see this notice"
                 >
-                  <option value="ALL">All departments</option>
-                  {COMMUNITIES.map((b) => (
-                    <option key={b.id} value={b.id}>{b.slug}</option>
-                  ))}
-                </select>
-                <IconChevronDown />
-              </label>
+                  <IconEye />
+                  <span className="li-pill-label">Audience</span>
+                  <span className="compose-audience-value">
+                    {selectedBranches.includes('ALL')
+                      ? 'All departments'
+                      : selectedBranches.length === 1
+                        ? `s/${selectedBranches[0]}`
+                        : `${selectedBranches.length} departments`}
+                  </span>
+                  <IconChevronDown className={showAudience ? 'open' : ''} />
+                </button>
+                {showAudience && (
+                  <div className="li-menu compose-audience-menu" role="listbox" aria-multiselectable="true">
+                    <button
+                      type="button"
+                      className={`li-collab-option ${selectedBranches.includes('ALL') ? 'selected' : ''}`}
+                      onClick={() => setSelectedBranches(['ALL'])}
+                      role="option"
+                      aria-selected={selectedBranches.includes('ALL')}
+                    >
+                      <span className={`li-collab-checkbox ${selectedBranches.includes('ALL') ? 'checked' : ''}`}>
+                        {selectedBranches.includes('ALL') && '✓'}
+                      </span>
+                      <div className="li-collab-info">
+                        <span className="li-collab-name">All departments</span>
+                      </div>
+                    </button>
+                    {COMMUNITIES.map((b) => {
+                      const isChecked = selectedBranches.includes('ALL') || selectedBranches.includes(b.id);
+                      const isIndividuallyChecked = !selectedBranches.includes('ALL') && selectedBranches.includes(b.id);
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          className={`li-collab-option ${isIndividuallyChecked ? 'selected' : ''}`}
+                          onClick={() => {
+                            setSelectedBranches((prev) => {
+                              if (prev.includes('ALL')) {
+                                return [b.id];
+                              }
+                              const next = prev.includes(b.id)
+                                ? prev.filter((id) => id !== b.id)
+                                : [...prev, b.id];
+                              if (next.length === 0 || next.length >= COMMUNITIES.length) {
+                                return ['ALL'];
+                              }
+                              return next;
+                            });
+                          }}
+                          role="option"
+                          aria-selected={isChecked}
+                        >
+                          <span className={`li-collab-checkbox ${isIndividuallyChecked ? 'checked' : ''}`}>
+                            {isIndividuallyChecked && '✓'}
+                          </span>
+                          <div className="li-collab-info">
+                            <span className="li-collab-name">{b.slug}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               <label className="li-pill" title="Notice category">
                 <IconTag />
