@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smvitm-campus-v6';
+const CACHE_NAME = 'smvitm-campus-v7';
 const APP_SHELL_ASSETS = [
   '/smvitm-logo.png',
   '/icon-192.png',
@@ -77,14 +77,15 @@ self.addEventListener('fetch', (event) => {
 // 3. Notification Handling for PWA and Browser Background Alerts
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/notices';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url && 'focus' in client) {
+          client.postMessage({ type: 'NOTIFICATION_NAVIGATE', url: targetUrl });
           if ('navigate' in client && targetUrl) {
-            client.navigate(targetUrl);
+            client.navigate(targetUrl).catch(() => {});
           }
           return client.focus();
         }
@@ -97,7 +98,7 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let payload = { title: 'Campus Hub Alert', body: 'New campus announcement or event update.' };
+  let payload = { title: 'SMVITM Campus Hub', body: 'New campus notice or event update.' };
   if (event.data) {
     try {
       payload = event.data.json();
@@ -105,12 +106,17 @@ self.addEventListener('push', (event) => {
       payload.body = event.data.text();
     }
   }
+  const tag = payload.tag || (payload.data && payload.data.tag) || `campus-hub-${Date.now()}`;
+  const targetUrl = (payload.data && payload.data.url) || payload.url || '/notices';
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
+    self.registration.showNotification(payload.title || 'SMVITM Campus Hub', {
+      body: payload.body || '',
       icon: '/icon-192.png',
       badge: '/smvitm-logo.png',
-      data: payload.data || { url: '/' }
+      tag,
+      renotify: true,
+      vibrate: [180, 80, 180],
+      data: { url: targetUrl, type: payload.type || 'notice' }
     })
   );
 });
