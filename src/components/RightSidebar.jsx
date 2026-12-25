@@ -84,6 +84,7 @@ export default function RightSidebar({
             </button>
           </div>
           <div className="events-mini-list">
+            {!upcomingEvents.length && <p>No upcoming events</p>}
             {upcomingEvents.map((evt) => (
               <button
                 type="button"

@@ -1,5 +1,6 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
+import { partitionEvents } from './utils/eventTimeline';
 import { supabase } from './lib/supabase';
 import { parseCollegeEmail, canAccessCommunity } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
@@ -238,6 +239,22 @@ export default function App() {
       return INITIAL_EVENTS;
     }
   });
+
+  const [eventClock, setEventClock] = useState(Date.now);
+  const { active: activeEvents, past: pastEvents, nextChange } = useMemo(
+    () => partitionEvents(events, Math.max(eventClock, Date.now())), [events, eventClock]
+  );
+  useEffect(() => {
+    const refresh = () => setEventClock(Date.now());
+    const timer = Number.isFinite(nextChange)
+      ? setTimeout(refresh, Math.min(nextChange - Date.now(), 2147483647))
+      : null;
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [nextChange, eventClock]);
 
   const [websites, setWebsites] = useState(() => {
     try {
@@ -1405,6 +1422,7 @@ export default function App() {
             calendarFilter={calendarFilter}
             setCalendarFilter={setCalendarFilter}
             events={events}
+            activeEvents={activeEvents}
             onOpenEvents={() => setActiveNav('events')}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
@@ -1425,7 +1443,8 @@ export default function App() {
 
         {activeNav === 'events' && (
           <EventsView
-            events={events}
+            events={activeEvents}
+            pastEvents={pastEvents}
             currentUser={currentUser}
             onRegisterEvent={handleRegisterEvent}
             onOpenQRScanner={(evt) => setQrModal({ isOpen: true, event: evt, mode: 'student' })}
@@ -1556,7 +1575,7 @@ export default function App() {
       <RightSidebar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        events={events}
+        events={activeEvents}
         onSelectEvent={(evt) => {
           setActiveNav('events');
           if (currentUser.roleKey === 'student') {
@@ -1729,12 +1748,12 @@ export default function App() {
           />
         )}
 
-        {qrModal.isOpen && (
+        {qrModal.isOpen && activeEvents.some(evt => evt.id === qrModal.event?.id) && (
           <QRAttendanceModal
             isOpen={qrModal.isOpen}
             onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
             event={qrModal.event}
-            internalEvents={events.filter((evt) => evt.type === 'internal')}
+            internalEvents={activeEvents.filter((evt) => evt.type === 'internal')}
             currentUser={currentUser}
             mode={qrModal.mode}
             onRecordAttendance={handleRecordAttendance}

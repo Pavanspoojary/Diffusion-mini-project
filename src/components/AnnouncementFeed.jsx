@@ -372,6 +372,7 @@ export default function AnnouncementFeed({
   calendarFilter: propCalendarFilter,
   setCalendarFilter: propSetCalendarFilter,
   events = [],
+  activeEvents = events,
   onOpenEvents,
   searchQuery,
   setSearchQuery,
@@ -818,7 +819,7 @@ export default function AnnouncementFeed({
       )}
 
       {/* Campus Highlights Strip (Trending Events & Featured Campus Cards) */}
-      {!activeCommunity && !isCalendarActive && !searchQuery.trim() && events.length > 0 && (
+      {!activeCommunity && !isCalendarActive && !searchQuery.trim() && activeEvents.length > 0 && (
         <section className="campus-highlights-section" aria-label="Campus Highlights">
           <div className="campus-highlights-header">
             <div className="campus-highlights-title-row">
@@ -839,7 +840,7 @@ export default function AnnouncementFeed({
             )}
           </div>
           <div className="campus-highlights-grid">
-            {events.slice(0, 3).map((evt) => (
+            {activeEvents.slice(0, 3).map((evt) => (
               <button
                 key={evt.id}
                 type="button"

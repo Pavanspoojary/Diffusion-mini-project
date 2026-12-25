@@ -6,11 +6,13 @@ import {
   IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown
 } from './Icons';
 import './EventsView.css';
+import { MONTH_SHORT_NAMES } from '../utils/calendarUtils';
 import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
 import { sanitizeHref } from '../utils/urlUtils';
 
 export default function EventsView({
   events,
+  pastEvents,
   currentUser,
   onOpenQRScanner,
   onOpenQRGenerator,
@@ -25,7 +27,7 @@ export default function EventsView({
   isHeaderHidden = false,
   onDeleteEvent
 }) {
-  const [activeTab, setActiveTab] = useState('internal'); // 'internal' | 'external'
+  const [activeTab, setActiveTab] = useState('internal');
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(null);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -33,10 +35,11 @@ export default function EventsView({
   const canCreateEvent = currentUser.roleKey !== 'student';
   const primaryInternalEvent = events.find((evt) => evt.type === 'internal') || null;
 
-  const filteredEvents = events.filter((event) =>
-    event.type === activeTab &&
-    [event.title, event.organizer, event.venue].some((value) => value?.toLowerCase().includes(searchTerm))
-  );
+  const canViewHistory = ['admin', 'faculty'].includes(currentUser.roleKey);
+  const timeline = canViewHistory && activeTab === 'timeline';
+  const matches = (event) => !searchTerm ||
+    [event.title, event.organizer, event.venue].some((value) => value?.toLowerCase().includes(searchTerm));
+  const filteredEvents = events.filter(event => event.type === activeTab && matches(event));
 
   return (
     <div className="events-view">
@@ -62,7 +65,7 @@ export default function EventsView({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {primaryInternalEvent && (
+            {!timeline && primaryInternalEvent && (
               <button
                 type="button"
                 className="header-notif-btn event-qr-top-btn"
@@ -129,32 +132,23 @@ export default function EventsView({
           )}
         </div>
 
-        {/* Internal vs External Tabs */}
         <div className="tabs-bar" role="group" aria-label="Event type">
-          <button
-            type="button"
-            className={`tab-item ${activeTab === 'internal' ? 'active' : ''}`}
-            aria-pressed={activeTab === 'internal'}
-            onClick={() => setActiveTab('internal')}
-          >
-            <span className="tab-label">On campus</span>
-            {activeTab === 'internal' && <div className="tab-active-indicator" />}
-          </button>
-          <button
-            type="button"
-            className={`tab-item ${activeTab === 'external' ? 'active' : ''}`}
-            aria-pressed={activeTab === 'external'}
-            onClick={() => setActiveTab('external')}
-          >
-            <span className="tab-label">External</span>
-            {activeTab === 'external' && <div className="tab-active-indicator" />}
-          </button>
+          {Object.entries({ internal: 'On campus', external: 'External', ...(canViewHistory && { timeline: 'Timeline' }) })
+            .map(([key, label]) => (
+              <button key={key} type="button" className={`tab-item ${activeTab === key ? 'active' : ''}`}
+                aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}>
+                <span className="tab-label">{label}</span>
+                {activeTab === key && <div className="tab-active-indicator" />}
+              </button>
+            ))}
         </div>
       </div>
 
       {/* Events List */}
       <section className="events-stream" aria-label="Events Feed">
-        {filteredEvents.length === 0 ? (
+        {timeline ? (
+          <EventTimeline entries={pastEvents} matches={matches} onOpenImage={onOpenImage} />
+        ) : filteredEvents.length === 0 ? (
           <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
             <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
               {searchTerm ? 'No events match your search' : activeTab === 'internal' ? 'No campus events' : 'No external events'}
@@ -163,9 +157,6 @@ export default function EventsView({
           </div>
         ) : (
           filteredEvents.map((evt, idx) => {
-            const hasCheckedIn = evt.attendance?.some(
-              (a) => a.usn === currentUser.usn && a.status === 'Checked In'
-            );
             const canDelete =
               Boolean(currentUser) &&
               (currentUser.roleKey === 'admin' ||
@@ -243,7 +234,9 @@ export default function EventsView({
                 {/* Event Action Suite */}
                 <div className="event-actions-bar">
                   <div className="event-action-buttons">
-                    {evt.type === 'internal' ? (
+                    {evt.registrationClosed ? (
+                      <span className="registration-closed">Registration closed</span>
+                    ) : evt.type === 'internal' ? (
                       <a
                         href={sanitizeHref(evt.link) || INTERNAL_GOOGLE_FORM_URL}
                         target="_blank"
@@ -324,6 +317,70 @@ export default function EventsView({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function EventTimeline({ entries, matches, onOpenImage }) {
+  const [year, setYear] = useState('');
+  const years = [...new Set(entries.map(entry => entry.date.slice(0, 4)))];
+  const selected = years.includes(year) ? year : '';
+
+  return (
+    <div className="event-history">
+      <div className="history-toolbar">
+        <h2>Event timeline</h2>
+        <select aria-label="Filter by year" value={selected} onChange={e => setYear(e.target.value)}>
+          <option value="">All years</option>
+          {years.map(value => <option key={value}>{value}</option>)}
+        </select>
+      </div>
+      {!entries.length && <p>Finished events will appear here automatically.</p>}
+      {entries.length > 0 && !entries.some(({ event, date }) => date.startsWith(selected) && matches(event)) &&
+        <p>No events match your search in {selected || 'the timeline'}.</p>}
+      {years.map(value => {
+        if (selected && value !== selected) return null;
+        const items = entries.filter(({ event, date }) => date.startsWith(value) && matches(event));
+        if (!items.length) return null;
+        return (
+          <section key={value}>
+            <h3>{value}<span>{items.length} {items.length === 1 ? 'event' : 'events'}</span></h3>
+            <ol>
+              {items.map(({ event, date, deadlineOnly }) => (
+                <li key={event.id}>
+                  <time dateTime={date}>{MONTH_SHORT_NAMES[Number(date.slice(5, 7)) - 1]}<b>{date.slice(-2)}</b></time>
+                  <article>
+                    {(event.banner || event.poster) && (
+                      <button type="button" aria-label={`View flyer for ${event.title}`}
+                        onClick={() => onOpenImage(event.poster || event.banner)}>
+                        <img loading="lazy" src={event.banner || event.poster} alt="" />
+                      </button>
+                    )}
+                    <div className="history-body">
+                      <span className={`history-kind ${event.type}`}>{event.type === 'internal' ? 'On campus' : 'External'}</span>
+                      <h4>{event.title}</h4>
+                      {deadlineOnly ? <p>Deadline · {event.deadline}</p> : (
+                        <>
+                          {event.date && <p><IconCalendar aria-hidden="true" />{event.date}</p>}
+                          {event.time && <p><IconClock aria-hidden="true" />{event.time}</p>}
+                        </>
+                      )}
+                      {event.venue && <p><IconPin aria-hidden="true" />{event.venue}</p>}
+                      {(event.organizer || event.description) && (
+                        <details>
+                          <summary>Event details <IconChevronDown aria-hidden="true" /></summary>
+                          {event.organizer && <strong>{event.organizer}</strong>}
+                          {event.description && <div className="post-text">{event.description}</div>}
+                        </details>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
     </div>
   );
 }
