@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   IconAnnouncements,
   IconEvents,
@@ -24,6 +24,26 @@ export default function NotificationsView({
     }
     return 'unsupported';
   });
+
+  const isIos = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches || Boolean(window.navigator.standalone));
+  const needsIosInstall = isIos && !isStandalone;
+
+  useEffect(() => {
+    const syncPermission = () => {
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        setPermission(Notification.permission);
+      }
+    };
+    document.addEventListener('visibilitychange', syncPermission);
+    window.addEventListener('focus', syncPermission);
+    return () => {
+      document.removeEventListener('visibilitychange', syncPermission);
+      window.removeEventListener('focus', syncPermission);
+    };
+  }, []);
 
   const handleRequestPermission = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
@@ -138,20 +158,28 @@ export default function NotificationsView({
                     border: `1px solid ${permission === 'granted' ? 'rgba(0, 186, 124, 0.25)' : (permission === 'denied' ? 'rgba(244, 33, 46, 0.25)' : 'rgba(127, 105, 211, 0.25)')}`
                   }}
                 >
-                  {permission === 'granted' ? 'Active' : (permission === 'denied' ? 'Blocked' : 'Off')}
+                  {permission === 'granted'
+                    ? 'Active'
+                    : permission === 'denied'
+                      ? 'Blocked'
+                      : needsIosInstall
+                        ? 'Install App'
+                        : 'Off'}
                 </span>
               </div>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                 {permission === 'granted'
-                  ? 'Alerts will be delivered directly to your device and home screen PWA.'
-                  : (permission === 'denied'
-                      ? 'Notifications blocked by browser. Please enable notifications in your browser or device settings.'
-                      : 'Enable device alerts to receive instant campus notices and deadline updates.')}
+                  ? 'Mobile alerts are enabled for new notices and events on this device.'
+                  : permission === 'denied'
+                    ? 'Notifications are blocked by your browser. Re-enable them in device or site settings.'
+                    : needsIosInstall
+                      ? 'On iPhone/iPad, tap Share → Add to Home Screen, then open Campus Hub to enable mobile alerts.'
+                      : 'Enable device alerts to receive instant campus notices and event updates.'}
               </p>
             </div>
 
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-              {permission !== 'granted' && permission !== 'unsupported' && (
+              {permission !== 'granted' && permission !== 'unsupported' && !needsIosInstall && (
                 <button
                   type="button"
                   className="btn-primary-post"
