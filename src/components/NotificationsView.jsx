@@ -97,7 +97,9 @@ export default function NotificationsView({
                 fontWeight: 600,
                 cursor: 'pointer',
                 background: 'transparent',
-                border: 'none'
+                border: 'none',
+                padding: '6px 10px',
+                borderRadius: 9999
               }}
             >
               Mark all as read
@@ -148,13 +150,13 @@ export default function NotificationsView({
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
               {permission !== 'granted' && permission !== 'unsupported' && (
                 <button
                   type="button"
-                  className="btn-auth-create"
+                  className="btn-primary-post"
                   onClick={handleRequestPermission}
-                  style={{ padding: '6px 14px', fontSize: 13, height: 'auto', borderRadius: 20 }}
+                  style={{ padding: '7px 16px', fontSize: 13, minHeight: 36, borderRadius: 9999 }}
                 >
                   Enable alerts
                 </button>
@@ -220,7 +222,8 @@ export default function NotificationsView({
                   width: 38,
                   height: 38,
                   borderRadius: '50%',
-                  backgroundColor: 'var(--card-bg)',
+                  backgroundColor: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -230,7 +233,7 @@ export default function NotificationsView({
                 {getNotifIcon(n.type)}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>
                       {n.title}
