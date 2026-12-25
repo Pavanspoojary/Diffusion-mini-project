@@ -6925,11 +6925,11 @@ html[data-theme="light"] .btn-auth-signin {
     width: 100% !important;
     max-width: 540px !important;
     margin: 0 auto !important;
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .mobile-fab-btn {
@@ -11426,11 +11426,11 @@ html[data-theme="dim"] .search-input-box {
     width: 100% !important;
     max-width: 540px !important;
     margin: 0 auto !important;
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .mobile-fab-btn {
@@ -12489,11 +12489,11 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
     width: 100% !important;
     max-width: 540px !important;
     margin: 0 auto !important;
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: 96px !important;
+    padding-bottom: 72px !important;
   }
 
   .mobile-fab-btn {
