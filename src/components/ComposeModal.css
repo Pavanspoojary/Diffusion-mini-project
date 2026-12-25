@@ -281,20 +281,89 @@ html[data-theme="light"] .compose-targets .compose-audience-wrap:last-child .com
   outline-offset: -2px;
 }
 
-.compose-cat-group-toggle svg {
+.compose-category-heading {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  background: var(--compose-surface);
+  font-size: 15px;
+}
+
+.compose-category-heading button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.compose-category-heading button:first-child { margin-left: -12px; }
+.compose-category-heading button:last-child {
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.compose-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.compose-types .compose-choice {
+  display: flex;
+  width: auto;
+  gap: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+
+.compose-types .compose-choice[aria-pressed="true"] {
+  background: var(--accent-color);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+.compose-types .compose-choice[aria-pressed="true"]::before { content: '✓'; }
+
+.compose-category-caption {
+  margin: 14px 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.compose-category-menu .compose-cat-group-toggle {
+  grid-template-columns: auto minmax(0, 1fr) 16px;
+  gap: 8px;
+}
+
+.compose-cat-group-toggle span {
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compose-cat-group-toggle svg, .compose-category-heading svg {
   width: 18px;
   height: 18px;
-  transform: rotate(-90deg);
 }
 
-.compose-cat-group-toggle[aria-expanded="true"] svg {
-  transform: none;
-}
+.compose-cat-group-toggle svg { transform: rotate(-90deg); }
 
-.compose-cat-sublist {
-  padding-left: 18px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+.li-compose-modal .compose-category-heading button:focus-visible,
+.li-compose-modal .compose-types .compose-choice:focus-visible {
+  outline: 2px solid var(--text-primary) !important;
+  outline-offset: 1px;
 }
 
 .compose-editor,

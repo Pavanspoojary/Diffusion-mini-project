@@ -4,6 +4,7 @@ import {
   IconClose,
   IconMedia,
   IconChevronDown,
+  IconArrowLeft,
   IconEye,
   IconTag,
   IconCommentBubble,
@@ -69,6 +70,8 @@ export default function ComposeModal({
   // Hidden file inputs
   const dialogRef = useRef(null);
   const targetsRef = useRef(null);
+  const categoryTrigger = useRef(null);
+  const doneRef = useRef(null);
   const collabRef = useRef(null);
   const dateRef = useRef(null);
 
@@ -97,17 +100,11 @@ export default function ComposeModal({
     return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, [showCollaborators, openTarget]);
 
-  function categoryOption(label) {
-    return (
-      <label key={label} className="compose-choice">
-        <input type="checkbox" checked={selectedCategories.includes(label)}
-          onChange={() => setSelectedCategories(prev => {
-            if (!prev.includes(label)) return [...prev, label];
-            return prev.length > 1 ? prev.filter(value => value !== label) : prev;
-          })} />
-        {label}
-      </label>
-    );
+  function toggleCategory(label) {
+    setSelectedCategories(prev => {
+      if (!prev.includes(label)) return [...prev, label];
+      return prev.length > 1 ? prev.filter(value => value !== label) : prev;
+    });
   }
 
   const isArticle = currentMode === 'article';
@@ -386,7 +383,8 @@ export default function ComposeModal({
             {/* Audience / category pills */}
             <div className="compose-targets" ref={targetsRef}
               onBlur={e => {
-                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpenTarget(null);
+                if (e.relatedTarget?.matches('button, input, textarea, select, a[href]') &&
+                    !e.currentTarget.contains(e.relatedTarget)) setOpenTarget(null);
               }}>
               <div className="li-pill-wrap compose-audience-wrap">
                 <button
@@ -433,8 +431,12 @@ export default function ComposeModal({
                 <button
                   type="button"
                   className="li-pill compose-audience-btn"
-                  onClick={() => setOpenTarget(showCategories ? null : 'category')}
+                  onClick={() => {
+                    setExpandedCatGroup(null);
+                    setOpenTarget(showCategories ? null : 'category');
+                  }}
                   aria-expanded={showCategories}
+                  ref={categoryTrigger}
                   title="Notice category"
                 >
                   <IconTag />
@@ -448,26 +450,54 @@ export default function ComposeModal({
                 </button>
                 {showCategories && (
                   <div className="compose-audience-menu compose-category-menu" role="group" aria-label="Categories">
-                    {CATEGORY_MENU.filter(opt => opt.label !== 'All').map(({ label, children }) => {
-                      if (!children?.length) return categoryOption(label);
-                      const expanded = expandedCatGroup === label;
-                      const count = children.filter(child => selectedCategories.includes(child)).length;
-                      return (
-                        <div key={label}>
-                          <button type="button" className="compose-choice compose-cat-group-toggle"
-                            onClick={() => setExpandedCatGroup(expanded ? null : label)}
-                            aria-expanded={expanded}>
-                            <IconChevronDown aria-hidden="true" />
-                            {label}{count > 0 && ` (${count})`}
-                          </button>
-                          {expanded && (
-                            <div className="compose-cat-sublist" role="group" aria-label={label}>
-                              {children.map(categoryOption)}
-                            </div>
-                          )}
+                    <div className="compose-category-heading">
+                      {expandedCatGroup && (
+                        <button type="button" aria-label="Back to categories" autoFocus
+                          onClick={() => {
+                            setExpandedCatGroup(null);
+                            doneRef.current?.focus();
+                          }}>
+                          <IconArrowLeft aria-hidden="true" />
+                        </button>
+                      )}
+                      <strong>{expandedCatGroup?.label || 'Notice types'}</strong>
+                      <button type="button" ref={doneRef} onClick={() => {
+                        setOpenTarget(null);
+                        categoryTrigger.current?.focus();
+                      }}>Done</button>
+                    </div>
+                    {expandedCatGroup ? expandedCatGroup.children.map(label => (
+                      <label key={label} className="compose-choice">
+                        <input type="checkbox" checked={selectedCategories.includes(label)}
+                          onChange={() => toggleCategory(label)} />
+                        {label}
+                      </label>
+                    )) : (
+                      <>
+                        <div className="compose-types">
+                          {CATEGORY_MENU.filter(opt => opt.label !== 'All' && !opt.children)
+                            .map(({ label }) => (
+                              <button key={label} type="button" className="compose-choice"
+                                aria-pressed={selectedCategories.includes(label)}
+                                onClick={() => toggleCategory(label)}>
+                                {label}
+                              </button>
+                            ))}
                         </div>
-                      );
-                    })}
+                        <p className="compose-category-caption">Additional tags</p>
+                        {CATEGORY_MENU.filter(opt => opt.children).map(group => {
+                          const selected = group.children.filter(child => selectedCategories.includes(child));
+                          return (
+                            <button key={group.label} type="button" className="compose-choice compose-cat-group-toggle"
+                              onClick={() => setExpandedCatGroup(group)}>
+                              {group.label}
+                              <span title={selected.join(', ')}>{selected.join(', ') || 'Choose'}</span>
+                              <IconChevronDown aria-hidden="true" />
+                            </button>
+                          );
+                        })}
+                      </>
+                    )}
                   </div>
                 )}
               </div>
