@@ -296,29 +296,39 @@ export default function App() {
     } catch {}
   }, [notifications]);
 
-  // Native Web & PWA Notification Trigger
-  const triggerNativeNotification = async (title, body, url = '/') => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
+  // Deduplicate realtime vs local native notifications across devices
+  const notifiedIdsRef = useRef(new Set());
+
+  // Native Web & PWA Notification Trigger (SW-first for Android Chrome & iOS PWA)
+  const triggerNativeNotification = async (title, body, url = '/notices', options = {}) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+
+    const notifOptions = {
+      body: body || '',
+      icon: '/icon-192.png',
+      badge: '/smvitm-logo.png',
+      vibrate: [180, 80, 180],
+      tag: options.tag || undefined,
+      renotify: Boolean(options.tag),
+      data: { url, type: options.type || 'notice' }
+    };
 
     try {
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        const reg = await navigator.serviceWorker.ready;
-        reg.showNotification(title, {
-          body,
-          icon: '/icon-192.png',
-          badge: '/smvitm-logo.png',
-          vibrate: [200, 100, 200],
-          data: { url }
-        });
-      } else {
-        new Notification(title, {
-          body,
-          icon: '/icon-192.png'
-        });
+      if ('serviceWorker' in navigator) {
+        let reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+          reg = await navigator.serviceWorker.register('/service-worker.js');
+        }
+        const readyReg = await navigator.serviceWorker.ready;
+        await (readyReg || reg).showNotification(title, notifOptions);
+        return true;
       }
+      new Notification(title, notifOptions);
+      return true;
     } catch (err) {
       console.info('[Notification trigger skipped]', err);
+      return false;
     }
   };
 
@@ -415,15 +425,78 @@ export default function App() {
     loadBackendData();
 
     // Realtime channel subscriptions
-    const unsubNotices = subscribeToTable('announcements', () => {
+    const unsubNotices = subscribeToTable('announcements', (payload) => {
       fetchAnnouncements(currentUser.id).then((data) => {
         if (isMounted && data) setAnnouncements(data);
       });
+      if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
+        const row = payload.new;
+        const noticeId = row.id || '';
+        const noticeBranch = row.branch || 'ALL';
+        const dedupeKey = `notice-${noticeId}`;
+        const canSee =
+          noticeBranch === 'ALL' ||
+          currentUser.roleKey === 'admin' ||
+          canAccessCommunity(currentUser, noticeBranch);
+        if (noticeId && canSee && !notifiedIdsRef.current.has(dedupeKey)) {
+          notifiedIdsRef.current.add(dedupeKey);
+          const snippet = String(row.text || row.article_title || '').slice(0, 80);
+          const title = row.is_important
+            ? `Important Notice (${noticeBranch === 'ALL' ? 'All Branches' : noticeBranch})`
+            : `New Notice (${noticeBranch === 'ALL' ? 'All Branches' : noticeBranch})`;
+          const body = row.article_title
+            ? `${row.article_title}${row.author ? ` — ${row.author}` : ''}`
+            : `${row.author || 'Campus Hub'}: ${snippet}`;
+          setNotifications((prev) => {
+            if (prev.some((n) => n.id === `rt-${dedupeKey}`)) return prev;
+            return [{
+              id: `rt-${dedupeKey}`,
+              type: 'notice',
+              title,
+              body,
+              time: 'Just now',
+              unread: true,
+              targetNav: 'announcements'
+            }, ...prev];
+          });
+          triggerNativeNotification(title, body, '/notices', { tag: dedupeKey, type: 'notice' });
+        }
+      }
     });
 
-    const unsubEvents = subscribeToTable('events', () => {
+    const unsubEvents = subscribeToTable('events', (payload) => {
       fetchEvents(currentUser.id).then((data) => {
         if (isMounted && data) setEvents(data);
+      });
+      if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
+        const row = payload.new;
+        const eventId = row.id || '';
+        const dedupeKey = `event-${eventId}`;
+        if (eventId && !notifiedIdsRef.current.has(dedupeKey)) {
+          notifiedIdsRef.current.add(dedupeKey);
+          const title = `New Event: ${row.title || 'Campus Event'}`;
+          const body = `${row.organizer || 'Campus Hub'}${row.date ? ` · ${row.date}` : ''}${row.venue ? ` · ${row.venue}` : ''}`;
+          setNotifications((prev) => {
+            if (prev.some((n) => n.id === `rt-${dedupeKey}`)) return prev;
+            return [{
+              id: `rt-${dedupeKey}`,
+              type: 'event',
+              title,
+              body,
+              time: 'Just now',
+              unread: true,
+              targetId: eventId,
+              targetNav: 'events'
+            }, ...prev];
+          });
+          triggerNativeNotification(title, body, '/events', { tag: dedupeKey, type: 'event' });
+        }
+      }
+    });
+
+    const unsubNotifications = subscribeToTable('notifications', () => {
+      fetchNotifications(currentUser.id).then((data) => {
+        if (isMounted && data) setNotifications(data);
       });
     });
 
@@ -443,6 +516,7 @@ export default function App() {
       isMounted = false;
       unsubNotices();
       unsubEvents();
+      unsubNotifications();
       unsubAttendance();
       unsubWebsites();
     };
@@ -624,6 +698,27 @@ export default function App() {
         .catch((err) => {
           console.info('Service Worker registration skipped:', err);
         });
+
+      const handleSwMessage = (event) => {
+        if (event?.data?.type === 'NOTIFICATION_NAVIGATE' && event.data.url) {
+          const urlPath = String(event.data.url).toLowerCase();
+          if (urlPath.includes('event')) {
+            setActiveNav('events');
+          } else if (urlPath.includes('website') || urlPath.includes('portal')) {
+            setActiveNav('websites');
+          } else {
+            setActiveNav('announcements');
+          }
+          setIsHeaderHidden(false);
+          setIsBottomNavHidden(false);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      };
+
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+      return () => {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      };
     }
   }, []);
 
@@ -844,8 +939,12 @@ export default function App() {
       time: 'Just now',
       unread: true
     };
+    notifiedIdsRef.current.add(`notice-${newNotice.id}`);
     setNotifications([newNotif, ...notifications]);
-    triggerNativeNotification(newNotif.title, newNotif.body, '/');
+    triggerNativeNotification(newNotif.title, newNotif.body, '/notices', {
+      tag: `notice-${newNotice.id}`,
+      type: 'notice'
+    });
 
     // Persist asynchronously
     await createAnnouncement(newNotice);
@@ -971,7 +1070,10 @@ export default function App() {
       unread: true
     };
     setNotifications((prev) => [newNotif, ...prev]);
-    triggerNativeNotification(newNotif.title, newNotif.body, '/events');
+    triggerNativeNotification(newNotif.title, newNotif.body, '/events', {
+      tag: `attendance-${record.status}-${Date.now()}`,
+      type: 'attendance'
+    });
 
     await createNotification(newNotif);
     return dbResult;
@@ -1002,8 +1104,12 @@ export default function App() {
       targetId: newEvent.id,
       targetNav: 'events'
     };
+    notifiedIdsRef.current.add(`event-${newEvent.id}`);
     setNotifications((prev) => [newNotif, ...prev]);
-    triggerNativeNotification(newNotif.title, newNotif.body, '/events');
+    triggerNativeNotification(newNotif.title, newNotif.body, '/events', {
+      tag: `event-${newEvent.id}`,
+      type: 'event'
+    });
 
     // Persist to Supabase
     await createEvent(newEvent);
