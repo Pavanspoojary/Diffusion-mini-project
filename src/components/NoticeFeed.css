@@ -74,7 +74,7 @@
   .notice-feed .notices-segment-btn.active {
     background: var(--accent-color);
     box-shadow: 0 3px 8px color-mix(in srgb, var(--accent-color) 25%, transparent);
-    color: #fff;
+    color: var(--accent-ink, #ffffff);
   }
 
   .notice-feed .notice-filter-toggle {
