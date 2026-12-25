@@ -189,3 +189,15 @@ export function canAccessCommunity(user, targetBranchId) {
   if (user.roleKey === 'admin' || user.canAccessAllDepts) return true;
   return user.branch === targetBranchId;
 }
+
+/**
+ * Splits a notice's branch value ('ALL' or 'AI&DS,CS') into normalized branch IDs.
+ */
+export function parseBranchList(branchValue) {
+  if (!branchValue || branchValue === 'ALL') return ['ALL'];
+  const list = String(branchValue)
+    .split(',')
+    .map((b) => b.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : ['ALL'];
+}
