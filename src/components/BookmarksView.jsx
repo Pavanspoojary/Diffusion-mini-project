@@ -23,6 +23,7 @@ import {
   UserAvatar
 } from './Icons';
 import { findLecturerProfile } from '../services/dbService';
+import { parseBranchList } from '../utils/collegeAuth';
 import { sanitizeHref } from '../utils/urlUtils';
 
 function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
@@ -501,13 +502,20 @@ export default function BookmarksView({
                       className="reddit-sub-badge"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (onOpenCommunity) onOpenCommunity(item.branch);
+                        const primary = parseBranchList(item.branch)[0] || 'ALL';
+                        if (onOpenCommunity) onOpenCommunity(primary);
                         else if (onSelectNav) onSelectNav('announcements');
                       }}
-                      title={`Community s/${item.branch}`}
+                      title={`Community ${parseBranchList(item.branch).map((b) => (b === 'ALL' ? 's/all' : `s/${b}`)).join(', ')}`}
                     >
-                      <CommunityAvatar id={item.branch} size={15} />
-                      <span>{item.branch === 'ALL' ? 's/all' : `s/${item.branch}`}</span>
+                      <CommunityAvatar id={parseBranchList(item.branch)[0] || 'ALL'} size={15} />
+                      <span>
+                        {parseBranchList(item.branch).includes('ALL')
+                          ? 's/all'
+                          : parseBranchList(item.branch).length === 1
+                            ? `s/${parseBranchList(item.branch)[0]}`
+                            : `s/${parseBranchList(item.branch)[0]} +${parseBranchList(item.branch).length - 1}`}
+                      </span>
                     </button>
                   </div>
 
