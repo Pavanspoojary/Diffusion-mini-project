@@ -518,6 +518,8 @@ export default function AnnouncementFeed({
   const matchingEvents = useMemo(() => {
     if (!isCalendarActive || activeBranch !== 'ALL') return [];
     const filtered = events.filter((evt) => {
+      if (calendarFilter?.eventType === 'internal' && evt.type !== 'internal') return false;
+      if (calendarFilter?.eventType === 'external' && evt.type !== 'external') return false;
       if (activeCategory !== 'All') {
         const catLower = formatCategoryValue(activeCategory).toLowerCase();
         const hay = `${evt.title} ${evt.badge || ''} ${evt.description || ''} ${evt.organizer || ''}`.toLowerCase();
