@@ -482,8 +482,12 @@ export default function AnnouncementFeed({
       return hay.includes(childLower) || (item.category || '').toLowerCase() === parentLower;
     }
 
-    // Top-level category (existing behavior)
-    return item.category === activeCategory;
+    // Top-level category (supports comma-separated multi-select categories)
+    const itemCats = String(item.category || '')
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+    return itemCats.includes(activeCategory.toLowerCase());
   }
 
   // Filter announcements
