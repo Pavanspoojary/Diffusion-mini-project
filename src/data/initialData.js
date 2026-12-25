@@ -147,7 +147,6 @@ export const CATEGORY_MENU = [
       'Artificial Intelligence & Machine Learning',
       'Computer Science & Engineering',
       'Electronics & Communication Engineering',
-      'Electronics Engineering',
       'Mechanical Engineering',
       'Civil Engineering'
     ]
