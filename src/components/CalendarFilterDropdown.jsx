@@ -12,7 +12,6 @@ import {
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
   WEEKDAY_SHORT_NAMES,
-  TIMEZONE_OPTIONS,
   toDateKey,
   parseDateKey,
   getDaysInMonth,
@@ -23,8 +22,7 @@ import {
   countDaysInclusive,
   formatCalendarSummary,
   isCalendarFilterActive,
-  createDefaultCalendarFilter,
-  getTimeZoneDisplayLabel
+  createDefaultCalendarFilter
 } from '../utils/calendarUtils';
 
 function buildCalendarGrid(year, monthIndex) {
@@ -702,19 +700,17 @@ export default function CalendarFilterDropdown({
             </label>
 
             <label className="cal-footer-field">
-              <span>Timezone</span>
+              <span>Event type</span>
               <div className="cal-select-wrap cal-select-wrap-full">
                 <select
                   className="cal-footer-select"
-                  value={value?.timeZone || 'local'}
-                  onChange={(e) => onChange({ ...value, timeZone: e.target.value })}
-                  title={`Active timezone: ${getTimeZoneDisplayLabel(value?.timeZone || 'local')}`}
+                  value={value?.eventType || 'all'}
+                  onChange={(e) => onChange({ ...value, eventType: e.target.value })}
+                  aria-label="Filter by event type"
                 >
-                  {TIMEZONE_OPTIONS.map((tz) => (
-                    <option key={tz.value} value={tz.value}>
-                      {tz.value === 'local' ? getTimeZoneDisplayLabel('local') : tz.label}
-                    </option>
-                  ))}
+                  <option value="all">All</option>
+                  <option value="internal">Internal</option>
+                  <option value="external">External</option>
                 </select>
                 <IconChevronDown className="cal-select-chevron" />
               </div>
