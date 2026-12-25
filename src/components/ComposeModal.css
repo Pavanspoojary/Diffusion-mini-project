@@ -137,6 +137,7 @@ html[data-theme="light"] .li-compose-modal[open] {
 .compose-targets {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
+  align-items: start;
   gap: 8px;
 }
 
@@ -148,11 +149,13 @@ html[data-theme="light"] .li-compose-modal[open] {
   padding: 10px 12px;
 }
 
-html[data-theme="light"] .compose-targets .li-pill:first-child {
+html[data-theme="light"] .compose-targets .li-pill:first-child,
+html[data-theme="light"] .compose-targets .compose-audience-wrap:first-child .compose-audience-btn {
   background: linear-gradient(120deg, #e6ecff, #d9e1ff);
 }
 
-html[data-theme="light"] .compose-targets .li-pill:last-child {
+html[data-theme="light"] .compose-targets .li-pill:last-child,
+html[data-theme="light"] .compose-targets .compose-audience-wrap:last-child .compose-audience-btn {
   background: linear-gradient(120deg, #f2e7ff, #f7dfef);
 }
 
@@ -214,22 +217,70 @@ html[data-theme="light"] .compose-targets .li-pill:last-child {
   transform: rotate(180deg);
 }
 
-.compose-audience-menu {
+.li-compose-modal .compose-audience-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
-  min-width: 210px;
+  right: auto;
+  width: max(100%, 220px);
   max-height: 260px;
   overflow-y: auto;
   z-index: 80;
+  margin-top: 0;
+  padding: 6px;
+  box-shadow: var(--shadow-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.compose-category-menu {
+.li-compose-modal .compose-category-menu {
   left: auto;
   right: 0;
-  min-width: 240px;
+  width: max(100%, 250px);
   max-height: 300px;
+}
+
+.compose-audience-menu .li-collab-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.compose-audience-menu .li-collab-option:hover {
+  background-color: var(--bg-hover);
+}
+
+.compose-audience-menu .li-collab-option.selected {
+  background-color: var(--bg-hover-subtle);
+  font-weight: 600;
+}
+
+.compose-audience-menu .li-collab-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.compose-audience-menu .li-collab-name {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compose-audience-menu .li-collab-checkbox {
+  flex-shrink: 0;
 }
 
 .compose-cat-group {
