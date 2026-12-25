@@ -1,6 +1,7 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef } from 'react';
 import { IconClose, IconMedia } from './Icons';
+import { eventDates } from '../utils/eventTimeline';
 import { sanitizeHref } from '../utils/urlUtils';
 
 export default function CreateEventModal({
@@ -58,7 +59,7 @@ export default function CreateEventModal({
       type,
       organizer: organizer.trim(),
       date: date.trim(),
-      time: time.trim() || '10:00 AM - 04:00 PM',
+      time: time.trim() || 'All day',
       venue: venue.trim() || 'College Auditorium',
       deadline: deadline.trim() || 'Registration open',
       description: description.trim(),
@@ -123,7 +124,10 @@ export default function CreateEventModal({
                 required
                 placeholder="e.g. Nov 15, 2026"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  e.target.setCustomValidity(eventDates(e.target.value) ? '' : 'Use a date like Nov 15, 2026 or Nov 15 - 16, 2026.');
+                }}
                 className="search-input"
                 style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
               />
