@@ -102,7 +102,7 @@
   }
 
   .timeline-container.campus-mobile-page {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html[data-theme] .campus-mobile-page :is(.sticky-header, .header-top-row, .web-filter-bar, .web-category-pills, .feed-filter-bar) {
@@ -422,7 +422,7 @@
   .campus-mobile-page .notifications-stream {
     display: grid;
     gap: 8px;
-    padding: 10px var(--campus-inset) 18px;
+    padding: 10px var(--campus-inset) 8px;
   }
 
   .campus-mobile-page .web-card {
