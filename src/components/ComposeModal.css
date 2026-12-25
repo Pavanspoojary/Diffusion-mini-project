@@ -225,6 +225,38 @@ html[data-theme="light"] .compose-targets .li-pill:last-child {
   z-index: 80;
 }
 
+.compose-category-menu {
+  left: auto;
+  right: 0;
+  min-width: 240px;
+  max-height: 300px;
+}
+
+.compose-cat-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.compose-cat-group-arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.compose-cat-group-arrow.open {
+  transform: rotate(180deg);
+}
+
+.compose-cat-sublist {
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+  margin-left: 10px;
+  border-left: 1px solid var(--border-color);
+}
+
 .compose-editor,
 .compose-settings,
 .compose-date {
