@@ -618,10 +618,25 @@ html[data-theme="light"] .x-logo {
   padding-top: 0 !important;
   border-bottom: 1px solid var(--border-color);
   transform: none !important;
+  overflow: visible !important;
+  z-index: 45;
 }
 
 .sticky-header.community-sticky-header .feed-filter-bar {
   border-bottom: none;
+  overflow: visible !important;
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  padding: 10px 14px !important;
+}
+
+.sticky-header.community-sticky-header .feed-filter-group {
+  flex-wrap: wrap !important;
+  flex-shrink: 1 !important;
+  min-width: 0;
+  gap: 8px;
 }
 
 .header-top-row {
@@ -900,8 +915,8 @@ html[data-theme="light"] .x-logo {
   background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  z-index: 100;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  z-index: 200;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -9710,10 +9725,13 @@ html[data-theme="dim"] .widget-card {
   }
 
   .feed-filter-bar {
-    padding: 8px 32px 8px 14px;
+    padding: 8px 14px;
     gap: 8px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    overflow: visible !important;
+    flex-wrap: wrap !important;
+    white-space: normal !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .feed-filter-group {
