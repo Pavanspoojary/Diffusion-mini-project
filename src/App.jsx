@@ -193,7 +193,12 @@ export default function App() {
       localStorage.removeItem('college_hub_notices_v1');
       localStorage.removeItem('college_hub_notices_v2');
       const savedV4 = localStorage.getItem('college_hub_notices_v4');
-      if (savedV4) return JSON.parse(savedV4);
+      if (savedV4) {
+        const parsed = JSON.parse(savedV4);
+        const existingIds = new Set(parsed.map((a) => a.id));
+        const missing = INITIAL_ANNOUNCEMENTS.filter((a) => !existingIds.has(a.id));
+        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+      }
       const saved = localStorage.getItem('college_hub_notices_v3');
       if (saved && saved.includes('algorhythm')) {
         return JSON.parse(saved);
@@ -219,7 +224,10 @@ export default function App() {
       const savedV11 = localStorage.getItem('college_hub_events_v11');
       if (savedV11) {
         const parsed = JSON.parse(savedV11);
-        return parsed.map((e) => {
+        const existingIds = new Set(parsed.map((e) => e.id));
+        const missing = INITIAL_EVENTS.filter((e) => !existingIds.has(e.id));
+        const combined = missing.length > 0 ? [...parsed, ...missing] : parsed;
+        return combined.map((e) => {
           const initMatch = INITIAL_EVENTS.find((init) => init.id === e.id);
           return {
             ...e,
