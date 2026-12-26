@@ -116,9 +116,6 @@ export const CATEGORY_MENU = [
     children: [
       'All Clubs',
       'IEEE',
-      'ISTE',
-      'CSI',
-      'IIC',
       'NSS',
       'NCC'
     ]
