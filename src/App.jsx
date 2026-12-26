@@ -401,6 +401,17 @@ export default function App() {
 
     let isMounted = true;
 
+    const mergeById = (seed, remote) => {
+      const map = new Map();
+      seed.forEach((item) => {
+        if (item && item.id) map.set(item.id, item);
+      });
+      remote.forEach((item) => {
+        if (item && item.id) map.set(item.id, { ...map.get(item.id), ...item });
+      });
+      return Array.from(map.values());
+    };
+
     async function loadBackendData() {
       try {
         const [noticesData, eventsData, websitesData, notifsData, lecturersData] = await Promise.all([
@@ -412,16 +423,9 @@ export default function App() {
         ]);
 
         if (isMounted) {
-          if (noticesData) setAnnouncements(noticesData);
-          if (eventsData) setEvents(eventsData);
-          if (websitesData) {
-            const map = new Map();
-            INITIAL_WEBSITES.forEach((w) => map.set(w.id, w));
-            websitesData.forEach((w) => {
-              if (w && w.id) map.set(w.id, { ...map.get(w.id), ...w });
-            });
-            setWebsites(Array.from(map.values()));
-          }
+          if (noticesData) setAnnouncements(mergeById(INITIAL_ANNOUNCEMENTS, noticesData));
+          if (eventsData) setEvents(mergeById(INITIAL_EVENTS, eventsData));
+          if (websitesData) setWebsites(mergeById(INITIAL_WEBSITES, websitesData));
           if (notifsData) setNotifications(notifsData);
           if (lecturersData && lecturersData.length > 0) setLecturers(lecturersData);
         }
@@ -435,7 +439,7 @@ export default function App() {
     // Realtime channel subscriptions
     const unsubNotices = subscribeToTable('announcements', (payload) => {
       fetchAnnouncements(currentUser.id).then((data) => {
-        if (isMounted && data) setAnnouncements(data);
+        if (isMounted && data) setAnnouncements(mergeById(INITIAL_ANNOUNCEMENTS, data));
       });
       if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
         const row = payload.new;
@@ -477,7 +481,7 @@ export default function App() {
 
     const unsubEvents = subscribeToTable('events', (payload) => {
       fetchEvents(currentUser.id).then((data) => {
-        if (isMounted && data) setEvents(data);
+        if (isMounted && data) setEvents(mergeById(INITIAL_EVENTS, data));
       });
       if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
         const row = payload.new;
@@ -513,13 +517,13 @@ export default function App() {
 
     const unsubAttendance = subscribeToTable('event_attendance', () => {
       fetchEvents(currentUser.id).then((data) => {
-        if (isMounted && data) setEvents(data);
+        if (isMounted && data) setEvents(mergeById(INITIAL_EVENTS, data));
       });
     });
 
     const unsubWebsites = subscribeToTable('websites', () => {
       fetchWebsites().then((data) => {
-        if (isMounted && data) setWebsites(data);
+        if (isMounted && data) setWebsites(mergeById(INITIAL_WEBSITES, data));
       });
     });
 
