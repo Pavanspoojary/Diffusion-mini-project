@@ -81,20 +81,25 @@ export default function LecturerEditModal({
   isOpen,
   onClose,
   lecturer,
+  isAdmin = false,
   onSaveProfile
 }) {
   const [activeSection, setActiveSection] = useState('intro'); // 'intro' | 'contact' | 'teaching' | 'education'
   const [form, setForm] = useState(() => getInitialForm(lecturer));
   const [skillInput, setSkillInput] = useState('');
+  const branchProfile = lecturer?.kind === 'branch';
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const dialogRef = useRef(null);
 
   useEffect(() => {
     if (isOpen && lecturer) {
+      setSaveError('');
       setActiveSection('intro');
       setSkillInput('');
       setForm(getInitialForm(lecturer));
     }
-  }, [isOpen, lecturer]);
+  }, [isOpen, lecturer?.id]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -254,7 +259,7 @@ export default function LecturerEditModal({
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
 
@@ -263,7 +268,7 @@ export default function LecturerEditModal({
     const cleanExperience = form.experience.filter((ex) => ex.role.trim() || ex.organization.trim());
     const cleanName = form.name.trim();
 
-    onSaveProfile({
+    const profile = {
       ...lecturer,
       name: cleanName,
       avatarChar: cleanName.replace(/^(Dr\.|Prof\.)\s*/i, '').charAt(0).toUpperCase() || cleanName.charAt(0).toUpperCase(),
@@ -290,8 +295,16 @@ export default function LecturerEditModal({
       education: cleanEducation,
       experience: cleanExperience,
       skills: form.skills
-    });
-    onClose();
+    };
+    setSaving(true);
+    try {
+      await onSaveProfile(profile);
+      onClose();
+    } catch (error) {
+      setSaveError(error.code === '23505' ? 'This email is already listed.' : 'Could not save changes. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -315,7 +328,7 @@ export default function LecturerEditModal({
     >
       <div className="modal-dialog-content">
         <div className="modal-header">
-          <h2 className="modal-heading">Edit Lecturer Profile</h2>
+          <h2 className="modal-heading">{branchProfile ? 'Edit branch profile' : 'Edit faculty profile'}</h2>
           <button
             type="button"
             className="modal-close-btn"
@@ -333,7 +346,7 @@ export default function LecturerEditModal({
             { id: 'contact', label: 'Contact' },
             { id: 'teaching', label: 'Subjects & Years' },
             { id: 'education', label: 'Education & Work' }
-          ].map((tab) => (
+          ].filter(tab => !branchProfile || ['intro', 'contact'].includes(tab.id)).map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -353,7 +366,7 @@ export default function LecturerEditModal({
               <div className="li-edit-fields">
                 <div className="li-edit-grid-2">
                   <label className="li-field">
-                    <span>Full Name *</span>
+                    <span>{branchProfile ? 'Branch name *' : 'Full name *'}</span>
                     <input
                       type="text"
                       value={form.name}
@@ -362,7 +375,7 @@ export default function LecturerEditModal({
                       required
                     />
                   </label>
-                  <label className="li-field">
+                  {!branchProfile && <label className="li-field">
                     <span>Faculty / Employee ID</span>
                     <input
                       type="text"
@@ -370,7 +383,7 @@ export default function LecturerEditModal({
                       onChange={(e) => updateField('employeeId', e.target.value)}
                       placeholder="e.g. FAC-AI-012"
                     />
-                  </label>
+                  </label>}
                 </div>
 
                 <div className="li-edit-grid-2">
@@ -383,7 +396,7 @@ export default function LecturerEditModal({
                       placeholder="e.g. Associate Professor & HOD"
                     />
                   </label>
-                  <label className="li-field">
+                  {!branchProfile && <label className="li-field">
                     <span>Years of Teaching Experience</span>
                     <input
                       type="text"
@@ -391,7 +404,7 @@ export default function LecturerEditModal({
                       onChange={(e) => updateField('experienceYears', e.target.value)}
                       placeholder="e.g. 11+ years"
                     />
-                  </label>
+                  </label>}
                 </div>
 
                 <label className="li-field">
@@ -408,6 +421,7 @@ export default function LecturerEditModal({
                   <label className="li-field">
                     <span>Branch / Department Code</span>
                     <select
+                      disabled={branchProfile || !isAdmin}
                       value={form.branch}
                       onChange={(e) => {
                         const code = e.target.value;
@@ -463,9 +477,10 @@ export default function LecturerEditModal({
                     <span>Official Email</span>
                     <input
                       type="email"
+                      readOnly={!isAdmin && !branchProfile}
                       value={form.contact.email}
                       onChange={(e) => updateContact('email', e.target.value)}
-                      placeholder="name@smvitm.ac.in"
+                      placeholder="name@sode-edu.in"
                     />
                   </label>
                   <label className="li-field">
@@ -787,6 +802,7 @@ export default function LecturerEditModal({
             )}
           </div>
 
+          {saveError && <p className="auth-error-banner" role="alert">{saveError}</p>}
           <div className="li-edit-modal-footer">
             <button
               type="button"
@@ -796,8 +812,8 @@ export default function LecturerEditModal({
             >
               Cancel
             </button>
-            <button type="submit" className="li-post-btn">
-              Save profile
+            <button type="submit" disabled={saving} className="li-post-btn">
+              {saving ? 'Saving…' : 'Save profile'}
             </button>
           </div>
         </form>

@@ -27,6 +27,7 @@ export default function LecturerProfileDetail({
   lecturer,
   announcements = [],
   canEdit = false,
+  isAdmin = false,
   onSavePhoto,
   onSaveProfile,
   onBack,
@@ -40,6 +41,7 @@ export default function LecturerProfileDetail({
   const [copiedField, setCopiedField] = useState(null);
 
   if (!lecturer) return null;
+  const branchProfile = lecturer.kind === 'branch';
 
   const lecturerNotices = announcements.filter((a) => {
     const aHandle = (a.handle || '').toLowerCase();
@@ -72,7 +74,7 @@ export default function LecturerProfileDetail({
             <span>{backLabel}</span>
           </button>
           <span className="li-subbar-meta">
-            {lecturer.department} · {lecturer.employeeId}
+            {lecturer.department}{lecturer.employeeId && ' · ' + lecturer.employeeId}
           </span>
         </div>
       )}
@@ -83,13 +85,13 @@ export default function LecturerProfileDetail({
           className="li-hero-banner"
           style={{ background: lecturer.bannerBg || 'linear-gradient(135deg, #4f46e5, #1d9bf0)' }}
         >
-          <span className="li-hero-dept-pill">{lecturer.branch} Faculty</span>
+          <span className="li-hero-dept-pill">{lecturer.branch} {branchProfile ? 'HOD' : 'Faculty'}</span>
           {canEdit && (
             <button
               type="button"
               className="li-hero-edit-top-btn"
               onClick={() => setIsEditModalOpen(true)}
-              title="Edit lecturer profile"
+              title="Edit profile"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
               <span>Edit profile</span>
@@ -255,13 +257,14 @@ export default function LecturerProfileDetail({
             <span className="li-highlight-label">Department</span>
             <span className="li-highlight-val">{lecturer.department}</span>
           </div>
-          <div className="li-highlight-item">
+          {!branchProfile && <div className="li-highlight-item">
             <span className="li-highlight-label">Teaching Tenure</span>
             <span className="li-highlight-val">{lecturer.experienceYears || 'Academic Staff'}</span>
-          </div>
+          </div>}
         </div>
       </section>
 
+      {!branchProfile && <>
       {/* Teaching Years & Subjects Handled */}
       <section className="li-profile-card">
         <div className="li-section-header">
@@ -405,6 +408,7 @@ export default function LecturerProfileDetail({
         </section>
       )}
 
+      </>}
       {/* Contact & Office Hours Card */}
       <section className="li-profile-card">
         <div className="li-section-header">
@@ -684,6 +688,7 @@ export default function LecturerProfileDetail({
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         lecturer={lecturer}
+        isAdmin={isAdmin}
         onSaveProfile={onSaveProfile}
       />
     </div>

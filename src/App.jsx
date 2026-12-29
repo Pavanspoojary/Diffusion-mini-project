@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { attendanceStatus, partitionEvents } from './utils/eventTimeline';
 import { supabase } from './lib/supabase';
-import { parseCollegeEmail, canAccessCommunity, parseBranchList } from './utils/collegeAuth';
+import { facultyProfileFor, parseCollegeEmail, canAccessCommunity, parseBranchList } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
 import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
@@ -76,10 +76,9 @@ import {
   markAllNotificationsReadInDB,
   subscribeToTable,
   fetchLecturers,
-  upsertLecturerProfile,
+  saveLecturerProfile,
   loadLocalLecturers,
   saveLocalLecturers,
-  findLecturerProfile,
   syncCommunityMemberships
 } from './services/dbService';
 
@@ -117,6 +116,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authErrorBanner, setAuthErrorBanner] = useState('');
+  const freshSignIn = useRef(false);
   const redirectedUserRef = useRef(null);
   const passwordPrompt = useRef(null);
   const [openPassword, setOpenPassword] = useState(false);
@@ -129,21 +129,33 @@ export default function App() {
     [isSignedIn, userEmail]
   );
 
-  const [activeUser, setActiveUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('college_hub_user_profile');
-      if (saved && (saved.includes('Diffusion') || saved.includes('Tejaswini') || saved.includes('Poojary'))) {
-        localStorage.removeItem('college_hub_user_profile');
-        return USERS.student;
-      }
-      return saved ? JSON.parse(saved) : USERS.student;
-    } catch {
-      return USERS.student;
-    }
-  });
+  const baseUser = useMemo(() => {
+    if (!collegeAccess?.isAllowed) return USERS.student;
+    const displayName =
+      supabaseUser.user_metadata?.full_name ||
+      supabaseUser.user_metadata?.name ||
+      userEmail.split('@')[0] ||
+      'Campus User';
 
-  // Active User / Role (Student, Faculty, Coordinator, Admin)
-  const [currentRoleKey, setCurrentRoleKey] = useState('student');
+    const roleTemplate = USERS[collegeAccess.roleKey] || USERS.student;
+    return {
+      ...roleTemplate,
+      id: supabaseUser.id,
+      name: displayName,
+      email: userEmail,
+      usn: collegeAccess.usn || (collegeAccess.roleKey === 'faculty' ? 'FACULTY' : roleTemplate.usn),
+      role: collegeAccess.role,
+      roleKey: collegeAccess.roleKey,
+      canAccessAllDepts: Boolean(collegeAccess.canAccessAllDepts),
+      verifiedType: collegeAccess.roleKey === 'student' ? 'blue' : 'gold',
+      branch: collegeAccess.branchId,
+      department: collegeAccess.branch?.description || `Dept. of ${collegeAccess.branchId}`,
+      handle: `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      avatarChar: displayName.charAt(0).toUpperCase(),
+      avatarUrl: supabaseUser.user_metadata?.avatar_url || null,
+      photoUrl: null
+    };
+  }, [collegeAccess, supabaseUser, userEmail]);
 
   // Lecturer Profiles State
   const [lecturers, setLecturers] = useState(() => loadLocalLecturers());
@@ -151,22 +163,16 @@ export default function App() {
   const [focusedEventTarget, setFocusedEventTarget] = useState(null);
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
 
-  const baseUser = activeUser || USERS[currentRoleKey] || USERS.student;
-  const matchedActiveLecturer =
-    baseUser.roleKey === 'faculty'
-      ? findLecturerProfile(lecturers, {
-          lecturerId: baseUser.lecturerId,
-          id: baseUser.id,
-          handle: baseUser.handle,
-          name: baseUser.name
-        })
-      : null;
+  const matchedActiveLecturer = useMemo(() =>
+    collegeAccess?.roleKey === 'faculty' ? facultyProfileFor(lecturers, userEmail) : null,
+    [lecturers, collegeAccess, userEmail]);
 
   const currentUser = matchedActiveLecturer
     ? {
         ...baseUser,
         lecturerId: matchedActiveLecturer.id,
         name: matchedActiveLecturer.name,
+        handle: matchedActiveLecturer.handle,
         branch: matchedActiveLecturer.branch,
         department: matchedActiveLecturer.department,
         avatarChar: matchedActiveLecturer.avatarChar,
@@ -418,7 +424,7 @@ export default function App() {
 
   // Initial Data Sync & Realtime Listeners with Supabase (only when signed in & verified)
   useEffect(() => {
-    if (!isSignedIn || !collegeAccess?.isAllowed) return;
+    if (!isSignedIn || !collegeAccess?.isAllowed || currentUser.id !== supabaseUser.id) return;
 
     let isMounted = true;
 
@@ -446,12 +452,11 @@ export default function App() {
 
     async function loadBackendData() {
       try {
-        const [noticesData, eventsData, websitesData, notifsData, lecturersData] = await Promise.all([
+        const [noticesData, eventsData, websitesData, notifsData] = await Promise.all([
           fetchAnnouncements(currentUser.id),
           fetchEvents(currentUser.id),
           fetchWebsites(),
-          fetchNotifications(currentUser.id),
-          fetchLecturers()
+          fetchNotifications(currentUser.id)
         ]);
 
         if (isMounted) {
@@ -459,7 +464,6 @@ export default function App() {
           if (eventsData) setEvents(mergeById(INITIAL_EVENTS, eventsData));
           if (websitesData) setWebsites(mergeById(INITIAL_WEBSITES, websitesData));
           if (notifsData) setNotifications(notifsData);
-          if (lecturersData && lecturersData.length > 0) setLecturers(lecturersData);
         }
       } catch (err) {
         console.info('[Supabase:initSync fallback]', err.message);
@@ -568,7 +572,7 @@ export default function App() {
       unsubAttendance();
       unsubWebsites();
     };
-  }, [isSignedIn, collegeAccess?.isAllowed, currentUser.id]);
+  }, [isSignedIn, collegeAccess?.isAllowed, currentUser.id, supabaseUser?.id]);
 
   // Persist Theme & Color
   useEffect(() => {
@@ -719,6 +723,18 @@ export default function App() {
       window.removeEventListener('online', refresh);
     };
   }, [memberId, activeBranch, activeNav]);
+
+  useEffect(() => {
+    if (!memberId) return;
+    let current = true;
+    fetchLecturers().then(rows => {
+      if (current) setLecturers(rows);
+    });
+    const unsubscribe = subscribeToTable('lecturer_profiles', ({ new: row }) => {
+      if (current && row?.profile) applyDirectoryProfile(row.profile);
+    });
+    return () => { current = false; unsubscribe(); };
+  }, [memberId]);
 
   // Persist Lecturer Profiles
   useEffect(() => {
@@ -1265,7 +1281,9 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return;
 
+      if (event === 'SIGNED_IN' && !redirectedUserRef.current) freshSignIn.current = true;
       if (event === 'SIGNED_OUT') {
+        freshSignIn.current = false;
         redirectedUserRef.current = null;
         localStorage.removeItem('college_hub_auth');
         localStorage.removeItem('college_hub_user_profile');
@@ -1284,13 +1302,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isSignedIn) return;
-    try {
-      localStorage.setItem('college_hub_user_profile', JSON.stringify(activeUser));
-    } catch {}
-  }, [activeUser, isSignedIn]);
-
-  useEffect(() => {
     if (!isSignedIn || !supabaseUser) {
       redirectedUserRef.current = null;
       setOpenPassword(false);
@@ -1299,38 +1310,14 @@ export default function App() {
 
     if (!collegeAccess?.isAllowed) return;
 
-    const displayName =
-      supabaseUser.user_metadata?.full_name ||
-      supabaseUser.user_metadata?.name ||
-      userEmail.split('@')[0] ||
-      'Campus User';
-
-    setCurrentRoleKey(collegeAccess.roleKey);
-    setActiveUser((prev) => {
-      const roleTemplate = USERS[collegeAccess.roleKey] || USERS.student;
-      const preservePhoto = prev?.email === userEmail ? prev?.photoUrl || null : null;
-      return {
-        ...roleTemplate,
-        id: supabaseUser.id,
-        name: displayName,
-        email: userEmail,
-        usn: collegeAccess.usn || (collegeAccess.roleKey === 'faculty' ? 'FACULTY' : roleTemplate.usn),
-        role: collegeAccess.role,
-        roleKey: collegeAccess.roleKey,
-        canAccessAllDepts: Boolean(collegeAccess.canAccessAllDepts),
-        verifiedType: collegeAccess.roleKey === 'student' ? 'blue' : 'gold',
-        branch: collegeAccess.branchId,
-        department: collegeAccess.branch?.description || `Dept. of ${collegeAccess.branchId}`,
-        handle: `@${displayName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
-        avatarChar: displayName.charAt(0).toUpperCase(),
-        avatarUrl: supabaseUser.user_metadata?.avatar_url || null,
-        photoUrl: preservePhoto
-      };
-    });
-
     if (redirectedUserRef.current !== supabaseUser.id) {
       redirectedUserRef.current = supabaseUser.id;
       setActiveBranch('ALL');
+      setSelectedLecturerId(null);
+      if (collegeAccess.roleKey === 'faculty' && (getRouteNav() === 'announcements' || freshSignIn.current)) {
+        setActiveNav('profile');
+      }
+      freshSignIn.current = false;
       const { id, created_at, last_sign_in_at, app_metadata } = supabaseUser;
       const promptKey = `college_hub_password_prompt_${id}`;
       // Google account creation and its first sign-in have slightly different timestamps.
@@ -1343,10 +1330,10 @@ export default function App() {
         passwordPrompt.current.showModal();
         try { localStorage.setItem(promptKey, 'seen'); } catch {}
       } else {
-        showToast(`Welcome, ${displayName}!`);
+        showToast(`Welcome, ${baseUser.name}!`);
       }
     }
-  }, [isSignedIn, supabaseUser, userEmail, collegeAccess]);
+  }, [isSignedIn, supabaseUser, baseUser.name, collegeAccess]);
 
   const handleLogout = async () => {
     try {
@@ -1361,83 +1348,25 @@ export default function App() {
 
   const isVerifiedAdmin = collegeAccess?.roleKey === 'admin';
 
-  const canModifyLecturerRecord = (lecturer) => {
-    if (!lecturer) return false;
-    if (isVerifiedAdmin || currentUser?.roleKey === 'admin') return true;
-    if (currentUser?.roleKey !== 'faculty') return false;
-    return (
-      lecturer.id === currentUser.lecturerId ||
-      lecturer.userId === currentUser.id ||
-      (lecturer.handle && currentUser.handle && lecturer.handle.toLowerCase() === currentUser.handle.toLowerCase())
-    );
+  function applyDirectoryProfile(profile) {
+    setLecturers(prev => prev.some(item => item.id === profile.id)
+      ? prev.map(item => item.id === profile.id ? profile : item)
+      : [profile, ...prev]);
+  }
+
+  const handleSaveLecturerProfile = async (profile, create = false) => {
+    if (!isVerifiedAdmin && (create || !matchedActiveLecturer || matchedActiveLecturer.id !== profile.id)) {
+      throw new Error('You can only edit your own profile.');
+    }
+    const saved = await saveLecturerProfile(profile, create);
+    applyDirectoryProfile(saved);
+    showToast('Profile saved to the directory');
+    if (create) setSelectedLecturerId(saved.id);
   };
 
-  const handleSaveLecturerPhoto = async (lecturerId, photoUrl) => {
-    const existingTarget = lecturers.find((lec) => lec.id === lecturerId);
-    if (!canModifyLecturerRecord(existingTarget)) {
-      showToast('Access restricted: You can only update your own lecturer photo');
-      return;
-    }
-    let updatedTarget = null;
-    setLecturers((prev) =>
-      prev.map((lec) => {
-        if (lec.id === lecturerId) {
-          updatedTarget = { ...lec, photoUrl: photoUrl || null };
-          return updatedTarget;
-        }
-        return lec;
-      })
-    );
-    if (
-      activeUser &&
-      (activeUser.lecturerId === lecturerId ||
-        activeUser.id === updatedTarget?.userId ||
-        activeUser.handle === updatedTarget?.handle)
-    ) {
-      setActiveUser((prev) => ({ ...prev, photoUrl: photoUrl || null }));
-    }
-    showToast(photoUrl ? 'Profile photo updated' : 'Profile photo removed');
-    if (updatedTarget) {
-      await upsertLecturerProfile(updatedTarget);
-    }
-  };
-
-  const handleSaveLecturerProfile = async (updatedProfile) => {
-    const existingTarget = lecturers.find((lec) => lec.id === updatedProfile?.id) || updatedProfile;
-    if (!canModifyLecturerRecord(existingTarget)) {
-      showToast('Access restricted: You can only edit your own lecturer profile');
-      return;
-    }
-    setLecturers((prev) =>
-      prev.map((lec) => (lec.id === updatedProfile.id ? updatedProfile : lec))
-    );
-    if (
-      activeUser &&
-      (activeUser.lecturerId === updatedProfile.id ||
-        activeUser.id === updatedProfile.userId ||
-        activeUser.handle === updatedProfile.handle)
-    ) {
-      setActiveUser((prev) => ({
-        ...prev,
-        name: updatedProfile.name,
-        branch: updatedProfile.branch,
-        department: updatedProfile.department,
-        avatarChar: updatedProfile.avatarChar
-      }));
-    }
-    showToast(`Updated profile for ${updatedProfile.name}`);
-    await upsertLecturerProfile(updatedProfile);
-  };
-
-  const handleCreateLecturer = async (newProfile) => {
-    if (!isVerifiedAdmin && currentUser?.roleKey !== 'admin' && currentUser?.roleKey !== 'faculty') {
-      showToast('Access restricted: Students cannot create faculty profiles');
-      return;
-    }
-    setLecturers((prev) => [newProfile, ...prev]);
-    setSelectedLecturerId(newProfile.id);
-    showToast(`Created lecturer profile for ${newProfile.name}`);
-    await upsertLecturerProfile(newProfile);
+  const handleSaveLecturerPhoto = (id, photoUrl) => {
+    const profile = lecturers.find(item => item.id === id);
+    return handleSaveLecturerProfile({ ...profile, photoUrl });
   };
 
   const handleOpenLecturer = (lecturerId) => {
@@ -1797,7 +1726,7 @@ export default function App() {
             onSelectLecturer={setSelectedLecturerId}
             onSavePhoto={handleSaveLecturerPhoto}
             onSaveProfile={handleSaveLecturerProfile}
-            onCreateLecturer={handleCreateLecturer}
+            onCreateLecturer={profile => handleSaveLecturerProfile(profile, true)}
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             unreadCount={unreadCount}
@@ -1812,7 +1741,8 @@ export default function App() {
           <ProfileView
             openPassword={openPassword}
             currentUser={currentUser}
-            lecturers={lecturers}
+            activeLecturer={matchedActiveLecturer}
+            directoryReady={lecturers.length > 0}
             announcements={announcements}
             onSavePhoto={handleSaveLecturerPhoto}
             onSaveProfile={handleSaveLecturerProfile}

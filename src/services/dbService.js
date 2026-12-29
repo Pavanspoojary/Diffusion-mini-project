@@ -691,69 +691,7 @@ export function subscribeToTable(table, onPayload) {
 
 // --- Lecturer Profiles API ---
 
-const LECTURERS_STORAGE_KEY = 'college_hub_lecturers_v2';
-
-function mapLecturerFromDB(row) {
-  return {
-    id: row.id,
-    userId: row.user_id || row.userId || row.id,
-    name: row.name,
-    handle: row.handle,
-    aliases: Array.isArray(row.aliases) ? row.aliases : [],
-    employeeId: row.employee_id || row.employeeId || '',
-    designation: row.designation || 'Faculty',
-    headline: row.headline || '',
-    branch: row.branch || 'AI&DS',
-    department: row.department || 'Dept. of AI & Data Science',
-    location: row.location || 'SMVITM Campus, Bantakal, Udupi',
-    experienceYears: row.experience_years || row.experienceYears || '',
-    avatarChar: row.avatar_char || row.avatarChar || (row.name ? row.name.charAt(0).toUpperCase() : 'L'),
-    avatarBg: row.avatar_bg || row.avatarBg || '#8e24aa',
-    photoUrl: row.photo_url ?? row.photoUrl ?? null,
-    bannerBg: row.banner_bg || row.bannerBg || 'linear-gradient(135deg, #4f46e5 0%, #7856ff 55%, #1d9bf0 100%)',
-    verified: row.verified ?? true,
-    verifiedType: row.verified_type || row.verifiedType || 'blue',
-    about: row.about || '',
-    contact: row.contact || {},
-    yearsTaught: Array.isArray(row.years_taught || row.yearsTaught) ? (row.years_taught || row.yearsTaught) : [],
-    semestersTaught: Array.isArray(row.semesters_taught || row.semestersTaught) ? (row.semesters_taught || row.semestersTaught) : [],
-    subjects: Array.isArray(row.subjects) ? row.subjects : [],
-    education: Array.isArray(row.education) ? row.education : [],
-    experience: Array.isArray(row.experience) ? row.experience : [],
-    skills: Array.isArray(row.skills) ? row.skills : []
-  };
-}
-
-function mapLecturerToDB(lec) {
-  return {
-    id: lec.id,
-    user_id: lec.userId || lec.id,
-    name: lec.name,
-    handle: lec.handle,
-    aliases: lec.aliases || [],
-    employee_id: lec.employeeId || '',
-    designation: lec.designation || 'Faculty',
-    headline: lec.headline || '',
-    branch: lec.branch || 'AI&DS',
-    department: lec.department || '',
-    location: lec.location || '',
-    experience_years: lec.experienceYears || '',
-    avatar_char: lec.avatarChar || (lec.name ? lec.name.charAt(0).toUpperCase() : 'L'),
-    avatar_bg: lec.avatarBg || '#8e24aa',
-    photo_url: lec.photoUrl || null,
-    banner_bg: lec.bannerBg || '',
-    verified: lec.verified ?? true,
-    verified_type: lec.verifiedType || 'blue',
-    about: lec.about || '',
-    contact: lec.contact || {},
-    years_taught: lec.yearsTaught || [],
-    semesters_taught: lec.semestersTaught || [],
-    subjects: lec.subjects || [],
-    education: lec.education || [],
-    experience: lec.experience || [],
-    skills: lec.skills || []
-  };
-}
+const LECTURERS_STORAGE_KEY = 'college_hub_lecturers_v3';
 
 export function loadLocalLecturers() {
   try {
@@ -771,9 +709,8 @@ export function loadLocalLecturers() {
 async function loadInitialLecturers() {
   const cached = loadLocalLecturers();
   if (cached.length >= 50) return cached;
-  const { INITIAL_LECTURERS } = await import('../data/lecturersData.js');
-  saveLocalLecturers(INITIAL_LECTURERS);
-  return INITIAL_LECTURERS;
+  const { INITIAL_LECTURERS, BRANCH_PROFILES } = await import('../data/lecturersData.js');
+  return [...INITIAL_LECTURERS, ...BRANCH_PROFILES];
 }
 
 export function saveLocalLecturers(lecturers) {
@@ -785,48 +722,26 @@ export function saveLocalLecturers(lecturers) {
   }
 }
 
-const ENABLE_LECTURER_DB_SYNC = (import.meta.env?.VITE_ENABLE_LECTURER_SYNC || '') === 'true';
-
 export async function fetchLecturers() {
-  if (!ENABLE_LECTURER_DB_SYNC) {
-    return loadInitialLecturers();
-  }
   try {
-    const { data, error } = await supabase
-      .from('lecturer_profiles')
-      .select('*');
-
+    const { data, error } = await supabase.from('lecturer_profiles')
+      .select('profile').order('position');
     if (error) throw error;
-    if (data && data.length > 0) {
-      const mapped = data.map(mapLecturerFromDB);
-      saveLocalLecturers(mapped);
-      return mapped;
-    }
-    return loadInitialLecturers();
-  } catch (err) {
-    console.info('[Supabase:fetchLecturers fallback]', err.message);
-    return loadInitialLecturers();
+    if (data?.length) return data.map(row => row.profile);
+  } catch (error) {
+    console.warn('Faculty directory unavailable', error.message);
   }
+  return loadInitialLecturers();
 }
 
-export async function upsertLecturerProfile(profile) {
-  if (!ENABLE_LECTURER_DB_SYNC) {
-    return profile;
-  }
-  try {
-    const payload = mapLecturerToDB(profile);
-    const { data, error } = await supabase
-      .from('lecturer_profiles')
-      .upsert(payload)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return mapLecturerFromDB(data);
-  } catch (err) {
-    console.warn('[Supabase:upsertLecturerProfile fallback to local]', err.message);
-    return profile;
-  }
+export async function saveLecturerProfile(profile, create = false) {
+  const table = supabase.from('lecturer_profiles');
+  const query = create
+    ? table.insert({ id: profile.id, profile })
+    : table.update({ profile }).eq('id', profile.id);
+  const { data, error } = await query.select('profile').single();
+  if (error) throw error;
+  return data.profile;
 }
 
 export function findLecturerProfile(lecturers = [], query = {}) {

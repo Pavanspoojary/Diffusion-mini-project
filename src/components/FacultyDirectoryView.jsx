@@ -43,20 +43,8 @@ export default function FacultyDirectoryView({
     [lecturers, selectedLecturerId]
   );
 
-  const canManageLecturer = (lec) => {
-    if (!currentUser || !lec) return false;
-    if (currentUser.roleKey === 'admin') return true;
-    if (currentUser.roleKey === 'faculty') {
-      return (
-        lec.id === currentUser.lecturerId ||
-        lec.userId === currentUser.id ||
-        (lec.handle && currentUser.handle && lec.handle.toLowerCase() === currentUser.handle.toLowerCase())
-      );
-    }
-    return false;
-  };
-
-  const canAddLecturer = currentUser?.roleKey === 'admin' || currentUser?.roleKey === 'faculty';
+  const canAddLecturer = currentUser?.roleKey === 'admin';
+  const canManageLecturer = lec => canAddLecturer || (currentUser?.roleKey === 'faculty' && currentUser.lecturerId === lec.id);
 
   const filteredLecturers = useMemo(() => {
     return lecturers.filter((lec) => {
@@ -81,7 +69,7 @@ export default function FacultyDirectoryView({
             (e.institution || '').toLowerCase().includes(q)
         );
         const matchSkills = (lec.skills || []).some((sk) => sk.toLowerCase().includes(q));
-        return matchName || matchDesig || matchDept || matchHeadline || matchSub || matchEdu || matchSkills;
+        return lec.branch.toLowerCase().includes(q) || lec.contact?.email?.toLowerCase().includes(q) || matchName || matchDesig || matchDept || matchHeadline || matchSub || matchEdu || matchSkills;
       }
       return true;
     });
@@ -175,7 +163,7 @@ export default function FacultyDirectoryView({
               <span className="header-sub-title">
                 {selectedLecturer
                   ? `${selectedLecturer.designation} · ${selectedLecturer.department}`
-                  : `${lecturers.length} academic profiles · subjects, qualifications & contact`}
+                  : `${lecturers.length} faculty and branch profiles`}
               </span>
             </div>
           </div>
@@ -215,7 +203,7 @@ export default function FacultyDirectoryView({
               <input
                 type="text"
                 className="web-search-input"
-                placeholder="Search lecturer, subject, degree, or skill..."
+                placeholder="Search faculty, HOD, email, or subject…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -266,10 +254,11 @@ export default function FacultyDirectoryView({
           lecturer={selectedLecturer}
           announcements={announcements}
           canEdit={canManageLecturer(selectedLecturer)}
+          isAdmin={canAddLecturer}
           onSavePhoto={onSavePhoto}
           onSaveProfile={onSaveProfile}
           onBack={() => onSelectLecturer(null)}
-          backLabel="All Lecturers"
+          backLabel="All faculty"
           onOpenCommunity={onOpenCommunity}
           onSelectNoticeBranch={onOpenCommunity}
         />
@@ -278,7 +267,7 @@ export default function FacultyDirectoryView({
           {filteredLecturers.length === 0 ? (
             <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
               <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
-                No lecturer profiles match your filters
+                No profiles match your filters
               </h3>
               <p style={{ fontSize: 14, marginBottom: 16 }}>
                 Try clearing your search or selecting another department or teaching year.
@@ -372,7 +361,7 @@ export default function FacultyDirectoryView({
 
                       <div className="li-dir-footer">
                         <span className="li-dir-contact-preview">
-                          {lec.contact?.email || lec.contact?.office || 'SMVITM Faculty'}
+                          {lec.contact?.email || lec.contact?.office || lec.location || 'SMVITM Faculty'}
                         </span>
                         <span className="li-dir-view-cta">View Profile</span>
                       </div>
@@ -390,17 +379,17 @@ export default function FacultyDirectoryView({
         isOpen={isCreatingNew}
         onClose={() => setIsCreatingNew(false)}
         lecturer={draftNewLecturer}
+        isAdmin
         onSaveProfile={(created) => {
           const handleClean = `@${created.name
             .toLowerCase()
             .replace(/^(dr\.|prof\.)\s*/i, '')
             .replace(/[^a-z0-9]+/g, '_')
             .replace(/^_|_$/g, '') || 'faculty'}`;
-          onCreateLecturer({
+          return onCreateLecturer({
             ...created,
             handle: handleClean
           });
-          setIsCreatingNew(false);
         }}
       />
     </div>

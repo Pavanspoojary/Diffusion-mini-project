@@ -143,7 +143,8 @@ function ProfilePassword({ email, openPassword }) {
 export default function ProfileView({
   openPassword = false,
   currentUser,
-  lecturers = [],
+  activeLecturer,
+  directoryReady,
   announcements = [],
   onSavePhoto,
   onSaveProfile,
@@ -170,16 +171,6 @@ export default function ProfileView({
     .replace(/Artificial Intelligence\s*&\s*Data Science(?:\s*Community)?/gi, 'AI & DS')
     .replace(/^AI&DS$/i, 'AI & DS');
 
-  const activeLecturer =
-    currentUser?.roleKey === 'faculty'
-      ? lecturers.find(
-          (l) =>
-            l.id === currentUser.lecturerId ||
-            l.userId === currentUser.id ||
-            (l.handle && currentUser.handle && l.handle.toLowerCase() === currentUser.handle.toLowerCase())
-        ) || lecturers[0] || null
-      : null;
-
   return (
     <div className="profile-view-container">
       {/* Sticky Header */}
@@ -200,7 +191,7 @@ export default function ProfileView({
             <CampusMenuButton onOpen={onToggleSidebar} />
             <div className="header-title-block">
               <h1 className="header-main-title">
-                {activeLecturer ? 'Lecturer Profile' : 'Profile'}
+                {activeLecturer?.kind === 'branch' ? 'Branch profile' : activeLecturer ? 'Faculty profile' : 'Profile'}
               </h1>
               <span className="header-sub-title">
                 {activeLecturer
@@ -258,14 +249,7 @@ export default function ProfileView({
             <LecturerProfileDetail
               lecturer={activeLecturer}
               announcements={announcements}
-              canEdit={
-                currentUser?.roleKey === 'admin' ||
-                activeLecturer.id === currentUser?.lecturerId ||
-                activeLecturer.userId === currentUser?.id ||
-                (activeLecturer.handle &&
-                  currentUser?.handle &&
-                  activeLecturer.handle.toLowerCase() === currentUser.handle.toLowerCase())
-              }
+              canEdit
               onSavePhoto={onSavePhoto}
               onSaveProfile={onSaveProfile}
               onOpenCommunity={onOpenCommunity}
@@ -277,6 +261,11 @@ export default function ProfileView({
           <div className="profile-user-card">
             <UserAvatar user={currentUser} sizeClass="avatar-lg profile-card-avatar" />
             <div className="profile-user-details">
+              {currentUser.roleKey === 'faculty' && (
+                <p role="status">{directoryReady
+                  ? 'No directory match for this email. Ask an admin to update your existing Faculty listing.'
+                  : 'Loading your profile…'}</p>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <strong className="profile-name">{currentUser.name}</strong>
                 <VerifiedBadge type={currentUser.verifiedType} />

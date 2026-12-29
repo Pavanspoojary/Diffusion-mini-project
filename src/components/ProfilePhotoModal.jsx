@@ -48,7 +48,7 @@ export default function ProfilePhotoModal({
       setErrorMsg('');
       setIsProcessing(false);
     }
-  }, [isOpen, lecturer]);
+  }, [isOpen, lecturer?.id]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,9 +96,16 @@ export default function ProfilePhotoModal({
     setErrorMsg('');
   };
 
-  const handleSave = () => {
-    onSavePhoto(lecturer.id, previewPhoto);
-    onClose();
+  const handleSave = async () => {
+    setIsProcessing(true);
+    try {
+      await onSavePhoto(lecturer.id, previewPhoto);
+      onClose();
+    } catch {
+      setErrorMsg('Could not save the photo. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const hasChanged = previewPhoto !== (lecturer.photoUrl || null);
