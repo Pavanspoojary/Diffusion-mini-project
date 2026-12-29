@@ -7,6 +7,7 @@ export default function CommunityHeader({
   memberCount,
   membershipFailed,
   isJoined,
+  isJoinLocked = false,
   onToggleJoin,
   onCreatePost,
   onBack,
@@ -75,11 +76,18 @@ export default function CommunityHeader({
           )}
           <button
             type="button"
-            className={`community-join-btn ${isJoined ? 'joined' : ''}`}
-            disabled={memberCount == null && !membershipFailed}
-            onClick={onToggleJoin}
+            className={`community-join-btn ${isJoined ? 'joined' : ''} ${isJoinLocked ? 'locked' : ''}`}
+            disabled={isJoinLocked || (memberCount == null && !membershipFailed)}
+            title={isJoinLocked ? 'Membership is locked for students' : undefined}
+            onClick={isJoinLocked ? undefined : onToggleJoin}
           >
-            {membershipFailed ? 'Retry' : memberCount == null ? 'Loading…' : isJoined ? 'Joined' : 'Join'}
+            {isJoinLocked && (
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            )}
+            <span>{membershipFailed ? 'Retry' : memberCount == null ? 'Loading…' : isJoined ? 'Joined' : 'Join'}</span>
           </button>
         </div>
       </div>
