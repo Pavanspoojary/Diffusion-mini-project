@@ -555,7 +555,7 @@ export default function AnnouncementFeed({
     // Search query filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchText = item.text.toLowerCase().includes(q);
+      const matchText = item.text.toLowerCase().includes(q) || item.articleTitle?.toLowerCase().includes(q);
       const matchAuthor = item.author.toLowerCase().includes(q);
       const matchDept = item.department.toLowerCase().includes(q);
       const matchCategory = (item.category || '').toLowerCase().includes(q);

@@ -7,6 +7,7 @@ import { cleanInstagramUrl } from './utils/urlUtils';
 import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
+import { eventNotice } from './utils/eventNotice';
 import AnnouncementFeed from './components/AnnouncementFeed';
 import AuthPage from './components/AuthPage';
 import Toast from './components/Toast';
@@ -464,6 +465,7 @@ export default function App() {
       if (isMounted && payload?.eventType === 'INSERT' && payload?.new) {
         const row = payload.new;
         const noticeId = row.id || '';
+        if (String(noticeId).startsWith('notice-evt-')) return;
         const branches = parseBranchList(row.branch);
         const dedupeKey = `notice-${noticeId}`;
         const canSee =
@@ -924,10 +926,8 @@ export default function App() {
     }
   };
 
-  const handlePublishNotice = async (noticeData) => {
-    if (currentUser.roleKey === 'student') return;
-    const newNotice = {
-      id: `post-${Date.now()}`,
+  const buildNotice = (noticeData) => ({
+      id: noticeData.id || `post-${Date.now()}`,
       userId: currentUser.id,
       author: currentUser.name,
       authorRole: currentUser.role,
@@ -949,7 +949,7 @@ export default function App() {
       mediaName: noticeData.mediaName || null,
       mediaSize: noticeData.mediaSize || null,
       linkUrl: noticeData.linkUrl || null,
-      linkLabel: noticeData.linkUrl ? 'Link' : null,
+      linkLabel: noticeData.linkUrl ? noticeData.linkLabel || 'Link' : null,
       comments: noticeData.comments || 'Anyone',
       collaborators: noticeData.collaborators || [],
       replies: 0,
@@ -958,9 +958,12 @@ export default function App() {
       views: '1',
       isLiked: false,
       isBookmarked: false
-    };
+    });
 
-    setAnnouncements([newNotice, ...announcements]);
+  const handlePublishNotice = async (noticeData) => {
+    if (currentUser.roleKey === 'student') return;
+    const newNotice = buildNotice(noticeData);
+    setAnnouncements(prev => [newNotice, ...prev]);
     showToast('Notice published successfully');
 
     // Add in-app notification
@@ -1119,15 +1122,17 @@ export default function App() {
     const newEvent = {
       id: `evt-${Date.now()}`,
       creatorId: currentUser.id,
-      organizer: eventData.organizer || currentUser.name,
       ...eventData,
+      organizer: eventData.organizer || currentUser.name,
       isRegistered: false,
       qrPayload: `EVENT_${Date.now()}`,
       attendance: []
     };
 
     setEvents((prev) => [newEvent, ...prev]);
-    showToast('New event published');
+    const notice = buildNotice(eventNotice(newEvent));
+    setAnnouncements(prev => [notice, ...prev]);
+    showToast('Event published in Events and Notices');
 
     const newNotif = {
       id: `notif-${Date.now()}`,
@@ -1147,8 +1152,7 @@ export default function App() {
     });
 
     // Persist to Supabase
-    await createEvent(newEvent);
-    await createNotification(newNotif);
+    await Promise.all([createEvent(newEvent), createAnnouncement(notice), createNotification(newNotif)]);
   };
 
   const handleDeleteEvent = async (eventId) => {
@@ -1167,9 +1171,10 @@ export default function App() {
     }
 
     setEvents((prev) => prev.filter((e) => e.id !== eventId));
+    const noticeId = `notice-${eventId}`;
+    setAnnouncements(prev => prev.filter(item => item.id !== noticeId));
     showToast('Event deleted');
-
-    await deleteEventFromDB(eventId);
+    await Promise.all([deleteEventFromDB(eventId), deleteAnnouncementFromDB(noticeId)]);
   };
 
   const handleAddWebsite = async (websiteData) => {

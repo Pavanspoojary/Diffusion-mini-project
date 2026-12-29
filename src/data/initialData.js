@@ -102,6 +102,7 @@ export const CATEGORIES = [
   'Exam',
   'Club',
   'Workshop',
+  'Events',
   'Hackathon',
   'Placement'
 ];
@@ -121,6 +122,7 @@ export const CATEGORY_MENU = [
     ]
   },
   { label: 'Workshop' },
+  { label: 'Events' },
   { label: 'Hackathon' },
   { label: 'Placement' },
   {
