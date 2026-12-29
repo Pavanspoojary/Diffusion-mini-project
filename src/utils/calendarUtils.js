@@ -200,6 +200,25 @@ export function formatTimestampInTimeZone(timestamp, timeZone = 'local') {
   }
 }
 
+export function formatRelativeTime(timestampOrDate, fallback = 'Just now', nowMs = Date.now()) {
+  if (!timestampOrDate) return fallback;
+  const ts = typeof timestampOrDate === 'number' ? timestampOrDate : Date.parse(timestampOrDate);
+  if (!Number.isFinite(ts)) return fallback;
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d`;
+  const d = new Date(ts);
+  const sameYear = d.getFullYear() === new Date(nowMs).getFullYear();
+  return d.toLocaleDateString('en-US', sameYear
+    ? { month: 'short', day: 'numeric' }
+    : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export function countDaysInclusive(startKey, endKey) {
   const s = parseDateKey(startKey);
   const e = parseDateKey(endKey);
