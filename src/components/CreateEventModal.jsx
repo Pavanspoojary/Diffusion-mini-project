@@ -16,7 +16,7 @@ export default function CreateEventModal({
   const [organizer, setOrganizer] = useState(currentUser.department || 'Dept. of AI&DS');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
-  const [venue, setVenue] = useState(SMVITM_CAMPUS_LABEL);
+  const [venue, setVenue] = useState('');
   const [deadline, setDeadline] = useState('');
   const [description, setDescription] = useState('');
   const [poster, setPoster] = useState('');
@@ -32,7 +32,7 @@ export default function CreateEventModal({
       setOrganizer(currentUser.department || 'Dept. of AI&DS');
       setDate('');
       setTime('');
-      setVenue(SMVITM_CAMPUS_LABEL);
+      setVenue('');
       setDeadline('');
       setDescription('');
       setPoster('');
@@ -61,7 +61,7 @@ export default function CreateEventModal({
       organizer: organizer.trim(),
       date: date.trim(),
       time: time.trim() || 'All day',
-      venue: venue.trim() || (type === 'internal' ? SMVITM_CAMPUS_LABEL : 'Venue TBA'),
+      venue: type === 'internal' ? SMVITM_CAMPUS_LABEL : venue.trim() || 'Venue TBA',
       locationUrl: type === 'internal' ? SMVITM_MAPS_URL : null,
       deadline: deadline.trim() || 'Registration open',
       description: description.trim(),
@@ -97,15 +97,7 @@ export default function CreateEventModal({
                 className="select-chip"
                 style={{ width: '100%', marginTop: 4, padding: 8 }}
                 value={type}
-                onChange={(e) => {
-                  const nextType = e.target.value;
-                  setType(nextType);
-                  if (nextType === 'internal') {
-                    setVenue(SMVITM_CAMPUS_LABEL);
-                  } else if (venue === SMVITM_CAMPUS_LABEL) {
-                    setVenue('');
-                  }
-                }}
+                onChange={(e) => setType(e.target.value)}
               >
                 <option value="internal">On Campus Event (QR Attendance)</option>
                 <option value="external">External Competition</option>
@@ -161,7 +153,8 @@ export default function CreateEventModal({
               <input
                 type="text"
                 placeholder={type === 'internal' ? SMVITM_CAMPUS_LABEL : 'e.g. City Convention Center'}
-                value={venue}
+                value={type === 'internal' ? SMVITM_CAMPUS_LABEL : venue}
+                readOnly={type === 'internal'}
                 onChange={(e) => setVenue(e.target.value)}
                 className="search-input"
                 style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
@@ -173,7 +166,7 @@ export default function CreateEventModal({
                   rel="noopener noreferrer"
                   style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'underline' }}
                 >
-                  Auto-set: SMVITM location on Maps
+                  View SMVITM on Google Maps ↗
                 </a>
               )}
             </label>

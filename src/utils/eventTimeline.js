@@ -42,7 +42,11 @@ function eventEnd(range, time = '') {
 export function partitionEvents(events, now) {
   const active = [], past = [];
   let nextChange = Infinity;
-  for (const event of events) {
+  for (const source of events) {
+    // Older caches and database rows classified the Hyderabad hackathon as internal.
+    const event = source.id === 'evt-cmr-hackfest-2027' && source.type === 'internal'
+      ? { ...source, type: 'external', link: null, attendance: [] }
+      : source;
     const deadline = (event.deadline || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
     const clock = deadline.match(/\s+(\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*[ap]m))$/i);
     const cutoff = eventDates(clock ? deadline.slice(0, clock.index) : deadline);

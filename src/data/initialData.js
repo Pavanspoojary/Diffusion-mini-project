@@ -853,7 +853,7 @@ export const INITIAL_EVENTS = [
   },
   {
     id: 'evt-cmr-hackfest-2027',
-    type: 'internal',
+    type: 'external',
     title: 'CMR Hackfest 4.0: 36-Hour National Level Hackathon',
     organizer: 'IDEA LAB-CMRCET & Centre for Engineering Education Research (CEER)',
     date: 'Jan 08 - 09, 2027',
@@ -866,11 +866,8 @@ export const INITIAL_EVENTS = [
     deadline: 'Nov 25, 2026',
     description: '36-Hour National Level Hackathon ("It\'s not a bug, It\'s a future"). Industry problem statements across Generative AI, Healthtech, Clean Energy, Robotics & Drones, Smart Education, and IoT. Cash prize pool upto ₹2,22,000 (Winner: ₹1,00,000). Team size: 3-6 students. Registration fee: Rs. 575 per student (includes food & accommodation).',
     isRegistered: false,
-    qrPayload: 'EVENT_CMR_HACKFEST_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
-    attendance: [
-      { usn: '4MW24AD023', name: 'Nishan D Shetty', checkIn: '09:10 AM', checkOut: 'In Progress', status: 'Checked In' }
-    ]
+    link: null,
+    attendance: []
   },
   {
     id: 'evt-ideatex-2027',

@@ -1,4 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED, AX-01
+import { SMVITM_MAPS_URL } from '../utils/campusLocation';
 import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useMemo } from 'react';
 import {
@@ -284,7 +285,9 @@ export default function EventsView({
                     <div className="event-meta-item" key={label}>
                       <Icon aria-hidden="true" />
                       <dt className="meta-label">{label}</dt>
-                      <dd className="meta-value">{value}</dd>
+                      <dd className="meta-value">{label === 'Venue' && evt.type === 'internal'
+                        ? <a href={SMVITM_MAPS_URL} target="_blank" rel="noopener noreferrer">{value} ↗</a>
+                        : value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -292,8 +295,8 @@ export default function EventsView({
                 {/* Event Action Suite */}
                 <div className="event-actions-bar">
                   <div className="event-action-buttons">
-                    {evt.registrationClosed ? (
-                      <span className="registration-closed">Registration closed</span>
+                    {evt.registrationClosed || (evt.type === 'external' && !sanitizeHref(evt.link)) ? (
+                      <span className="registration-closed">{evt.registrationClosed ? 'Registration closed' : 'Registration link unavailable'}</span>
                     ) : evt.type === 'internal' ? (
                       <a
                         href={sanitizeHref(evt.link) || INTERNAL_GOOGLE_FORM_URL}

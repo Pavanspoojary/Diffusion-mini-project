@@ -1770,6 +1770,7 @@ export default function App() {
         events={activeEvents}
         onSelectEvent={(evt) => {
           setActiveNav('events');
+          if (evt.type !== 'internal') return;
           if (currentUser.roleKey === 'student') {
             setQrModal({ isOpen: true, event: evt, mode: 'student' });
           } else {
