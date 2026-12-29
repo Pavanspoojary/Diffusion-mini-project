@@ -1741,6 +1741,7 @@ export default function App() {
           <ProfileView
             openPassword={openPassword}
             currentUser={currentUser}
+            lecturers={lecturers}
             activeLecturer={matchedActiveLecturer}
             directoryReady={lecturers.length > 0}
             announcements={announcements}

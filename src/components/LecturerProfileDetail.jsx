@@ -25,6 +25,7 @@ import { sanitizeHref } from '../utils/urlUtils';
 
 export default function LecturerProfileDetail({
   lecturer,
+  lecturers = [],
   announcements = [],
   canEdit = false,
   isAdmin = false,
@@ -42,6 +43,12 @@ export default function LecturerProfileDetail({
 
   if (!lecturer) return null;
   const branchProfile = lecturer.kind === 'branch';
+
+  const departmentEmail = lecturers.find(l => l.kind === 'branch' && l.branch === lecturer.branch)?.contact?.email;
+  const emails = [{ label: branchProfile ? 'Department email' : 'Faculty email', address: lecturer.contact?.email }];
+  if (!branchProfile && departmentEmail && departmentEmail !== lecturer.contact?.email) {
+    emails.push({ label: 'Department email', address: departmentEmail });
+  }
 
   const lecturerNotices = announcements.filter((a) => {
     const aHandle = (a.handle || '').toLowerCase();
@@ -426,23 +433,25 @@ export default function LecturerProfileDetail({
         </div>
 
         <div className="li-contact-grid">
-          <div className="li-contact-item">
-            <div className="li-contact-icon"><IconMail style={{ width: 16, height: 16 }} /></div>
-            <div className="li-contact-text">
-              <span className="li-contact-label">Official Email</span>
-              <span className="li-contact-val">{lecturer.contact?.email || 'Not provided'}</span>
+          {emails.map(({ label, address }) => (
+            <div className="li-contact-item" key={label}>
+              <div className="li-contact-icon"><IconMail style={{ width: 16, height: 16 }} /></div>
+              <div className="li-contact-text">
+                <span className="li-contact-label">{label}</span>
+                <span className="li-contact-val">{address || 'Not provided'}</span>
+              </div>
+              {address && (
+                <button
+                  type="button"
+                  className="li-copy-mini"
+                  onClick={() => handleCopy(label, address)}
+                  title={`Copy ${label.toLowerCase()}`}
+                >
+                  {copiedField === label ? <IconCheck style={{ width: 14, height: 14, color: '#00ba7c' }} /> : <IconCopy style={{ width: 14, height: 14 }} />}
+                </button>
+              )}
             </div>
-            {lecturer.contact?.email && (
-              <button
-                type="button"
-                className="li-copy-mini"
-                onClick={() => handleCopy('email', lecturer.contact.email)}
-                title="Copy email"
-              >
-                {copiedField === 'email' ? <IconCheck style={{ width: 14, height: 14, color: '#00ba7c' }} /> : <IconCopy style={{ width: 14, height: 14 }} />}
-              </button>
-            )}
-          </div>
+          ))}
 
           <div className="li-contact-item">
             <div className="li-contact-icon"><IconPhone style={{ width: 16, height: 16 }} /></div>
@@ -619,15 +628,15 @@ export default function LecturerProfileDetail({
             </span>
 
             <div className="li-contact-modal-list">
-              {lecturer.contact?.email && (
-                <div className="li-contact-modal-row">
+              {emails.map(({ label, address }) => address && (
+                <div className="li-contact-modal-row" key={label}>
                   <IconMail style={{ width: 17, height: 17, color: 'var(--accent-color)' }} />
                   <div>
-                    <small>Email</small>
-                    <a href={`mailto:${lecturer.contact.email}`}>{lecturer.contact.email}</a>
+                    <small>{label}</small>
+                    <a href={`mailto:${address}`}>{address}</a>
                   </div>
                 </div>
-              )}
+              ))}
               {lecturer.contact?.phone && (
                 <div className="li-contact-modal-row">
                   <IconPhone style={{ width: 17, height: 17, color: 'var(--accent-color)' }} />

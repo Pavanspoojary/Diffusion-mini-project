@@ -144,6 +144,7 @@ export default function ProfileView({
   openPassword = false,
   currentUser,
   activeLecturer,
+  lecturers,
   directoryReady,
   announcements = [],
   onSavePhoto,
@@ -247,6 +248,7 @@ export default function ProfileView({
         {activeLecturer ? (
           <>
             <LecturerProfileDetail
+              lecturers={lecturers}
               lecturer={activeLecturer}
               announcements={announcements}
               canEdit

@@ -261,6 +261,7 @@ export default function FacultyDirectoryView({
       {/* Main Body */}
       {selectedLecturer ? (
         <LecturerProfileDetail
+          lecturers={lecturers}
           lecturer={selectedLecturer}
           announcements={announcements}
           canEdit={canManageLecturer(selectedLecturer)}
