@@ -1,5 +1,10 @@
+.events-view .sticky-header {
+  border-bottom: none;
+}
+
 .events-view .events-stream {
   background: transparent;
+  padding-top: 4px;
 }
 
 .events-view .event-card {
@@ -360,6 +365,7 @@ html[data-theme] .campus-mobile-page .events-view .tabs-bar {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  margin-bottom: 6px;
 }
 .registration-closed {
   margin: auto;
