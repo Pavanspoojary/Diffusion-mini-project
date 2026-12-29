@@ -24,6 +24,7 @@ const DisplayModal = lazy(() => import('./components/DisplayModal'));
 const PwaInstallModal = lazy(() => import('./components/PwaInstallModal'));
 const LightboxModal = lazy(() => import('./components/LightboxModal'));
 const QRAttendanceModal = lazy(() => import('./components/QRAttendanceModal'));
+const AttendanceAdminView = lazy(() => import('./components/AttendanceAdminView'));
 const MobileDrawer = lazy(() => import('./components/MobileDrawer'));
 
 const scheduleIdleWork = (fn) => {
@@ -88,6 +89,7 @@ const getRouteNav = () => {
   if (path === 'notifications' || hash === 'notifications') return 'notifications';
   if (path === 'profile' || hash === 'profile') return 'profile';
   if (path === 'faculty' || hash === 'faculty') return 'faculty';
+  if (path === 'attendance' || hash === 'attendance') return 'attendance';
   return 'announcements';
 };
 
@@ -139,6 +141,7 @@ export default function App() {
 
   // Lecturer Profiles State
   const [lecturers, setLecturers] = useState(() => loadLocalLecturers());
+  const [attendanceEventId, setAttendanceEventId] = useState('');
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
 
   const baseUser = activeUser || USERS[currentRoleKey] || USERS.student;
@@ -1614,7 +1617,11 @@ export default function App() {
                 setQrModal({ isOpen: true, event: evt, mode: 'student' });
                 return;
               }
-              setQrModal({ isOpen: true, event: evt, mode: 'coordinator' });
+              setAttendanceEventId(evt?.id || '');
+              setActiveNav('attendance');
+              setIsHeaderHidden(false);
+              setIsBottomNavHidden(false);
+              window.scrollTo({ top: 0, behavior: 'instant' });
             }}
             onOpenCreateEvent={() => {
               if (currentUser.roleKey === 'student') return;
@@ -1629,6 +1636,24 @@ export default function App() {
             unreadCount={unreadCount}
             onOpenNotifications={() => setActiveNav('notifications')}
             isHeaderHidden={isHeaderHidden}
+          />
+        )}
+
+        {activeNav === 'attendance' && (
+          <AttendanceAdminView
+            events={activeEvents}
+            initialEventId={attendanceEventId}
+            currentUser={currentUser}
+            onBack={() => {
+              setActiveNav('events');
+              setIsHeaderHidden(false);
+              setIsBottomNavHidden(false);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+            onOpenNotifications={() => setActiveNav('notifications')}
+            unreadCount={unreadCount}
+            isHeaderHidden={isHeaderHidden}
+            onToast={showToast}
           />
         )}
 
