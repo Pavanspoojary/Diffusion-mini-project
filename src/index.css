@@ -1645,10 +1645,24 @@ html[data-theme="dark"] .calendar-filter-backdrop {
 }
 
 .calendar-event-mini-card {
+  width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
   background-color: var(--bg-primary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.calendar-event-mini-card:hover {
+  border-color: var(--accent-color);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+.calendar-event-mini-card:active {
+  transform: scale(0.985);
 }
 
 .calendar-event-mini-meta {
