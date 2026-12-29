@@ -25,7 +25,7 @@ export const INITIAL_LECTURERS = [
     "verifiedType": "gold",
     "about": "Dr. Tejaswini H serves as Assistant Professor & In-charge HOD in the Dept. of AI & Data Science at Shri Madhwa Vadiraja Institute of Technology and Management (SMVITM), Bantakal. Dedicated to quality engineering education, active student mentoring, and departmental research initiatives. Core research and academic focus includes Deep Learning and Image Processing.",
     "contact": {
-      "email": "",
+      "email": "tejaswini.cs@sode-edu.in",
       "phone": "+91 9743288112",
       "office": "Dept. of AI & Data Science \u00b7 Academic Block, SMVITM",
       "officeHours": "Mon \u2013 Fri \u00b7 3:00 PM \u2013 4:30 PM",

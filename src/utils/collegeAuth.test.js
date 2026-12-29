@@ -29,3 +29,10 @@ test('unknown, duplicate, student and non-college accounts cannot claim a listin
     assert.equal(facultyProfileFor(profiles, address), null);
   }
 });
+
+test('Tejaswini’s personal account and the AI&DS office have different profiles', () => {
+  const personal = facultyProfileFor(profiles, 'tejaswini.cs@sode-edu.in');
+  assert.equal(personal.id, 'lec-aids-1');
+  assert.equal(personal.branch, 'AI&DS');
+  assert.equal(facultyProfileFor(profiles, 'ds@sode-edu.in').id, 'branch-AI&DS');
+});
