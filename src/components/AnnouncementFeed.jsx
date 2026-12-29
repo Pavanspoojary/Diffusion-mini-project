@@ -12,6 +12,8 @@ import {
   IconSort,
   IconCalendar,
   IconClock,
+  IconMapPin,
+  IconChevronRight,
   IconCheck,
   IconArrowLeft,
   IconCopy,
@@ -36,6 +38,8 @@ import {
   isCalendarFilterActive,
   getNoticeDateRanges,
   getEventDateRange,
+  parseDateKey,
+  MONTH_SHORT_NAMES,
   matchesCalendarFilter,
   buildCalendarDayActivityMap,
   formatCalendarSummary,
@@ -1128,66 +1132,55 @@ export default function AnnouncementFeed({
                     ? events.find((e) => e.id === item.id.slice(7))
                     : null;
 
+                  const range = getEventDateRange(linkedEvent);
+                  const day = range && range.start === range.end && parseDateKey(range.start);
+
                   return (
                     <div className={`notice-card-content ${item.media && item.mediaKind !== 'video' && item.mediaKind !== 'document' ? 'notice-has-image' : ''}`}>
                       <div className="notice-card-copy">
                         {item.articleTitle && <h3 className="notice-mobile-title mobile-only">{item.articleTitle}</h3>}
 
                         {linkedEvent ? (
-                          <div className="event-notice-summary">
-                            <div className="event-notice-top-row">
-                              <span className={`event-notice-scope ${linkedEvent.type === 'internal' ? 'internal' : 'external'}`}>
-                                {linkedEvent.type === 'internal' ? 'On campus' : 'External'}
-                              </span>
-                              {linkedEvent.deadline && linkedEvent.deadline !== 'Registration open' && (
-                                <span className="event-notice-deadline">By {linkedEvent.deadline}</span>
-                              )}
-                            </div>
-
-                            <div className="event-notice-meta-grid">
-                              {linkedEvent.date && (
-                                <span className="event-notice-meta-item">
-                                  <IconCalendar aria-hidden="true" />
-                                  <span>{linkedEvent.date}</span>
-                                </span>
-                              )}
-                              {linkedEvent.time && (
-                                <span className="event-notice-meta-item">
-                                  <IconClock aria-hidden="true" />
-                                  <span>{linkedEvent.time}</span>
-                                </span>
-                              )}
-                              {linkedEvent.venue && (
-                                <span className="event-notice-meta-item event-notice-venue">
-                                  <IconPin aria-hidden="true" />
-                                  <span>{linkedEvent.venue}</span>
-                                </span>
-                              )}
-                            </div>
-
-                            {linkedEvent.organizer && (
-                              <div className="event-notice-organizer">
-                                Organized by {linkedEvent.organizer}
+                          <>
+                            {linkedEvent.description && <ExpandableNoticeText text={linkedEvent.description} />}
+                            <div className="event-notice-summary">
+                              <div className="event-notice-schedule">
+                                {day && (
+                                  <time className="event-notice-date" dateTime={range.start}>
+                                    {MONTH_SHORT_NAMES[day.month]}
+                                    <strong>{day.day}</strong>
+                                    {day.year}
+                                  </time>
+                                )}
+                                <div className="event-notice-details">
+                                  {!day && linkedEvent.date && <strong><IconCalendar aria-hidden="true" />{linkedEvent.date}</strong>}
+                                  {linkedEvent.time && <strong><IconClock aria-hidden="true" />{linkedEvent.time}</strong>}
+                                  {linkedEvent.venue && <span><IconMapPin aria-hidden="true" />{linkedEvent.venue}</span>}
+                                  {linkedEvent.organizer && <small>By {linkedEvent.organizer}</small>}
+                                </div>
                               </div>
-                            )}
-
-                            {linkedEvent.description && (
-                              <ExpandableNoticeText text={linkedEvent.description} />
-                            )}
-
-                            {onOpenEvents && (
-                              <button
-                                type="button"
-                                className="event-notice-open-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onOpenEvents(linkedEvent);
-                                }}
-                              >
-                                View event
-                              </button>
-                            )}
-                          </div>
+                              <div className="event-notice-actions">
+                                <div>
+                                  <strong>{linkedEvent.type === 'internal' ? 'On campus' : 'External'}</strong>
+                                  {linkedEvent.deadline && linkedEvent.deadline !== 'Registration open' && (
+                                    <small>Register by {linkedEvent.deadline}</small>
+                                  )}
+                                </div>
+                                {onOpenEvents && (
+                                  <button
+                                    type="button"
+                                    className="event-notice-open-btn"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenEvents(linkedEvent);
+                                    }}
+                                  >
+                                    View event <IconChevronRight aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </>
                         ) : (
                           <>
                             <ExpandableNoticeText text={item.text} />
