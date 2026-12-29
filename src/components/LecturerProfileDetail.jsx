@@ -277,7 +277,7 @@ export default function LecturerProfileDetail({
         <div className="li-section-header">
           <div>
             <h3 className="li-section-title">Subjects Handled & Teaching Years</h3>
-            <p className="li-section-sub">Courses taught across B.E. academic years</p>
+            <p className="li-section-sub">Courses taught by year and semester</p>
           </div>
           {canEdit && (
             <button

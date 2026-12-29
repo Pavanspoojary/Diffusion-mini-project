@@ -1,5 +1,6 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef } from 'react';
+import SubjectSearch from './SubjectSearch';
 import { IconClose, IconPlus, IconTrash } from './Icons';
 import { BRANCHES, TEACHING_YEAR_OPTIONS } from '../data/initialData';
 
@@ -193,10 +194,10 @@ export default function LecturerEditModal({
     }));
   };
 
-  const handleUpdateSubject = (index, field, value) => {
+  const handleUpdateSubject = (index, changes) => {
     setForm((prev) => ({
       ...prev,
-      subjects: prev.subjects.map((sub, i) => (i === index ? { ...sub, [field]: value } : sub))
+      subjects: prev.subjects.map((sub, i) => (i === index ? { ...sub, ...changes } : sub))
     }));
   };
 
@@ -642,24 +643,17 @@ export default function LecturerEditModal({
                           <IconTrash style={{ width: 14, height: 14 }} />
                         </button>
                       </div>
-                      <div className="li-edit-grid-2">
-                        <input
-                          type="text"
-                          placeholder="Code (e.g. BAD502)"
-                          value={sub.code}
-                          onChange={(e) => handleUpdateSubject(idx, 'code', e.target.value)}
-                        />
-                        <input
-                          type="text"
-                          placeholder="Subject Name"
-                          value={sub.name}
-                          onChange={(e) => handleUpdateSubject(idx, 'name', e.target.value)}
-                        />
-                      </div>
+                      <SubjectSearch subject={sub} onChange={changes => {
+                        if (changes.semester) {
+                          changes.year = TEACHING_YEAR_OPTIONS[Math.floor((changes.semester - 1) / 2)];
+                          changes.semester = SEMESTER_OPTIONS[changes.semester - 1];
+                        }
+                        handleUpdateSubject(idx, changes);
+                      }} />
                       <div className="li-edit-grid-3">
                         <select
                           value={sub.year || '2nd Year'}
-                          onChange={(e) => handleUpdateSubject(idx, 'year', e.target.value)}
+                          onChange={(e) => handleUpdateSubject(idx, { year: e.target.value })}
                         >
                           {TEACHING_YEAR_OPTIONS.map((y) => (
                             <option key={y} value={y}>{y}</option>
@@ -667,7 +661,7 @@ export default function LecturerEditModal({
                         </select>
                         <select
                           value={sub.semester || '3rd Sem'}
-                          onChange={(e) => handleUpdateSubject(idx, 'semester', e.target.value)}
+                          onChange={(e) => handleUpdateSubject(idx, { semester: e.target.value })}
                         >
                           {SEMESTER_OPTIONS.map((s) => (
                             <option key={s} value={s}>{s}</option>
@@ -675,7 +669,7 @@ export default function LecturerEditModal({
                         </select>
                         <select
                           value={sub.type || 'Theory + Lab'}
-                          onChange={(e) => handleUpdateSubject(idx, 'type', e.target.value)}
+                          onChange={(e) => handleUpdateSubject(idx, { type: e.target.value })}
                         >
                           <option value="Theory">Theory</option>
                           <option value="Lab">Lab</option>
