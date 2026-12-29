@@ -803,9 +803,6 @@ export const INITIAL_ANNOUNCEMENTS = [
   }
 ];
 
-export const INTERNAL_GOOGLE_FORM_URL =
-  'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor';
-
 export const INITIAL_EVENTS = [
   {
     id: 'evt-algorhythm-2026',
@@ -823,7 +820,7 @@ export const INITIAL_EVENTS = [
     description: 'The vibe. The energy. The rhythm. Introducing ALGO RHYTHM 2K26 — where creativity meets culture and memories turn iconic. A day of talent, rhythm, and celebration at the Open Air Auditorium.',
     isRegistered: false,
     qrPayload: 'EVENT_ALGORHYTHM_2026',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: [
       { usn: '4MW24AD023', name: 'Nishan D Shetty', checkIn: '09:45 AM', checkOut: 'In Progress', status: 'Checked In' },
       { usn: '4MW24AD030', name: 'Prathik Devadiga', checkIn: '09:50 AM', checkOut: 'In Progress', status: 'Checked In' },
@@ -847,7 +844,7 @@ export const INITIAL_EVENTS = [
     description: '2nd International Conference on Computational Intelligence & Smart Communication. The Student Symposium Poster Presentation provides a platform for UG & PG students from all disciplines to showcase research, innovative ideas, and prototypes in AI, Data Analytics, Computer Vision, Cybersecurity, IoT, and Next-Gen Communication. Registration fee: ₹500 per team.',
     isRegistered: false,
     qrPayload: 'EVENT_CISC_POSTER_2026',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: [
       { usn: '4MW24AD023', name: 'Nishan D Shetty', checkIn: '09:20 AM', checkOut: 'In Progress', status: 'Checked In' },
       { usn: '4MW24AD030', name: 'Prathik Devadiga', checkIn: '09:25 AM', checkOut: 'In Progress', status: 'Checked In' }
@@ -902,7 +899,7 @@ export const INITIAL_EVENTS = [
     description: 'Practical workshop on deploying quantized neural networks to ESP32-S3 microcontrollers using Edge Impulse and TensorFlow Lite Micro. Open to 3rd and 5th semester students across AI&DS, CS, and EC.',
     isRegistered: false,
     qrPayload: 'EVENT_IEEE_TINYML_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -919,7 +916,7 @@ export const INITIAL_EVENTS = [
     description: 'Voluntary blood donation camp and free health check-up organized by NSS SMVITM in association with District Hospital Udupi. Certificates and activity points provided to donors and volunteers.',
     isRegistered: false,
     qrPayload: 'EVENT_NSS_CAMP_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -936,7 +933,7 @@ export const INITIAL_EVENTS = [
     description: 'Internal 12-hour problem-solving hackathon focused on campus automation, smart mobility, and student developer tools. Mentorship provided by faculty and alumni engineers.',
     isRegistered: false,
     qrPayload: 'EVENT_CSI_CODESPRINT_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -953,7 +950,7 @@ export const INITIAL_EVENTS = [
     description: 'One-on-one technical and HR mock interviews conducted with alumni from product companies. Bring a printed copy of your updated resume.',
     isRegistered: false,
     qrPayload: 'EVENT_PLACEMENT_MOCK_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -985,7 +982,7 @@ export const INITIAL_EVENTS = [
     description: 'Campus-level screening round for Smart India Hackathon 2026 software and hardware editions. Top 15 teams nominated to the national portal.',
     isRegistered: false,
     qrPayload: 'EVENT_SIH_PRELIMS_2026',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1002,7 +999,7 @@ export const INITIAL_EVENTS = [
     description: 'Introductory bootcamp covering Git workflows, Docker containers, CI/CD pipelines, and static deployments for undergraduate engineering students.',
     isRegistered: false,
     qrPayload: 'EVENT_ISTE_CLOUD_2026',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1034,7 +1031,7 @@ export const INITIAL_EVENTS = [
     description: 'Annual Republic Day ceremonial parade, guard of honor, and cadet felicitation at the college ground.',
     isRegistered: false,
     qrPayload: 'EVENT_NCC_PARADE_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1051,7 +1048,7 @@ export const INITIAL_EVENTS = [
     description: 'Hands-on schematic design, DRC rules, and Gerber export workflow for custom microcontroller boards.',
     isRegistered: false,
     qrPayload: 'EVENT_IEEE_KICAD_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1068,7 +1065,7 @@ export const INITIAL_EVENTS = [
     description: 'Five-day practical surveying camp covering contour mapping, road alignment, and digital Total Station measurements.',
     isRegistered: false,
     qrPayload: 'EVENT_CIVIL_SURVEY_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1085,7 +1082,7 @@ export const INITIAL_EVENTS = [
     description: 'One-day analytics hackathon solving real campus operations problems with open visualization tools and ML models.',
     isRegistered: false,
     qrPayload: 'EVENT_SMART_DATA_2027',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   },
   {
@@ -1117,7 +1114,7 @@ export const INITIAL_EVENTS = [
     description: 'Completed certification session covering parametric 3D assembly design and finite element stress simulation.',
     isRegistered: false,
     qrPayload: 'EVENT_MECH_CAD_2026',
-    link: INTERNAL_GOOGLE_FORM_URL,
+    link: null,
     attendance: []
   }
 ];

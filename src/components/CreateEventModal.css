@@ -2,6 +2,8 @@ dialog.x-modal.event-editor {
   max-width: 620px;
   border-radius: 22px;
   background: var(--card-bg);
+  --soft: color-mix(in srgb, var(--text-primary) 5%, var(--card-bg));
+  --edge: color-mix(in srgb, var(--text-primary) 15%, var(--card-bg));
   box-shadow: 0 20px 70px #0003;
 }
 .event-editor form {
@@ -32,11 +34,11 @@ dialog.x-modal.event-editor {
   border-radius: 12px;
   cursor: pointer;
 }
-.event-editor header button, .event-art button { width: 38px; border-radius: 50%; background: var(--bg-secondary); }
+.event-editor header button, .event-art button { width: 38px; border-radius: 50%; background: var(--soft); }
 .event-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 24px;
@@ -47,8 +49,8 @@ dialog.x-modal.event-editor {
   grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.event-kind { padding: 4px; gap: 4px; border-radius: 15px; background: var(--bg-secondary); }
-.event-kind button[aria-pressed=true], .event-editor button[type=submit] {
+.event-kind { padding: 4px; gap: 4px; border-radius: 15px; background: var(--soft); }
+.event-editor button[type=submit] {
   background: var(--accent-color);
   color: var(--accent-ink, white);
 }
@@ -65,7 +67,7 @@ dialog.x-modal.event-editor {
   min-height: 41px;
   padding: 9px 11px;
   border-radius: 10px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--edge);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: inherit;
@@ -79,28 +81,113 @@ html[data-theme=dark] .event-editor input { color-scheme: dark; }
 .event-when { border-top: 1px solid var(--border-color); padding-top: 15px; gap: 14px; }
 .event-when strong { margin-right: auto; font-size: 14px; }
 .event-when label { display: flex; align-items: center; cursor: pointer; }
-.event-when input { accent-color: var(--accent-color); width: 16px; height: 16px; }
-.event-upload { width: 100%; border: 1px dashed var(--text-secondary); padding: 16px; }
-.event-art { position: relative; }
-.event-art img { display: block; width: 100%; border-radius: 12px; }
-.event-art button { position: absolute; top: 8px; right: 8px; background: #000b; color: white; }
+.event-identity {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 92px;
+  align-items: center;
+  gap: 18px;
+}
+.event-fields input.event-name {
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -.7px;
+  font-weight: 700;
+  padding: 4px 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+}
+.event-fields label.event-host {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.event-host input[name=organizer] {
+  min-height: 32px;
+  padding: 4px 6px;
+  background: transparent;
+  border-color: transparent;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.event-host input:hover { background: var(--soft); }
+.event-upload, .event-art {
+  height: 88px;
+  width: 100%;
+  position: relative;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.event-editor .event-upload { flex-direction: column; border: 1px dashed var(--edge); font-size: 12px; }
+.event-upload svg { width: 24px; height: 24px; }
+.event-art img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.event-art button { position: absolute; top: -6px; right: -6px; width: 28px; min-height: 28px; background: #000c; color: white; }
+.event-kind button { color: var(--text-secondary); }
+.event-kind button[aria-pressed=true] {
+  color: var(--text-primary);
+  background: var(--card-bg);
+  box-shadow: 0 1px 4px #0002;
+}
+.event-location { margin-top: -6px; }
+.event-location small, .event-fields strong, .event-deadline summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.event-location small { color: #147552; }
+html[data-theme=dark] .event-location small { color: #62d4ac; }
+.event-location small svg { width: 14px; height: 14px; }
+.event-when input {
+  appearance: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 20px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--text-primary) 25%, var(--card-bg));
+  cursor: pointer;
+}
+.event-when input::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-radius: 50%;
+}
+.event-when input:checked { background: #147552; }
+.event-when input:checked::before { transform: translateX(12px); }
+.event-registration { border-top: 1px solid var(--border-color); padding-top: 16px; }
+.event-registration strong { font-size: 14px; }
+.event-registration small { margin-left: auto; }
+.event-deadline summary { width: fit-content; cursor: pointer; color: var(--text-secondary); }
+.event-deadline summary::-webkit-details-marker { display: none; }
+.event-deadline[open] summary svg { transform: rotate(45deg); }
+.event-deadline .event-row { margin-top: 12px; }
+.event-fields input:disabled { opacity: .55; }
+.event-editor textarea { max-height: 28dvh; }
 .event-editor footer { border-top: 1px solid var(--border-color); }
 .event-editor footer small { margin-right: auto; }
 .event-editor [role=alert] { color: #d64148; }
 .event-editor footer button { border-radius: 24px; padding: 0 17px; white-space: nowrap; }
-.event-editor footer button[type=button] { border: 1px solid var(--border-color); }
+.event-editor footer button[type=button] { border: 1px solid var(--edge); }
 @media (max-width: 768px) {
   .event-editor form { height: 100%; max-height: 100dvh; }
   .event-editor header { padding-top: calc(10px + env(safe-area-inset-top)); }
   .event-editor footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .event-fields { flex: 1; align-content: start; }
   .event-editor header, .event-editor footer, .event-fields { padding-inline: 16px; }
-  .event-fields :is(input:not([type=checkbox]), textarea) { font-size: 16px; }
+  .event-fields :is(input:not([type=checkbox]):not(.event-name), textarea) { font-size: 16px; }
 }
 @media (max-width: 520px) {
   .event-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .event-row label:only-child, .event-row label:first-child:nth-last-child(3) { grid-column: 1 / -1; }
   .event-editor footer { flex-wrap: wrap; justify-content: flex-end; }
   .event-editor footer small { width: 100%; }
-  .event-when { gap: 8px; }
+  .event-when { gap: 8px; flex-wrap: wrap; }
+  .event-identity { grid-template-columns: minmax(0,1fr) 80px; gap: 10px; }
+  .event-editor .event-host { display: grid; gap: 0; }
+  .event-host input[name=organizer] { padding-left: 0; }
+  .event-when label { font-size: 12px; }
 }
