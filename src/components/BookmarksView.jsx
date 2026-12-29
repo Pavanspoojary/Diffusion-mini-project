@@ -1,5 +1,4 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
-import { shareUrlFor, whatsappMessage } from '../utils/noticeShare';
 import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -13,9 +12,7 @@ import {
   IconBookmarkAction,
   IconShare,
   IconPin,
-  IconCopy,
   IconCheck,
-  IconWhatsApp,
   IconArticle,
   VerifiedBadge,
   CommunityAvatar,
@@ -113,86 +110,6 @@ function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
   );
 }
 
-function PostShareMenu({ item, isOpen, onClose }) {
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedText, setCopiedText] = useState(false);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        onClose();
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const shareUrl = shareUrlFor(item, window.location.origin);
-
-  const handleCopyLink = (e) => {
-    e.stopPropagation();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      setTimeout(() => {
-        setCopiedLink(false);
-        onClose();
-      }, 1200);
-    }
-  };
-
-  const handleCopyText = (e) => {
-    e.stopPropagation();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(item.text);
-      setCopiedText(true);
-      setTimeout(() => {
-        setCopiedText(false);
-        onClose();
-      }, 1200);
-    }
-  };
-
-  const handleWhatsApp = (e) => {
-    e.stopPropagation();
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessage(item, shareUrl))}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
-    onClose();
-  };
-
-  return (
-    <div className="post-share-popover" ref={menuRef}>
-      <button type="button" className="share-menu-item" onClick={handleCopyLink}>
-        {copiedLink ? (
-          <IconCheck style={{ color: '#00ba7c', width: 16, height: 16 }} />
-        ) : (
-          <IconCopy style={{ width: 16, height: 16 }} />
-        )}
-        <span>{copiedLink ? 'Link copied' : 'Copy link'}</span>
-      </button>
-
-      <button type="button" className="share-menu-item" onClick={handleCopyText}>
-        {copiedText ? (
-          <IconCheck style={{ color: '#00ba7c', width: 16, height: 16 }} />
-        ) : (
-          <IconCopy style={{ width: 16, height: 16 }} />
-        )}
-        <span>{copiedText ? 'Text copied' : 'Copy notice text'}</span>
-      </button>
-
-      <button type="button" className="share-menu-item" onClick={handleWhatsApp}>
-        <IconWhatsApp style={{ width: 16, height: 16, color: '#25D366' }} />
-        <span>Share via WhatsApp</span>
-      </button>
-    </div>
-  );
-}
-
 export default function BookmarksView({
   announcements = [],
   onBookmark,
@@ -214,7 +131,6 @@ export default function BookmarksView({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sort, setSort] = useState('New');
-  const [activeShareId, setActiveShareId] = useState(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDeleteNotice, setConfirmDeleteNotice] = useState(null);
 
@@ -649,13 +565,13 @@ export default function BookmarksView({
                     <div style={{ position: 'relative' }}>
                       <button
                         type="button"
-                        className={`x-action-btn x-share ${activeShareId === item.id ? 'active' : ''}`}
+                        className="x-action-btn x-share"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setActiveShareId((prev) => (prev === item.id ? null : item.id));
+                          onShare(item);
                         }}
                         aria-label="Share notice"
-                        aria-expanded={activeShareId === item.id}
+                        aria-haspopup="dialog"
                         title="Share notice"
                       >
                         <span className="x-action-icon-wrap">
@@ -663,12 +579,6 @@ export default function BookmarksView({
                         </span>
                         <span className="x-action-count">Share</span>
                       </button>
-
-                      <PostShareMenu
-                        item={item}
-                        isOpen={activeShareId === item.id}
-                        onClose={() => setActiveShareId(null)}
-                      />
                     </div>
 
                     {/* Delete notice action (author or admin only) */}

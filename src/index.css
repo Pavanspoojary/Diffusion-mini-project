@@ -3978,64 +3978,6 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
 /* Delete notice */
 .x-delete:hover { color: #f4212e; }
 
-.post-share-popover {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  min-width: 190px;
-  max-width: 240px;
-  width: max-content;
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
-  z-index: 100;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  animation: fadeInMenu 0.15s ease-out;
-}
-
-.share-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 12px;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.12s ease;
-  user-select: none;
-}
-
-.share-menu-item:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.share-menu-item.whatsapp-item:hover {
-  color: #25D366;
-}
-
-.share-menu-item svg {
-  width: 16px !important;
-  height: 16px !important;
-  min-width: 16px !important;
-  min-height: 16px !important;
-  max-width: 16px !important;
-  max-height: 16px !important;
-  flex-shrink: 0 !important;
-}
-
 /* Event Specific Cards */
 .event-card {
   padding: 16px;
@@ -9565,8 +9507,7 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.feed-dropdown-menu,
-.post-share-popover {
+.feed-dropdown-menu {
   background-color: var(--bg-primary);
 }
 
@@ -10242,7 +10183,6 @@ html[data-theme="dim"] .profile-shortcut-item {
 
 .dropdown-popover,
 .feed-dropdown-menu,
-.post-share-popover,
 .modal-dialog-content {
   box-shadow: var(--shadow-popover);
 }
@@ -10579,8 +10519,7 @@ html[data-theme="dim"] .feed-filter-btn.highlighted {
   font-weight: 600;
 }
 
-.feed-dropdown-menu,
-.post-share-popover {
+.feed-dropdown-menu {
   border-radius: 14px;
   padding: 6px;
   border: 1px solid var(--border-color);
@@ -11284,8 +11223,7 @@ html[data-theme="dim"] .campus-highlight-card {
     flex-shrink: 0;
   }
 
-  .feed-dropdown-menu,
-  .post-share-popover {
+  .feed-dropdown-menu {
     max-width: calc(100vw - 24px);
     z-index: 120;
   }
@@ -11610,7 +11548,6 @@ html[data-theme="dim"] .search-input-box {
 
 /* Popover, Dropdown & Modal Spring Entrances */
 .feed-dropdown-menu,
-.post-share-popover,
 .dropdown-popover {
   transform-origin: top center;
   animation: dropdownReveal 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -11663,7 +11600,6 @@ html[data-theme="dim"] .search-input-box {
   .notification-item,
   .campus-highlight-card,
   .feed-dropdown-menu,
-  .post-share-popover,
   .dropdown-popover,
   .modal-dialog-content,
   .confirm-modal-box,
@@ -12930,3 +12866,55 @@ a,
     transition: none !important;
   }
 }
+
+dialog.share-post {
+  margin: auto;
+  padding: 0;
+  width: min(420px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-primary);
+  background: var(--dialog-bg);
+  overscroll-behavior: contain;
+}
+
+.share-post-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.share-post-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-post-row h2 { font-size: 19px; }
+.share-post-row button { min-height: 40px; font-size: 13px; font-weight: 600; }
+.share-post .li-post-btn { display: flex; align-items: center; gap: 8px; min-height: 46px; justify-content: center; text-decoration: none; }
+.share-post .li-post-btn svg { width: 19px; height: 19px; }
+.share-original { color: var(--text-secondary); font-size: 13px; min-height: 34px; }
+.share-post-preview {
+  max-height: 40dvh;
+  overflow: auto;
+  background: var(--bg-secondary);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-post-preview img {
+  display: block;
+  width: 100%;
+  max-height: 16dvh;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+.share-post-preview strong { display: block; margin-bottom: 8px; }
+.share-post-preview a { text-decoration: underline; font-size: 13px; }

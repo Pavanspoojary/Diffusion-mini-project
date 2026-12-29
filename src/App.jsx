@@ -13,6 +13,7 @@ import AnnouncementFeed from './components/AnnouncementFeed';
 import AuthPage from './components/AuthPage';
 import CheckoutReminder from './components/CheckoutReminder';
 import Toast from './components/Toast';
+import SharePost from './components/SharePost';
 import RouteLoadingSkeleton from './components/RouteLoadingSkeleton';
 
 const EventsView = lazy(() => import('./components/EventsView'));
@@ -426,6 +427,7 @@ export default function App() {
       setIsPwaModalOpen(true);
     }
   };
+  const [shareItem, setShareItem] = useState(null);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [qrModal, setQrModal] = useState({ isOpen: false, event: null, mode: 'student' });
   const [toastMessage, setToastMessage] = useState('');
@@ -970,23 +972,12 @@ export default function App() {
   };
 
   const handleShareEvent = (evt) => {
-    if (!evt) return;
-    const url = `${window.location.origin}/events#event-${evt.id}`;
-    if (navigator.share) {
-      navigator.share({
-        title: evt.title,
-        text: `${evt.title}${evt.date ? ` • ${evt.date}` : ''}${evt.venue ? ` • ${evt.venue}` : ''}`,
-        url
-      }).catch(() => {});
-      return;
-    }
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url)
-        .then(() => showToast('Event link copied to clipboard'))
-        .catch(() => showToast('Event link ready'));
-    } else {
-      showToast('Event link ready to share');
-    }
+    setShareItem({ ...eventNotice(evt), isSavedEvent: true, eventId: evt.id, event: evt });
+  };
+
+  const handleSharePost = (item) => {
+    const event = events.find(evt => item.isSavedEvent ? item.eventId === evt.id : item.id === `notice-${evt.id}`);
+    setShareItem(event ? { ...item, event, media: item.media || event.poster || event.banner } : item);
   };
 
   const handleTogglePin = async (noticeId) => {
@@ -1008,16 +999,6 @@ export default function App() {
     );
 
     await toggleNoticePin(noticeId, nextPinned);
-  };
-
-  const handleShare = (item) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${window.location.origin}/#notice-${item.id}`)
-        .then(() => showToast('Notice link copied to clipboard'))
-        .catch(() => showToast('Notice link ready'));
-    } else {
-      showToast('Notice link ready to share');
-    }
   };
 
   const buildNotice = (noticeData) => ({
@@ -1641,7 +1622,7 @@ export default function App() {
             announcements={announcements}
             onLike={handleLike}
             onBookmark={handleBookmark}
-            onShare={handleShare}
+            onShare={handleSharePost}
             onOpenImage={(img) => setLightboxImg(img)}
             currentUser={currentUser}
             onOpenCompose={openCompose}
@@ -1863,16 +1844,7 @@ export default function App() {
               }
               handleBookmark(id);
             }}
-            onShare={(item) => {
-              if (item?.isSavedEvent) {
-                const evt = events.find((e) => e.id === item.eventId);
-                if (evt) {
-                  handleShareEvent(evt);
-                  return;
-                }
-              }
-              handleShare(item);
-            }}
+            onShare={handleSharePost}
             onOpenImage={(img) => setLightboxImg(img)}
             currentUser={currentUser}
             isSidebarHidden={isSidebarHidden}
@@ -2101,6 +2073,7 @@ export default function App() {
       </Suspense>
 
       {/* FLOATING TOAST NOTIFICATION */}
+      {shareItem && <SharePost item={shareItem} onClose={() => setShareItem(null)} />}
       <Toast message={toastMessage} />
     </div>
   );
