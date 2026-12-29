@@ -11,6 +11,7 @@ import {
   IconTag,
   IconSort,
   IconCalendar,
+  IconClock,
   IconCheck,
   IconArrowLeft,
   IconCopy,
@@ -1122,25 +1123,91 @@ export default function AnnouncementFeed({
                 </div>
 
                 {/* Notice Body */}
-                <div className={`notice-card-content ${item.media && item.mediaKind !== 'video' && item.mediaKind !== 'document' ? 'notice-has-image' : ''}`}>
-                  <div className="notice-card-copy">
-                    {item.articleTitle && <h3 className="notice-mobile-title mobile-only">{item.articleTitle}</h3>}
-                    <ExpandableNoticeText text={item.text} />
+                {(() => {
+                  const linkedEvent = item.id?.startsWith('notice-')
+                    ? events.find((e) => e.id === item.id.slice(7))
+                    : null;
 
-                    {sanitizeHref(item.linkUrl) && (
-                      <div className="notice-card-link" style={{ margin: '6px 0' }}>
-                        <a
-                          href={sanitizeHref(item.linkUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="post-link"
-                          style={{ fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        >
-                          {item.linkLabel || 'Official Link'}<span className="notice-link-url">: {item.linkUrl}</span>
-                        </a>
+                  return (
+                    <div className={`notice-card-content ${item.media && item.mediaKind !== 'video' && item.mediaKind !== 'document' ? 'notice-has-image' : ''}`}>
+                      <div className="notice-card-copy">
+                        {item.articleTitle && <h3 className="notice-mobile-title mobile-only">{item.articleTitle}</h3>}
+
+                        {linkedEvent ? (
+                          <div className="event-notice-summary">
+                            <div className="event-notice-top-row">
+                              <span className={`event-notice-scope ${linkedEvent.type === 'internal' ? 'internal' : 'external'}`}>
+                                {linkedEvent.type === 'internal' ? 'On campus' : 'External'}
+                              </span>
+                              {linkedEvent.deadline && linkedEvent.deadline !== 'Registration open' && (
+                                <span className="event-notice-deadline">By {linkedEvent.deadline}</span>
+                              )}
+                            </div>
+
+                            <div className="event-notice-meta-grid">
+                              {linkedEvent.date && (
+                                <span className="event-notice-meta-item">
+                                  <IconCalendar aria-hidden="true" />
+                                  <span>{linkedEvent.date}</span>
+                                </span>
+                              )}
+                              {linkedEvent.time && (
+                                <span className="event-notice-meta-item">
+                                  <IconClock aria-hidden="true" />
+                                  <span>{linkedEvent.time}</span>
+                                </span>
+                              )}
+                              {linkedEvent.venue && (
+                                <span className="event-notice-meta-item event-notice-venue">
+                                  <IconPin aria-hidden="true" />
+                                  <span>{linkedEvent.venue}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {linkedEvent.organizer && (
+                              <div className="event-notice-organizer">
+                                Organized by {linkedEvent.organizer}
+                              </div>
+                            )}
+
+                            {linkedEvent.description && (
+                              <ExpandableNoticeText text={linkedEvent.description} />
+                            )}
+
+                            {onOpenEvents && (
+                              <button
+                                type="button"
+                                className="event-notice-open-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenEvents(linkedEvent);
+                                }}
+                              >
+                                View event
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <ExpandableNoticeText text={item.text} />
+
+                            {sanitizeHref(item.linkUrl) && (
+                              <div className="notice-card-link" style={{ margin: '6px 0' }}>
+                                <a
+                                  href={sanitizeHref(item.linkUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="post-link"
+                                  style={{ fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                >
+                                  {item.linkLabel || 'Official Link'}<span className="notice-link-url">: {item.linkUrl}</span>
+                                </a>
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
-                    )}
-                  </div>
 
                   {item.media && item.mediaKind === 'video' ? (
                     <div className="post-media-container post-video-container">
@@ -1192,7 +1259,9 @@ export default function AnnouncementFeed({
                       </picture>
                     </button>
                   ) : null}
-                </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Bottom Divider + Footer Row: Tags left, Save/Share actions right */}
                 <div className="unstop-card-footer">
