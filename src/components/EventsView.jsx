@@ -42,8 +42,7 @@ export default function EventsView({
   const canCreateEvent = currentUser.roleKey !== 'student';
   const primaryInternalEvent = events.find((evt) => evt.type === 'internal') || null;
 
-  const canViewHistory = ['admin', 'faculty'].includes(currentUser.roleKey);
-  const timeline = canViewHistory && activeTab === 'timeline';
+  const timeline = activeTab === 'timeline';
   const matches = (event) => !searchTerm ||
     [event.title, event.organizer, event.venue].some((value) => value?.toLowerCase().includes(searchTerm));
   const filteredEvents = events.filter(event => event.type === activeTab && matches(event));
@@ -140,7 +139,7 @@ export default function EventsView({
         </div>
 
         <div className="tabs-bar" role="group" aria-label="Event type">
-          {Object.entries({ internal: 'On campus', external: 'External', ...(canViewHistory && { timeline: 'Timeline' }) })
+          {Object.entries({ internal: 'On campus', external: 'External', timeline: 'Timeline' })
             .map(([key, label]) => (
               <button key={key} type="button" className={`tab-item ${activeTab === key ? 'active' : ''}`}
                 aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}>
