@@ -10259,6 +10259,11 @@ html[data-theme="dim"] .feed-list {
   background-color: transparent;
 }
 
+.unstop-notice-card[aria-current="true"] {
+  scroll-margin-top: 170px;
+  outline: 2px solid var(--accent-color);
+}
+
 .unstop-notice-card {
   display: flex;
   flex-direction: column;

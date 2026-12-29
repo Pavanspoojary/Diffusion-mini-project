@@ -1,4 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
+import { shareUrlFor, whatsappMessage } from '../utils/noticeShare';
 import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -131,8 +132,7 @@ function PostShareMenu({ item, isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const shareUrl = `${window.location.origin}/#notice-${item.id}`;
-  const shareText = `[SMVITM Campus Hub] Notice from ${item.author}:\n${item.text}\n\n${shareUrl}`;
+  const shareUrl = shareUrlFor(item, window.location.origin);
 
   const handleCopyLink = (e) => {
     e.stopPropagation();
@@ -160,7 +160,7 @@ function PostShareMenu({ item, isOpen, onClose }) {
 
   const handleWhatsApp = (e) => {
     e.stopPropagation();
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessage(item, shareUrl))}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     onClose();
   };

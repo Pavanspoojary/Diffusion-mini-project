@@ -47,6 +47,17 @@ export default function EventsView({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
 
+  const sharedId = window.location.hash.match(/^#event-(.+)$/)?.[1];
+  const sharedEvent = events.find(event => event.id === sharedId);
+  const sharedTab = sharedEvent?.type || (pastEvents.some(entry => entry.event.id === sharedId) ? 'timeline' : null);
+
+  useEffect(() => {
+    if (!sharedTab || focusedEventTarget) return;
+    setActiveTab(sharedTab);
+    const frame = requestAnimationFrame(() => document.getElementById(`event-${sharedId}`)?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(frame);
+  }, [sharedId, sharedTab]);
+
   useEffect(() => {
     if (!focusedEventTarget || !focusedEventTarget.id) return undefined;
     const { id, tab } = focusedEventTarget;

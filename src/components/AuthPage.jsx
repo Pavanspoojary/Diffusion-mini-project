@@ -58,6 +58,10 @@ export default function AuthPage({
     setPending('google');
 
     try {
+      // Google returns to the app root and replaces the fragment.
+      const hash = window.location.hash;
+      if (/^#(notice|event)-[\w-]+$/.test(hash)) sessionStorage.setItem('sharedPost', hash);
+      else sessionStorage.removeItem('sharedPost');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

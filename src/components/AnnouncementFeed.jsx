@@ -1,4 +1,5 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
+import { shareUrlFor, whatsappMessage } from '../utils/noticeShare';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   IconBookmarkAction,
@@ -336,8 +337,7 @@ function PostShareMenu({ item, isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const shareUrl = `${window.location.origin}/#notice-${item.id}`;
-  const shareText = `[SMVITM Campus Hub] Notice from ${item.author}:\n${item.text}\n\n${shareUrl}`;
+  const shareUrl = shareUrlFor(item, window.location.origin);
 
   const handleCopyLink = (e) => {
     e.stopPropagation();
@@ -365,7 +365,7 @@ function PostShareMenu({ item, isOpen, onClose }) {
 
   const handleWhatsApp = (e) => {
     e.stopPropagation();
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessage(item, shareUrl))}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     onClose();
   };
@@ -669,6 +669,23 @@ export default function AnnouncementFeed({
     const score = (p) => (p.reposts || 0) * 3 + (p.replies || 0) * 2;
     return score(b) - score(a);
   });
+
+  const [fragment, setFragment] = useState(() => window.location.hash);
+  useEffect(() => {
+    const syncFragment = () => setFragment(window.location.hash);
+    syncFragment();
+    window.addEventListener('hashchange', syncFragment);
+    return () => window.removeEventListener('hashchange', syncFragment);
+  }, []);
+
+  const sharedId = sortedAnnouncements.find(item => fragment === `#notice-${item.id}`)?.id;
+  useEffect(() => {
+    if (!sharedId) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(`notice-${sharedId}`)?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [sharedId]);
 
   const selectSort = (nextSort) => {
     setSort(nextSort);
@@ -1064,7 +1081,7 @@ export default function AnnouncementFeed({
             );
 
             return (
-              <article key={item.id} className={`post-card unstop-notice-card ${isItemImportant ? 'is-important' : ''}`}>
+              <article key={item.id} id={`notice-${item.id}`} aria-current={sharedId === item.id ? 'true' : undefined} className={`post-card unstop-notice-card ${isItemImportant ? 'is-important' : ''}`}>
                 {/* Top Row: Title + Author Left, Rounded-Square Avatar Right */}
                 <div className="unstop-card-top">
                   <div className="unstop-card-head-left">

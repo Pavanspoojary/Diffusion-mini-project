@@ -1359,7 +1359,15 @@ export default function App() {
       redirectedUserRef.current = supabaseUser.id;
       setActiveBranch('ALL');
       setSelectedLecturerId(null);
-      if (collegeAccess.roleKey === 'faculty' && (getRouteNav() === 'announcements' || freshSignIn.current)) {
+      const sharedPost = sessionStorage.getItem('sharedPost');
+      sessionStorage.removeItem('sharedPost');
+      if (sharedPost && !window.location.hash && /^#(notice|event)-[\w-]+$/.test(sharedPost)) {
+        const path = sharedPost.startsWith('#event-') ? '/events' : '/';
+        window.history.replaceState(null, '', path);
+        window.location.replace(sharedPost);
+        setActiveNav(getRouteNav());
+      }
+      if (!/^#(notice|event)-/.test(window.location.hash) && collegeAccess.roleKey === 'faculty' && (getRouteNav() === 'announcements' || freshSignIn.current)) {
         setActiveNav('profile');
       }
       freshSignIn.current = false;
