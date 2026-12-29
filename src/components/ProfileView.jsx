@@ -3,6 +3,8 @@ import CampusMenuButton from './CampusMenuButton';
 import React, { useState } from 'react';
 import {
   IconShield,
+  IconChevronDown,
+  IconCheck,
   IconSidebarToggle,
   IconBookmarks,
   IconGraduationCap,
@@ -16,66 +18,114 @@ import { COMMUNITIES } from '../data/initialData';
 import { canAccessCommunity } from '../utils/collegeAuth';
 import LecturerProfileDetail from './LecturerProfileDetail';
 
+function PasswordField({ name, label, ...props }) {
+  const [visible, setVisible] = useState(false);
+  const id = 'profile-' + name;
+  return (
+    <div className="auth-input-group">
+      <label htmlFor={id}>{label}</label>
+      <div className="password-entry">
+        <input id={id} className="auth-text-input" name={name} type={visible ? 'text' : 'password'}
+          required autoComplete={name === 'current' ? 'current-password' : 'new-password'} {...props} />
+        <button className="auth-show-pass-btn" type="button" onClick={() => setVisible(!visible)}
+          aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}>
+          {visible ? 'Hide' : 'Show'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ProfilePassword({ email }) {
   const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
+  function toggle() {
+    setSaved(false);
+    setError('');
+    setOpen(!open);
+  }
+
   async function save(event) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
+    if (saving) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
     const password = fields.get('password');
+    if (!/[a-z]/i.test(password) || !/[0-9]/.test(password) || password.length < 8) {
+      setError('Use at least 8 characters with a letter and a number.');
+      form.elements.password.focus();
+      return;
+    }
     if (password !== fields.get('confirm')) {
       setError('Passwords do not match.');
+      form.elements.confirm.focus();
       return;
     }
     setError('');
     setSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({
+        password,
+        ...(changing && { current_password: fields.get('current') })
+      });
       if (error) throw error;
       setOpen(false);
+      setChanging(true);
       setSaved(true);
     } catch (err) {
-      setError(err.message || 'Could not save your password. Try again.');
+      if (err.code?.startsWith('current_password') || /current password/i.test(err.message)) {
+        setChanging(true);
+        setError(changing ? 'Check your current Campus Hub password.' : 'You already have a password. Enter it above to make changes.');
+      } else if (err.code === 'reauthentication_needed' || err.status === 401) {
+        setError('Sign out and sign in again with Google, then retry this change.');
+      } else {
+        setError(err.message || 'Could not save your password. Try again.');
+      }
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <>
-      <button type="button" className="profile-shortcut-item" aria-expanded={open}
-        disabled={saving} onClick={() => {
-          setSaved(false);
-          setError('');
-          setOpen(!open);
-        }}>
+    <div className="profile-password">
+      <button type="button" className="password-toggle" aria-expanded={open}
+        disabled={saving} onClick={toggle}>
         <IconShield className="profile-shortcut-icon" />
-        <span>Set password</span>
-        <span className="profile-shortcut-chevron" aria-hidden="true">{open ? '−' : '›'}</span>
+        <span>{changing ? 'Change password' : 'Set password'}</span>
+        <IconChevronDown className="password-chevron" aria-hidden="true" />
       </button>
-      {saved && <p role="status">Password saved. You can now sign in with {email} or Google.</p>}
+      {saved && <p role="status"><IconCheck /> Password saved. Sign in with email or Google.</p>}
       {open && (
-        <form className="login-form" onSubmit={save}>
-          <p>Set a Campus Hub password for {email}. Your Google password stays the same.</p>
-          <input hidden readOnly autoComplete="username" value={email} />
-          <label className="auth-input-group">
-            New password
-            <input className="auth-text-input" name="password" type="password" required
-              minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
-          </label>
-          <label className="auth-input-group">
-            Confirm password
-            <input className="auth-text-input" name="confirm" type="password" required
-              minLength={8} autoComplete="new-password" />
-          </label>
-          {error && <p className="login-error" role="alert">{error}</p>}
-          <button className="login-submit" disabled={saving}>{saving ? 'Saving…' : 'Save password'}</button>
+        <form className="login-form" onSubmit={save} onInput={() => setError('')}>
+          <div className="password-account">
+            <strong>{email}</strong>
+            <p>Your Google password stays the same.</p>
+          </div>
+          <input hidden readOnly name="username" autoComplete="username" value={email} />
+          <fieldset disabled={saving}>
+            {changing && <PasswordField name="current" label="Current password" autoFocus />}
+            <PasswordField name="password" label="New password" aria-describedby="password-hint" />
+            <p id="password-hint">At least 8 characters, including a letter and a number.</p>
+            <PasswordField name="confirm" label="Confirm new password" />
+            {error && <p className="login-error" role="alert">{error}</p>}
+            <div className="password-actions">
+              <button type="button" onClick={toggle}>Cancel</button>
+              <button className="login-submit" type="submit">{saving ? 'Saving…' : 'Save password'}</button>
+            </div>
+            <button type="button" className="profile-link-btn" onClick={() => {
+              setError('');
+              setChanging(!changing);
+            }}>
+              {changing ? 'Setting your first password?' : 'Already have a password?'}
+            </button>
+          </fieldset>
         </form>
       )}
-    </>
+    </div>
   );
 }
 

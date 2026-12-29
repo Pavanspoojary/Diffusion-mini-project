@@ -353,7 +353,7 @@
     box-shadow: none;
   }
 
-  .campus-mobile-page .profile-shortcut-item + .profile-shortcut-item {
+  .campus-mobile-page .profile-password + .profile-shortcut-item {
     border-top: 1px solid var(--border-color);
   }
 
@@ -577,4 +577,117 @@
   .mobile-bottom-nav.campus-bottom-nav {
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
+}
+
+.password-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  min-height: 46px;
+  font-size: 14px;
+  font-weight: 600;
+  border-top: 1px solid var(--border-color);
+}
+
+.profile-password .password-chevron {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+}
+
+.profile-password [aria-expanded="true"] .password-chevron {
+  transform: rotate(180deg);
+}
+
+.profile-password .login-form {
+  padding: 0 8px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+}
+
+.profile-password fieldset {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  padding: 0;
+  gap: 14px;
+}
+
+.password-account,
+.profile-password #password-hint {
+  font-weight: 400;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.password-account strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.profile-password #password-hint {
+  margin-top: -9px;
+  font-size: 12px;
+}
+
+.password-entry {
+  position: relative;
+}
+
+.password-entry .auth-text-input {
+  padding-right: 70px;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+}
+
+.password-entry .auth-show-pass-btn {
+  right: 4px;
+  min-height: 44px;
+  min-width: 60px;
+  color: var(--text-primary);
+}
+
+.profile-password .profile-link-btn {
+  color: var(--text-primary);
+  min-height: 40px;
+  margin-top: -8px;
+}
+
+.profile-password .login-error {
+  margin: 0;
+}
+
+.password-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.password-actions button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+
+.password-actions button:first-child {
+  flex: none;
+  border: 1px solid var(--border-color);
+}
+
+.profile-password [role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 8px;
+}
+
+.profile-password [role="status"] svg {
+  width: 18px;
+  height: 18px;
+  color: #00885c;
+  flex: none;
 }
