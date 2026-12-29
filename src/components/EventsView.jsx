@@ -11,6 +11,7 @@ import {
   MONTH_SHORT_NAMES,
   createDefaultCalendarFilter,
   isCalendarFilterActive,
+  getEventDateRange,
   matchesCalendarFilter,
   buildCalendarDayActivityMap
 } from '../utils/calendarUtils';
@@ -38,6 +39,8 @@ export default function EventsView({
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(null);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
+  const isCalActive = isCalendarFilterActive(calendarFilter);
   const searchTerm = searchQuery.trim().toLowerCase();
   const canCreateEvent = currentUser.roleKey !== 'student';
   const primaryInternalEvent = events.find((evt) => evt.type === 'internal') || null;
@@ -45,7 +48,38 @@ export default function EventsView({
   const timeline = activeTab === 'timeline';
   const matches = (event) => !searchTerm ||
     [event.title, event.organizer, event.venue].some((value) => value?.toLowerCase().includes(searchTerm));
-  const filteredEvents = events.filter(event => event.type === activeTab && matches(event));
+
+  const eventsActivityMap = useMemo(() => {
+    const scopeType = calendarFilter?.eventType || 'all';
+    const pool = events.filter((evt) => {
+      if (scopeType !== 'all' && evt.type !== scopeType) return false;
+      return evt.type === activeTab;
+    });
+    return buildCalendarDayActivityMap([], pool, calendarFilter.timeZone);
+  }, [events, activeTab, calendarFilter?.eventType, calendarFilter.timeZone]);
+
+  const filteredEvents = useMemo(() => {
+    const scopeType = calendarFilter?.eventType || 'all';
+    const list = events.filter((event) => {
+      if (event.type !== activeTab) return false;
+      if (scopeType !== 'all' && event.type !== scopeType) return false;
+      if (!matches(event)) return false;
+      if (isCalActive) {
+        const range = getEventDateRange(event);
+        if (!range || !matchesCalendarFilter([range], calendarFilter)) return false;
+      }
+      return true;
+    });
+    if (calendarFilter?.dateSort === 'asc' || calendarFilter?.dateSort === 'desc') {
+      const dir = calendarFilter.dateSort === 'asc' ? 1 : -1;
+      return [...list].sort((a, b) => {
+        const ra = getEventDateRange(a)?.start || '';
+        const rb = getEventDateRange(b)?.start || '';
+        return ra.localeCompare(rb) * dir;
+      });
+    }
+    return list;
+  }, [events, activeTab, searchTerm, isCalActive, calendarFilter]);
 
   return (
     <div className="events-view">
@@ -152,8 +186,26 @@ export default function EventsView({
 
       {/* Events List */}
       <section className="events-stream" aria-label="Events Feed">
+        {!timeline && (
+          <div className="events-date-toolbar">
+            <span className="events-date-count">
+              {filteredEvents.length} {filteredEvents.length === 1 ? 'event' : 'events'}
+            </span>
+            <CalendarFilterDropdown
+              value={calendarFilter}
+              onChange={setCalendarFilter}
+              activityMap={eventsActivityMap}
+            />
+          </div>
+        )}
         {timeline ? (
-          <EventTimeline entries={pastEvents} matches={matches} onOpenImage={onOpenImage} />
+          <EventTimeline
+            entries={pastEvents}
+            matches={matches}
+            onOpenImage={onOpenImage}
+            calendarFilter={calendarFilter}
+            setCalendarFilter={setCalendarFilter}
+          />
         ) : filteredEvents.length === 0 ? (
           <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
             <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
@@ -327,8 +379,7 @@ export default function EventsView({
   );
 }
 
-function EventTimeline({ entries, matches, onOpenImage }) {
-  const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
+function EventTimeline({ entries, matches, onOpenImage, calendarFilter, setCalendarFilter }) {
   const isCalActive = isCalendarFilterActive(calendarFilter);
 
   const activityMap = useMemo(() => {
