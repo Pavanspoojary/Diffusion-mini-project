@@ -142,6 +142,7 @@ export default function App() {
   // Lecturer Profiles State
   const [lecturers, setLecturers] = useState(() => loadLocalLecturers());
   const [attendanceEventId, setAttendanceEventId] = useState('');
+  const [focusedEventTarget, setFocusedEventTarget] = useState(null);
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
 
   const baseUser = activeUser || USERS[currentRoleKey] || USERS.student;
@@ -1587,7 +1588,18 @@ export default function App() {
             setCalendarFilter={setCalendarFilter}
             events={events}
             activeEvents={activeEvents}
-            onOpenEvents={() => setActiveNav('events')}
+            onOpenEvents={(evt) => {
+              if (evt && evt.id) {
+                const isPast = pastEvents.some((entry) => entry.event?.id === evt.id);
+                const tab = isPast ? 'timeline' : (evt.type === 'external' ? 'external' : 'internal');
+                setFocusedEventTarget({ id: evt.id, tab, seq: Date.now() });
+                setIsHeaderHidden(false);
+                setIsBottomNavHidden(false);
+              } else {
+                setFocusedEventTarget(null);
+              }
+              setActiveNav('events');
+            }}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             isSidebarHidden={isSidebarHidden}
@@ -1631,6 +1643,8 @@ export default function App() {
             unreadCount={unreadCount}
             onOpenNotifications={() => setActiveNav('notifications')}
             isHeaderHidden={isHeaderHidden}
+            focusedEventTarget={focusedEventTarget}
+            onClearFocusedEvent={() => setFocusedEventTarget(null)}
           />
         )}
 
