@@ -48,6 +48,7 @@ import {
 } from './components/Icons';
 import {
   USERS,
+  COMMUNITIES,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_EVENTS,
   INITIAL_WEBSITES,
@@ -77,7 +78,9 @@ import {
   upsertLecturerProfile,
   loadLocalLecturers,
   saveLocalLecturers,
-  findLecturerProfile
+  findLecturerProfile,
+  fetchCommunityMemberships,
+  toggleCommunityMembershipInDB
 } from './services/dbService';
 
 const getRouteNav = () => {
@@ -183,13 +186,21 @@ export default function App() {
   const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Joined communities (like Reddit's Join button)
+  // Joined communities (real memberships synced with Supabase + local fallback)
   const [joinedCommunities, setJoinedCommunities] = useState(() => {
     try {
       const saved = localStorage.getItem('college_hub_joined_communities');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
+    }
+  });
+  const [communityCounts, setCommunityCounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('college_hub_community_counts_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
     }
   });
 
@@ -443,12 +454,13 @@ export default function App() {
 
     async function loadBackendData() {
       try {
-        const [noticesData, eventsData, websitesData, notifsData, lecturersData] = await Promise.all([
+        const [noticesData, eventsData, websitesData, notifsData, lecturersData, membershipData] = await Promise.all([
           fetchAnnouncements(currentUser.id),
           fetchEvents(currentUser.id),
           fetchWebsites(),
           fetchNotifications(currentUser.id),
-          fetchLecturers()
+          fetchLecturers(),
+          fetchCommunityMemberships(currentUser.id)
         ]);
 
         if (isMounted) {
@@ -457,6 +469,35 @@ export default function App() {
           if (websitesData) setWebsites(mergeById(INITIAL_WEBSITES, websitesData));
           if (notifsData) setNotifications(notifsData);
           if (lecturersData && lecturersData.length > 0) setLecturers(lecturersData);
+          if (membershipData) {
+            setCommunityCounts(membershipData.counts);
+            setJoinedCommunities(membershipData.joined);
+          }
+
+          // Auto-join user's own department community once on first sign-up / login
+          const defaultBranch = currentUser.branch;
+          const isValidCommunity = COMMUNITIES.some((c) => c.id === defaultBranch);
+          const autoJoinKey = `college_hub_autojoined_${currentUser.id}`;
+          let alreadyAutoJoined = false;
+          try {
+            alreadyAutoJoined = localStorage.getItem(autoJoinKey) === 'true';
+          } catch {}
+          if (isValidCommunity && !alreadyAutoJoined) {
+            try {
+              localStorage.setItem(autoJoinKey, 'true');
+            } catch {}
+            const isAlreadyMember = membershipData
+              ? membershipData.joined.includes(defaultBranch)
+              : joinedCommunities.includes(defaultBranch);
+            if (!isAlreadyMember) {
+              setJoinedCommunities((prev) => (prev.includes(defaultBranch) ? prev : [...prev, defaultBranch]));
+              setCommunityCounts((prev) => ({
+                ...prev,
+                [defaultBranch]: (prev[defaultBranch] || 0) + 1
+              }));
+              toggleCommunityMembershipInDB(defaultBranch, currentUser.id, true);
+            }
+          }
         }
       } catch (err) {
         console.info('[Supabase:initSync fallback]', err.message);
@@ -1490,13 +1531,24 @@ export default function App() {
   };
 
   const handleToggleJoin = (branchId) => {
+    const isJoined = joinedCommunities.includes(branchId);
+    const shouldJoin = !isJoined;
     setJoinedCommunities((prev) => {
-      const isJoined = prev.includes(branchId);
-      showToast(isJoined
-        ? `Left ${branchId === 'ALL' ? 's/all' : `s/${branchId}`}`
-        : `Joined ${branchId === 'ALL' ? 's/all' : `s/${branchId}`}`);
-      return isJoined ? prev.filter((b) => b !== branchId) : [...prev, branchId];
+      if (shouldJoin) return prev.includes(branchId) ? prev : [...prev, branchId];
+      return prev.filter((b) => b !== branchId);
     });
+    setCommunityCounts((prev) => {
+      const nextCount = Math.max(0, (prev[branchId] || 0) + (shouldJoin ? 1 : -1));
+      const next = { ...prev, [branchId]: nextCount };
+      try {
+        localStorage.setItem('college_hub_community_counts_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    toggleCommunityMembershipInDB(branchId, currentUser.id, shouldJoin);
+    showToast(isJoined
+      ? `Left ${branchId === 'ALL' ? 's/all' : `s/${branchId}`}`
+      : `Joined ${branchId === 'ALL' ? 's/all' : `s/${branchId}`}`);
   };
 
   if (authLoading) {
@@ -1623,6 +1675,7 @@ export default function App() {
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             joinedCommunities={joinedCommunities}
+            communityCounts={communityCounts}
             onToggleJoin={handleToggleJoin}
             onOpenCommunity={openCommunity}
             unreadCount={unreadCount}
