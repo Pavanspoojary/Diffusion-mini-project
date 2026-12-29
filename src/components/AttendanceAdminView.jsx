@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useLayoutEffect, useMemo, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
   IconArrowLeft,
@@ -42,11 +42,11 @@ export default function AttendanceAdminView({
   );
 
   const [qrType, setQrType] = useState('entry'); // 'entry' | 'exit'
-  const [qr, setQr] = useState(null);
+  const qrCanvas = useRef(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [rosterQuery, setRosterQuery] = useState('');
 
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState(true);
   const student = currentUser?.roleKey === 'student';
   const myRecord = item => currentUser.usn && item.attendance?.find(row =>
     row.usn?.trim().toUpperCase() === currentUser.usn.trim().toUpperCase()
@@ -59,30 +59,17 @@ export default function AttendanceAdminView({
 
   const activeCode = event ? getEventAttendanceCode(event, qrType) : '';
 
-  const payload = useMemo(() => event && !student ? buildAttendanceQrPayload(event, qrType) : '', [event, student, qrType]);
-  const qrDataUrl = qr?.payload === payload ? qr.url : '';
-  useEffect(() => {
-    if (!payload) return;
-    let cancelled = false;
-    QRCode.toDataURL(payload, {
-      width: 320,
-      margin: 2,
-      color: { dark: '#000000', light: '#ffffff' }
-    })
-      .then(url => { if (!cancelled) setQr({ payload, url }); })
-      .catch((err) => console.error('QR generation error:', err));
-    return () => { cancelled = true; };
-  }, [payload]);
+  useLayoutEffect(() => {
+    const canvas = qrCanvas.current;
+    if (!canvas || student || !event) return;
+    canvas.width = 320;
+    QRCode.toCanvas(canvas, buildAttendanceQrPayload(event, qrType), { width: 320, margin: 2 })
+      .catch(err => console.error('QR generation error:', err));
+  }, [event?.id, event?.title, event?.qrPayload, student, qrType]);
 
   const buildShareablePngBlob = async () => {
-    if (!qrDataUrl || !event) return null;
-    const img = new Image();
-    img.src = qrDataUrl;
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-    });
-
+    const img = qrCanvas.current;
+    if (!img || !event) return null;
     const canvas = document.createElement('canvas');
     canvas.width = 520;
     canvas.height = 640;
@@ -235,7 +222,14 @@ export default function AttendanceAdminView({
           <>
             {/* Event Selector & QR Share Card */}
             <div className="attendance-card">
-              <AttendancePicker events={internalEvents} event={event} onSelect={onSelectEvent} />
+              <AttendancePicker events={internalEvents} event={event} onSelect={id => {
+                if (id === event.id) return;
+                setRosterQuery('');
+                setCopiedCode(false);
+                setQrType('entry');
+                setDemo(true);
+                onSelectEvent(id);
+              }} />
               {student ? (
                 <div className="attendance-personal">
                   <strong>{record?.status || 'Not checked in'}</strong>
@@ -270,13 +264,8 @@ export default function AttendanceAdminView({
 
               <div className="attendance-qr-panel">
                 <div className="attendance-qr-frame">
-                  {qrDataUrl && (
-                    <img
-                      src={qrDataUrl}
-                      alt={`${event.title} ${qrType} QR Code`}
-                      className="attendance-qr-image"
-                    />
-                  )}
+                  <canvas ref={qrCanvas} className="attendance-qr-image" width="320" height="320"
+                    role="img" aria-label={event.title + ' ' + qrType + ' QR code'} />
                 </div>
 
                 <div className="attendance-code-chip">
@@ -311,7 +300,7 @@ export default function AttendanceAdminView({
             {!student && <>
             {!event.attendance?.length && <button className="attendance-action-btn" aria-pressed={preview}
               onClick={() => { setDemo(!preview); setRosterQuery(''); }}>
-              {preview ? 'Demo data · Return to live roster' : 'Preview 4 demo attendance records'}
+              {preview ? 'Showing 4 demo records · Hide samples' : 'Show 4 demo records'}
             </button>}
             {/* Summary Stats */}
             <div className="attendance-stats-grid">
@@ -333,7 +322,7 @@ export default function AttendanceAdminView({
             <div className="attendance-card">
               <div className="attendance-roster-top">
                 <h2 className="attendance-roster-title" style={{ fontSize: 15, margin: 0 }}>
-                  {preview ? 'Demo roster' : 'Live roster'} ({filteredRoster.length})
+                  {preview ? 'Live roster · Demo' : 'Live roster'} ({filteredRoster.length})
                 </h2>
                 <button
                   type="button"

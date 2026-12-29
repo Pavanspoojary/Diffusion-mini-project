@@ -65,7 +65,12 @@ html[data-theme="dark"] .attendance-event-select {
   overflow-wrap: anywhere;
 }
 .attendance-event-select svg { width: 18px; height: 18px; flex: none; }
+.attendance-picker-anchor { position: relative; }
 .attendance-options {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 5;
+  box-shadow: 0 10px 30px rgba(0,0,0,.16);
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   padding: 10px;
@@ -112,7 +117,8 @@ html[data-theme="dark"] .attendance-event-select {
 .attendance-page .attendance-logs-table { table-layout: auto; }
 .attendance-page .attendance-logs-table td { white-space: normal; overflow-wrap: anywhere; }
 .attendance-page .attendance-logs-table td:first-child { font-variant-numeric: tabular-nums; }
-.attendance-page .attendance-qr-image { width: min(196px, 52vw); height: auto; }
+/* The QR renderer writes inline dimensions at export resolution. */
+.attendance-page .attendance-qr-image { width: min(196px, 52vw) !important; height: auto !important; }
 .attendance-page .attendance-qr-frame { padding: 8px; }
 .attendance-page .attendance-action-btn[aria-pressed=true] { background: #fff2cf; color: #704500; }
 @media (max-width: 560px) {

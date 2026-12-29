@@ -1639,7 +1639,6 @@ export default function App() {
             events={activeEvents}
             pastEvents={pastEvents}
             onScan={event => setQrModal({ isOpen: true, event, mode: 'student' })}
-            key={attendanceEventId}
             selectedEventId={attendanceEventId}
             onSelectEvent={setAttendanceEventId}
             currentUser={currentUser}
