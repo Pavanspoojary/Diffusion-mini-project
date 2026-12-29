@@ -629,7 +629,12 @@ html[data-theme="light"] .x-logo {
   white-space: normal !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
-  padding: 10px 14px !important;
+  padding: 6px 14px 4px !important;
+}
+
+.sticky-header.community-sticky-header + .li-composer-card,
+.sticky-header.community-sticky-header + section {
+  margin-top: 2px !important;
 }
 
 .sticky-header.community-sticky-header .feed-filter-group {
@@ -4393,14 +4398,22 @@ html[data-theme="light"] .category-badge.cat-studentutilities {
 }
 
 /* Quick Category Filter Pills */
+.sticky-header:has(.web-category-pills) {
+  border-bottom: none !important;
+}
+
 .web-category-pills {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 6px 14px 4px;
   overflow-x: auto;
   background-color: var(--bg-primary);
   scrollbar-width: none;
+}
+
+.websites-list {
+  padding-top: 4px !important;
 }
 
 .web-category-pills::-webkit-scrollbar {
