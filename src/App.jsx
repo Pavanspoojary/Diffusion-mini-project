@@ -1919,7 +1919,7 @@ export default function App() {
           <QRAttendanceModal
             isOpen={qrModal.isOpen}
             onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
-            event={qrModal.event}
+            event={activeEvents.find((evt) => evt.id === qrModal.event?.id) || qrModal.event}
             internalEvents={activeEvents.filter((evt) => evt.type === 'internal')}
             currentUser={currentUser}
             mode={qrModal.mode}
