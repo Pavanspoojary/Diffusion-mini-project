@@ -594,20 +594,54 @@ export default function QRAttendanceModal({
             /* Student Mode: Real Camera Viewfinder & Attendance Verification */
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               {/* Unregistered warning notice */}
-              {!event.registrationClosed && !event.isRegistered && onRegisterEvent && (
-                <div style={{ width: '100%', padding: '10px 14px', borderRadius: 8, backgroundColor: 'var(--accent-subtle)', border: '1px solid var(--text-primary)', fontSize: 13, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              {!existingAttendance && !event.registrationClosed && !event.isRegistered && onRegisterEvent && (
+                <div
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: 14,
+                    backgroundColor: 'var(--card-bg)',
+                    border: '1px solid var(--border-color)',
+                    fontSize: 13,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10
+                  }}
+                >
                   <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                    You have not registered for this event yet.
+                    Register before checking in.
                   </span>
-                  <a
-                    href={sanitizeHref(event.link) || 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary-post"
-                    style={{ fontSize: 12, padding: '4px 10px', textDecoration: 'none' }}
-                  >
-                    Register via Google Form
-                  </a>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <a
+                      href={sanitizeHref(event.link) || 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => onRegisterEvent(event.id, { source: 'qr_modal' })}
+                      className="btn-primary-post"
+                      style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none', whiteSpace: 'nowrap' }}
+                    >
+                      Register
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => onRegisterEvent(event.id, { source: 'already_registered' })}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '6px 12px',
+                        borderRadius: 9999,
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--bg-secondary)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      Already registered
+                    </button>
+                  </div>
                 </div>
               )}
 
