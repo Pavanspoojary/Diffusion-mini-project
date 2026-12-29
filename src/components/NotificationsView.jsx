@@ -24,6 +24,8 @@ export default function NotificationsView({
     }
     return 'unsupported';
   });
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [permMessage, setPermMessage] = useState('');
 
   const isIos = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
   const isStandalone =
@@ -46,15 +48,25 @@ export default function NotificationsView({
   }, []);
 
   const handleRequestPermission = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPermMessage('Notifications are not supported in this browser.');
+      return;
+    }
+    setIsRequesting(true);
+    setPermMessage('');
     try {
       const res = await Notification.requestPermission();
       setPermission(res);
-      if (res === 'granted' && onSendTestNotification) {
-        onSendTestNotification();
+      if (res === 'granted') {
+        if (onSendTestNotification) onSendTestNotification();
+      } else if (res === 'denied') {
+        setPermMessage('Permission denied. Allow notifications in browser site settings.');
       }
     } catch (e) {
       console.warn('Notification permission error', e);
+      setPermMessage('Could not request permission. Try enabling in browser settings.');
+    } finally {
+      setIsRequesting(false);
     }
   };
 
@@ -70,6 +82,11 @@ export default function NotificationsView({
   };
 
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const visibleNotifications = notifications.filter((n, idx, arr) => {
+    const key = `${n.title}|${n.body}`;
+    return arr.findIndex((other) => `${other.title}|${other.body}` === key) === idx;
+  });
 
   return (
     <div>
@@ -168,13 +185,15 @@ export default function NotificationsView({
                 </span>
               </div>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                {permission === 'granted'
-                  ? 'Mobile alerts are enabled for new notices and events on this device.'
-                  : permission === 'denied'
-                    ? 'Notifications are blocked by your browser. Re-enable them in device or site settings.'
-                    : needsIosInstall
-                      ? 'On iPhone/iPad, tap Share → Add to Home Screen, then open Campus Hub to enable mobile alerts.'
-                      : 'Enable device alerts to receive instant campus notices and event updates.'}
+                {permMessage
+                  ? permMessage
+                  : permission === 'granted'
+                    ? 'Mobile alerts are enabled for new notices and events on this device.'
+                    : permission === 'denied'
+                      ? 'Notifications are blocked by your browser. Re-enable them in device or site settings.'
+                      : needsIosInstall
+                        ? 'On iPhone/iPad, tap Share → Add to Home Screen, then open Campus Hub to enable mobile alerts.'
+                        : 'Enable device alerts to receive instant campus notices and event updates.'}
               </p>
             </div>
 
@@ -184,9 +203,10 @@ export default function NotificationsView({
                   type="button"
                   className="btn-primary-post"
                   onClick={handleRequestPermission}
+                  disabled={isRequesting}
                   style={{ padding: '7px 16px', fontSize: 13, minHeight: 36, borderRadius: 9999 }}
                 >
-                  Enable alerts
+                  {isRequesting ? 'Enabling…' : 'Enable alerts'}
                 </button>
               )}
               {permission === 'granted' && onSendTestNotification && (
@@ -221,7 +241,7 @@ export default function NotificationsView({
             <p style={{ fontSize: 14 }}>You are up to date on all notices and event alerts.</p>
           </div>
         ) : (
-          notifications.map((n) => (
+          visibleNotifications.map((n) => (
             <div
               key={n.id}
               className={`campus-notification-row ${n.unread ? 'is-unread' : ''}`}
