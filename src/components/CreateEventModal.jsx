@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { IconClose, IconMedia } from './Icons';
 import { eventDates } from '../utils/eventTimeline';
 import { sanitizeHref } from '../utils/urlUtils';
+import { SMVITM_CAMPUS_LABEL, SMVITM_MAPS_URL } from '../utils/campusLocation';
 
 export default function CreateEventModal({
   isOpen,
@@ -15,7 +16,7 @@ export default function CreateEventModal({
   const [organizer, setOrganizer] = useState(currentUser.department || 'Dept. of AI&DS');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
-  const [venue, setVenue] = useState('');
+  const [venue, setVenue] = useState(SMVITM_CAMPUS_LABEL);
   const [deadline, setDeadline] = useState('');
   const [description, setDescription] = useState('');
   const [poster, setPoster] = useState('');
@@ -31,7 +32,7 @@ export default function CreateEventModal({
       setOrganizer(currentUser.department || 'Dept. of AI&DS');
       setDate('');
       setTime('');
-      setVenue('');
+      setVenue(SMVITM_CAMPUS_LABEL);
       setDeadline('');
       setDescription('');
       setPoster('');
@@ -60,7 +61,8 @@ export default function CreateEventModal({
       organizer: organizer.trim(),
       date: date.trim(),
       time: time.trim() || 'All day',
-      venue: venue.trim() || 'College Auditorium',
+      venue: venue.trim() || (type === 'internal' ? SMVITM_CAMPUS_LABEL : 'Venue TBA'),
+      locationUrl: type === 'internal' ? SMVITM_MAPS_URL : null,
       deadline: deadline.trim() || 'Registration open',
       description: description.trim(),
       poster: poster || null,
@@ -95,9 +97,17 @@ export default function CreateEventModal({
                 className="select-chip"
                 style={{ width: '100%', marginTop: 4, padding: 8 }}
                 value={type}
-                onChange={(e) => setType(e.target.value)}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  setType(nextType);
+                  if (nextType === 'internal') {
+                    setVenue(SMVITM_CAMPUS_LABEL);
+                  } else if (venue === SMVITM_CAMPUS_LABEL) {
+                    setVenue('');
+                  }
+                }}
               >
-                <option value="internal">Internal Event (QR Attendance)</option>
+                <option value="internal">On Campus Event (QR Attendance)</option>
                 <option value="external">External Competition</option>
               </select>
             </label>
@@ -150,12 +160,22 @@ export default function CreateEventModal({
               Venue:
               <input
                 type="text"
-                placeholder="e.g. Seminar Hall 1, Main Block"
+                placeholder={type === 'internal' ? SMVITM_CAMPUS_LABEL : 'e.g. City Convention Center'}
                 value={venue}
                 onChange={(e) => setVenue(e.target.value)}
                 className="search-input"
                 style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
               />
+              {type === 'internal' && (
+                <a
+                  href={SMVITM_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'underline' }}
+                >
+                  Auto-set: SMVITM location on Maps
+                </a>
+              )}
             </label>
             <label style={{ fontSize: 13, fontWeight: 700 }}>
               Registration Deadline:
