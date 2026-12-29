@@ -218,6 +218,28 @@ export const TEACHING_YEAR_OPTIONS = [
 
 export const INITIAL_ANNOUNCEMENTS = [
   {
+    id: 'post-tinyml-demo',
+    author: 'Campus Hub Demo',
+    authorRole: 'Demo',
+    handle: '@campus_demo',
+    avatarChar: 'C',
+    avatarBg: '#16376b',
+    branch: 'ALL',
+    category: 'Workshop',
+    timestamp: Date.now(),
+    time: 'Just now',
+    articleTitle: 'Demo · IEEE Edge AI & TinyML Bootcamp',
+    text: 'Learn to run a machine learning model on an ESP32-S3 board. This sample workshop is for 3rd and 5th semester students in AI&DS, CS and EC.',
+    media: '/events/ieee-tinyml-2027.jpg',
+    mediaKind: 'image',
+    replies: 0,
+    reposts: 0,
+    likes: 0,
+    views: '0',
+    isLiked: false,
+    isBookmarked: false
+  },
+  {
     id: 'post-algorhythm-2026',
     author: 'Campus Events Office',
     authorRole: 'Event Coordinator',
