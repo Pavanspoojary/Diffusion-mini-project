@@ -299,6 +299,21 @@ html[data-theme] .campus-mobile-page .events-view .tabs-bar {
   line-height: 1.15;
 }
 .history-toolbar h2 { font-size: clamp(20px, 5.6vw, 26px); }
+.events-date-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.events-date-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.events-date-toolbar .feed-filter-btn,
 .history-toolbar .feed-filter-btn {
   height: 38px;
   padding: 0 14px !important;
