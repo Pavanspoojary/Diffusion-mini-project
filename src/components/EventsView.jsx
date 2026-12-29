@@ -1,7 +1,7 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED, AX-01
 import { SMVITM_MAPS_URL } from '../utils/campusLocation';
 import CampusMenuButton from './CampusMenuButton';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   IconQR, IconExternal, IconMedia, IconSidebarToggle, IconNotifications,
   IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown
@@ -33,13 +33,46 @@ export default function EventsView({
   unreadCount = 0,
   onOpenNotifications,
   isHeaderHidden = false,
-  onDeleteEvent
+  onDeleteEvent,
+  focusedEventTarget = null,
+  onClearFocusedEvent
 }) {
   const [activeTab, setActiveTab] = useState('internal');
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(null);
+  const [highlightedEventId, setHighlightedEventId] = useState(null);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [calendarFilter, setCalendarFilter] = useState(() => createDefaultCalendarFilter('local'));
+
+  useEffect(() => {
+    if (!focusedEventTarget || !focusedEventTarget.id) return undefined;
+    const { id, tab } = focusedEventTarget;
+    if (tab && (tab === 'internal' || tab === 'external' || tab === 'timeline')) {
+      setActiveTab(tab);
+    }
+    if (searchQuery) setSearchQuery?.('');
+    if (isCalendarFilterActive(calendarFilter)) {
+      setCalendarFilter(createDefaultCalendarFilter('local'));
+    }
+    setHighlightedEventId(id);
+
+    const scrollTimer = setTimeout(() => {
+      const el = document.getElementById(`event-${id}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 80);
+
+    const clearTimer = setTimeout(() => {
+      setHighlightedEventId((prev) => (prev === id ? null : prev));
+      onClearFocusedEvent?.();
+    }, 1800);
+
+    return () => {
+      clearTimeout(scrollTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [focusedEventTarget?.seq]);
   const isCalActive = isCalendarFilterActive(calendarFilter);
   const searchTerm = searchQuery.trim().toLowerCase();
   const canCreateEvent = currentUser.roleKey !== 'student';
@@ -201,6 +234,7 @@ export default function EventsView({
             onOpenImage={onOpenImage}
             calendarFilter={calendarFilter}
             setCalendarFilter={setCalendarFilter}
+            highlightedEventId={highlightedEventId}
           />
         ) : filteredEvents.length === 0 ? (
           <div style={{ padding: '64px 24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
@@ -219,7 +253,11 @@ export default function EventsView({
                 ((currentUser.roleKey === 'faculty' || currentUser.roleKey === 'coordinator') && evt.type === 'internal'));
 
             return (
-              <article key={evt.id} className="event-card">
+              <article
+                key={evt.id}
+                id={`event-${evt.id}`}
+                className={`event-card ${highlightedEventId === evt.id ? 'event-card-highlight' : ''}`}
+              >
                 {/* Competition Highlight Banner */}
                 {(evt.banner || evt.poster) && (
                   <button
@@ -377,7 +415,7 @@ export default function EventsView({
   );
 }
 
-function EventTimeline({ entries, matches, onOpenImage, calendarFilter, setCalendarFilter }) {
+function EventTimeline({ entries, matches, onOpenImage, calendarFilter, setCalendarFilter, highlightedEventId = null }) {
   const isCalActive = isCalendarFilterActive(calendarFilter);
 
   const activityMap = useMemo(() => {
@@ -428,9 +466,9 @@ function EventTimeline({ entries, matches, onOpenImage, calendarFilter, setCalen
             <h3>{value}<span>{items.length} {items.length === 1 ? 'event' : 'events'}</span></h3>
             <ol>
               {items.map(({ event, date, deadlineOnly }) => (
-                <li key={event.id}>
+                <li key={event.id} id={`event-${event.id}`}>
                   <time dateTime={date}>{MONTH_SHORT_NAMES[Number(date.slice(5, 7)) - 1]}<b>{date.slice(-2)}</b></time>
-                  <article>
+                  <article className={highlightedEventId === event.id ? 'event-card-highlight' : undefined}>
                     {(event.banner || event.poster) && (
                       <button type="button" aria-label={`View flyer for ${event.title}`}
                         onClick={() => onOpenImage(event.poster || event.banner)}>
