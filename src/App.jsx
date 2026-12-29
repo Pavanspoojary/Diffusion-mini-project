@@ -420,14 +420,25 @@ export default function App() {
     let isMounted = true;
 
     const mergeById = (seed, remote) => {
-      const map = new Map();
+      const seedMap = new Map();
       seed.forEach((item) => {
-        if (item && item.id) map.set(item.id, item);
+        if (item && item.id) seedMap.set(item.id, item);
       });
+      const seen = new Set();
+      const merged = [];
       remote.forEach((item) => {
-        if (item && item.id) map.set(item.id, { ...map.get(item.id), ...item });
+        if (item && item.id && !seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push({ ...seedMap.get(item.id), ...item });
+        }
       });
-      return Array.from(map.values());
+      seed.forEach((item) => {
+        if (item && item.id && !seen.has(item.id)) {
+          seen.add(item.id);
+          merged.push(item);
+        }
+      });
+      return merged;
     };
 
     async function loadBackendData() {
