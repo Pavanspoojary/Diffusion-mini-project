@@ -68,6 +68,7 @@ import {
   createWebsite,
   fetchNotifications,
   createNotification,
+  markNotificationReadInDB,
   markAllNotificationsReadInDB,
   subscribeToTable,
   fetchLecturers,
@@ -1380,15 +1381,22 @@ export default function App() {
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 
-  const handleSelectNotification = (notif) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notif.id ? { ...n, unread: false } : n))
-    );
-    if (notif.type === 'event' || notif.targetNav === 'events') {
+  const handleSelectNotification = async (notif) => {
+    if (!notif) return;
+    if (notif.unread) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, unread: false } : n))
+      );
+      markNotificationReadInDB(notif.id).catch(() => {});
+    }
+    if (notif.type === 'event' || notif.type === 'attendance' || notif.targetNav === 'events') {
       setActiveNav('events');
     } else {
       setActiveNav('announcements');
     }
+    setIsHeaderHidden(false);
+    setIsBottomNavHidden(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleSendTestNotification = () => {
@@ -1613,7 +1621,12 @@ export default function App() {
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             currentUser={currentUser}
-            onBack={() => setActiveNav('announcements')}
+            onBack={() => {
+              setActiveNav('announcements');
+              setIsHeaderHidden(false);
+              setIsBottomNavHidden(false);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
             isHeaderHidden={isHeaderHidden}
             onSelectNotification={handleSelectNotification}
             onSendTestNotification={handleSendTestNotification}
