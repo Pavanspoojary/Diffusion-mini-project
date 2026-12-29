@@ -1529,6 +1529,10 @@ export default function App() {
 
   const handleToggleJoin = async (branchId) => {
     if (!memberId || !memberships || membershipBusy.current) return;
+    if (!memberships.failed && joinedCommunities.includes(branchId) && currentUser?.roleKey === 'student') {
+      showToast('Department membership is locked for students');
+      return;
+    }
     const joining = !joinedCommunities.includes(branchId);
     membershipBusy.current = true;
     ++membershipRequest.current;
