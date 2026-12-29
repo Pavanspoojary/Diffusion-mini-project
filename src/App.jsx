@@ -299,6 +299,21 @@ export default function App() {
     }
   });
 
+  const [doneNotifIds, setDoneNotifIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('college_hub_done_notifs_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('college_hub_done_notifs_v1', JSON.stringify(doneNotifIds));
+    } catch {}
+  }, [doneNotifIds]);
+
   useEffect(() => {
     try {
       localStorage.setItem('college_hub_notifs_v1', JSON.stringify(notifications));
@@ -1374,6 +1389,8 @@ export default function App() {
   };
 
   const handleMarkAllRead = async () => {
+    const allIds = notifications.map((n) => n.id);
+    setDoneNotifIds((prev) => Array.from(new Set([...prev, ...allIds])));
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
     showToast('All notifications marked as done');
     await markAllNotificationsReadInDB();
@@ -1381,6 +1398,7 @@ export default function App() {
 
   const handleMarkNotificationDone = async (notifId) => {
     if (!notifId) return;
+    setDoneNotifIds((prev) => (prev.includes(notifId) ? prev : [...prev, notifId]));
     setNotifications((prev) =>
       prev.map((n) => (n.id === notifId ? { ...n, unread: false } : n))
     );
@@ -1388,7 +1406,12 @@ export default function App() {
     await markNotificationReadInDB(notifId);
   };
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const activeNotifications = useMemo(
+    () => notifications.filter((n) => !doneNotifIds.includes(n.id)),
+    [notifications, doneNotifIds]
+  );
+
+  const unreadCount = activeNotifications.filter((n) => n.unread).length;
 
   const handleSelectNotification = async (notif) => {
     if (!notif) return;
@@ -1625,7 +1648,7 @@ export default function App() {
 
         {activeNav === 'notifications' && (
           <NotificationsView
-            notifications={notifications}
+            notifications={activeNotifications}
             onMarkAllRead={handleMarkAllRead}
             onMarkDone={handleMarkNotificationDone}
             isSidebarHidden={isSidebarHidden}
