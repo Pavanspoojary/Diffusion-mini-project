@@ -9,7 +9,6 @@ export const COMMUNITIES = [
     label: 'AI & Data Science',
     code: 'AI&DS',
     slug: 's/AI&DS',
-    members: '280 members',
     description: 'Artificial Intelligence & Data Science Community',
     avatarBg: 'linear-gradient(135deg, #7856ff, #1d9bf0)'
   },
@@ -18,7 +17,6 @@ export const COMMUNITIES = [
     label: 'AI & Machine Learning',
     code: 'AI-ML',
     slug: 's/AIML',
-    members: '240 members',
     description: 'Machine Learning, Neural Systems & Robotics',
     avatarBg: 'linear-gradient(135deg, #f91880, #ff7a00)'
   },
@@ -27,7 +25,6 @@ export const COMMUNITIES = [
     label: 'Computer Science',
     code: 'CS',
     slug: 's/CS',
-    members: '410 members',
     description: 'Computer Science, Systems & Cloud Architecture',
     avatarBg: 'linear-gradient(135deg, #00ba7c, #1d9bf0)'
   },
@@ -36,7 +33,6 @@ export const COMMUNITIES = [
     label: 'Electronics & Comm.',
     code: 'EC',
     slug: 's/EC',
-    members: '320 members',
     description: 'Electronics, VLSI Design & Embedded Systems',
     avatarBg: 'linear-gradient(135deg, #ffd400, #f91880)'
   },
@@ -45,7 +41,6 @@ export const COMMUNITIES = [
     label: 'Mechanical Engg.',
     code: 'MECH',
     slug: 's/MECH',
-    members: '190 members',
     description: 'Mechanical Engineering, CAD & Automotive Systems',
     avatarBg: 'linear-gradient(135deg, #ff7a00, #ffd400)'
   },
@@ -54,7 +49,6 @@ export const COMMUNITIES = [
     label: 'Civil Engineering',
     code: 'CIVIL',
     slug: 's/CIVIL',
-    members: '140 members',
     description: 'Structural, Environmental & Infrastructure Engineering',
     avatarBg: 'linear-gradient(135deg, #10b981, #059669)'
   }
