@@ -45,6 +45,7 @@ import {
   formatCalendarSummary,
   formatDateKeyInTimeZone,
   formatTimestampInTimeZone,
+  formatRelativeTime,
   getTimeZoneDisplayLabel
 } from '../utils/calendarUtils';
 
@@ -460,6 +461,12 @@ export default function AnnouncementFeed({
   const [confirmDeleteNotice, setConfirmDeleteNotice] = useState(null);
   const [areMobileFiltersOpen, setAreMobileFiltersOpen] = useState(false);
   const [expandedNotices, setExpandedNotices] = useState({});
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const isCalendarActive = isCalendarFilterActive(calendarFilter);
 
@@ -1088,7 +1095,9 @@ export default function AnnouncementFeed({
                     )}
                     <span className="notice-mobile-byline mobile-only" title={formatTimestampInTimeZone(item.timestamp, calendarFilter.timeZone)}>
                       <span>{item.handle || item.department}</span>
-                      {item.time && <span> · {item.time}</span>}
+                      {(item.timestamp || item.time) && (
+                        <span> · {item.timestamp ? formatRelativeTime(item.timestamp, item.time, nowTick) : item.time}</span>
+                      )}
                     </span>
                   </div>
 
@@ -1122,7 +1131,7 @@ export default function AnnouncementFeed({
                       <circle cx="12" cy="12" r="10" />
                       <polyline points="12 6 12 12 16 14" />
                     </svg>
-                    <span>{item.category || 'General'} · {item.time}</span>
+                    <span>{item.category || 'General'} · {item.timestamp ? formatRelativeTime(item.timestamp, item.time, nowTick) : item.time}</span>
                   </div>
                 </div>
 
