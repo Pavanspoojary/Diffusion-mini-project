@@ -12,6 +12,7 @@ export default function SharePost({ item, onClose }) {
   const image = ['video', 'document'].includes(item.mediaKind) ? null : sanitizeHref(item.media, { allowDataMedia: true });
   const url = shareUrlFor(item, window.location.origin);
   const message = whatsappMessage(item, url);
+  const [headline, ...lines] = message.slice(0, -url.length).trimEnd().split('\n');
   const payload = file && { files: [file], text: message };
   const canAttach = !manual && payload && navigator.share && navigator.canShare?.(payload);
   const loading = image && !file && !failed;
@@ -64,8 +65,11 @@ export default function SharePost({ item, onClose }) {
         </div>
         <div className="share-post-preview">
           {image && <img src={image} alt="Attached banner" />}
-          <strong>{message.split('\n')[0].slice(1, -1)}</strong>
-          {message.slice(message.indexOf('\n') + 2, -url.length)}
+          <strong>{headline.slice(1, -1)}</strong>
+          {lines.slice(1).map((line, index) => {
+            const label = item.event && line.match(/^\*([^*]+:)\* /);
+            return <div key={index}>{label ? <><b>{label[1]}</b> {line.slice(label[0].length)}</> : line || <br />}</div>;
+          })}
           <a href={url}>{url}</a>
         </div>
         {image && !loading && <p className="confirm-modal-desc">

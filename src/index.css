@@ -12899,7 +12899,7 @@ dialog.share-post {
 .share-post .li-post-btn svg { width: 19px; height: 19px; }
 .share-original { color: var(--text-secondary); font-size: 13px; min-height: 34px; }
 .share-post-preview {
-  max-height: 40dvh;
+  max-height: min(52dvh, 460px);
   overflow: auto;
   background: var(--bg-secondary);
   border-radius: 14px;
@@ -12917,4 +12917,5 @@ dialog.share-post {
   margin-bottom: 12px;
 }
 .share-post-preview strong { display: block; margin-bottom: 8px; }
-.share-post-preview a { text-decoration: underline; font-size: 13px; }
+.share-post-preview div + div { margin-top: 3px; }
+.share-post-preview a { display: block; margin-top: 8px; text-decoration: underline; font-size: 13px; }

@@ -6,7 +6,23 @@ export function shareUrlFor(item, origin) {
     : `${origin}/#notice-${item.id}`;
 }
 
+function eventCaption(event, url) {
+  const clean = value => value?.trim().replace(/\s+/g, ' ');
+  const time = clean(event.time);
+  const deadline = clean(event.deadline);
+  const details = [
+    ['Date', clean(event.date)],
+    [time?.toLowerCase().includes('mode') ? 'Format' : 'Time', time],
+    ['Venue', clean(event.venue)],
+    ['Register by', deadline === 'Registration open' ? null : deadline],
+    ['Host', clean(event.organizer)]
+  ];
+  const lines = details.filter(([, value]) => value).map(([label, value]) => `*${label}:* ${value}`);
+  return [`*${clean(event.title) || 'Campus event'}*`, lines.join('\n'), url].filter(Boolean).join('\n\n');
+}
+
 export function whatsappMessage(item, url) {
+  if (item.event) return eventCaption(item.event, url);
   let title = item.articleTitle?.trim().replace(/\s+/g, ' ');
   let body = (item.text || '').trim().replace(/\n{3,}/g, '\n\n');
   // Older notices include the heading in the first line.
@@ -17,13 +33,6 @@ export function whatsappMessage(item, url) {
   }
   if (title && (body === title || body.startsWith(title + '\n'))) body = body.slice(title.length).trim();
 
-  if (item.event) {
-    const { date, time, venue, deadline, organizer } = item.event;
-    const schedule = [date, time].filter(Boolean).join(' · ');
-    const registration = deadline && deadline !== 'Registration open' ? `Register by ${deadline}` : '';
-    body = [schedule, venue, registration].filter(Boolean).join('\n');
-    return [`*${title || item.event.title}*`, body, [organizer, url].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
-  }
   const branches = parseBranchList(item.branch);
   const author = item.author?.trim();
   const credit = author && !body.toLowerCase().includes(author.toLowerCase()) ? author : '';

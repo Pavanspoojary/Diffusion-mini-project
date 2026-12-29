@@ -21,7 +21,7 @@ test('event captions prioritize schedule, venue and deadline', () => {
   const event = { title: 'Workshop', date: 'Jan 12', time: '9 AM', venue: 'Lab', deadline: 'Jan 10', organizer: 'IEEE' };
   const saved = { isSavedEvent: true, eventId: 'e2', event };
   assert.equal(whatsappMessage(saved, shareUrlFor(saved, origin)),
-    '*Workshop*\n\nJan 12 · 9 AM\nLab\nRegister by Jan 10\n\nIEEE\nhttps://hub.example/events#event-e2');
+    '*Workshop*\n\n*Date:* Jan 12\n*Time:* 9 AM\n*Venue:* Lab\n*Register by:* Jan 10\n*Host:* IEEE\n\nhttps://hub.example/events#event-e2');
 });
 
 test('uploaded image data becomes a file and non-image responses are rejected', async () => {
@@ -29,4 +29,10 @@ test('uploaded image data becomes a file and non-image responses are rejected', 
   assert.equal(file.type, 'image/png');
   assert.equal(file.size, 8);
   await assert.rejects(bannerFile('data:text/html,NotFound'), /Unsupported image/);
+});
+
+test('event notices keep multiline details tidy and omit missing fields', () => {
+  const event = { title: 'Demo\n Workshop', time: 'Hybrid Mode', venue: 'Lab\n  B', deadline: 'Registration open' };
+  assert.equal(whatsappMessage({ event, text: 'Duplicate schedule' }, url),
+    `*Demo Workshop*\n\n*Format:* Hybrid Mode\n*Venue:* Lab B\n\n${url}`);
 });
