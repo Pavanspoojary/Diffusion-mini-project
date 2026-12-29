@@ -41,7 +41,7 @@ export default function AttendanceAdminView({
     [events]
   );
 
-  const [qrType, setQrType] = useState('entry'); // 'entry' | 'exit'
+  const [selectedPhase, setQrType] = useState('entry'); // 'entry' | 'exit'
   const qrCanvas = useRef(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [rosterQuery, setRosterQuery] = useState('');
@@ -56,6 +56,9 @@ export default function AttendanceAdminView({
     [internalEvents, selectedEventId]
   );
 
+  const windowInfo = event?.attendanceWindow;
+  const exitOnly = Boolean(windowInfo?.entry && !windowInfo.exit);
+  const qrType = exitOnly ? 'exit' : selectedPhase;
   const activeCode = event ? getEventAttendanceCode(event, qrType) : '';
 
   useLayoutEffect(() => {
@@ -228,13 +231,14 @@ export default function AttendanceAdminView({
                 setQrType('entry');
                 onSelectEvent(id);
               }} />
+              <small role="status">{windowInfo?.message}</small>
               {student ? (
                 <div className="attendance-personal">
                   <strong>{record?.status || 'Not checked in'}</strong>
                   <p>{record ? 'Entry · ' + record.checkIn : 'Scan the entry QR or enter the six-digit code on campus.'}</p>
                   {record?.status === 'Completed'
                     ? <p>Exit · {record.checkOut}</p>
-                    : <button className="attendance-action-btn primary" onClick={() => onScan(event)}>
+                    : <button className="attendance-action-btn primary" disabled={Boolean(record ? windowInfo?.exit : windowInfo?.entry)} onClick={() => onScan(event)}>
                         {record ? 'Check out' : 'Check in'} · Scan QR or enter code
                       </button>}
                 </div>
@@ -243,6 +247,7 @@ export default function AttendanceAdminView({
                 <button
                   type="button"
                   role="tab"
+                  disabled={exitOnly}
                   aria-selected={qrType === 'entry'}
                   className={`attendance-phase-btn ${qrType === 'entry' ? 'active' : ''}`}
                   onClick={() => { setCopiedCode(false); setQrType('entry'); }}

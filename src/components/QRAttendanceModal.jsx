@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
 import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy, IconPin } from './Icons';
 import { sanitizeHref } from '../utils/urlUtils';
+import { attendanceStatus } from '../utils/eventTimeline';
 import AttendancePicker from './AttendancePicker';
 import { verifyCampusGeofence, SMVITM_CAMPUS_RADIUS_METERS, SMVITM_MAPS_URL } from '../utils/campusLocation';
 import { getEventAttendanceCode, buildAttendanceQrPayload } from '../utils/attendanceUtils';
@@ -98,6 +99,8 @@ export default function QRAttendanceModal({
     }
   };
 
+  useEffect(() => () => { stopScannerSafely(); }, []);
+
   // Close cleanup
   useEffect(() => {
     if (!isOpen) {
@@ -110,14 +113,18 @@ export default function QRAttendanceModal({
     }
   }, [isOpen]);
 
-  if (!isOpen || !event) return null;
-
   const canCoordinate = currentUser?.roleKey !== 'student';
   const isCoordinator = canCoordinate && mode === 'coordinator';
   const normalizedUserUsn = String(currentUser?.usn || '').trim().toUpperCase();
   const findUserAttendance = (targetEvt) =>
     targetEvt?.attendance?.find((a) => String(a.usn || '').trim().toUpperCase() === normalizedUserUsn);
   const existingAttendance = findUserAttendance(event);
+  const blocked = event?.attendanceWindow?.[existingAttendance?.checkIn ? 'exit' : 'entry'];
+  useEffect(() => {
+    if (blocked && isCameraActive) stopScannerSafely();
+  }, [blocked, isCameraActive]);
+
+  if (!isOpen || !event) return null;
 
   // Shared check-in / check-out validator + campus geofence gate
   const completeAttendanceVerification = async (targetEvent, detectedType) => {
@@ -133,6 +140,13 @@ export default function QRAttendanceModal({
       return false;
     }
 
+    const reason = attendanceStatus(targetEvent)[detectedType];
+    if (reason) {
+      await stopScannerSafely();
+      setScanStep('error');
+      setScanError(reason);
+      return false;
+    }
     const targetExisting = findUserAttendance(targetEvent);
     if (detectedType === 'entry' && targetExisting?.checkIn) {
       setScanError(`Entry Check-In already recorded at ${targetExisting.checkIn}.`);
@@ -166,7 +180,7 @@ export default function QRAttendanceModal({
     setLocationInfo({ inside: true, formattedDistance: geo.formattedDistance });
 
     const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
     const newRecord = {
       usn: normalizedUserUsn || currentUser.usn,
       name: currentUser.name,
@@ -176,6 +190,11 @@ export default function QRAttendanceModal({
     };
 
     const saveResult = await onRecordAttendance(targetEvent.id, newRecord);
+    if (!saveResult?.ok && !saveResult?.recordedLocally) {
+      setScanStep('error');
+      setScanError(saveResult?.error || 'Could not record attendance.');
+      return false;
+    }
     setScanResult({
       ...newRecord,
       actionType: detectedType,
@@ -432,6 +451,7 @@ export default function QRAttendanceModal({
               setScanStep('idle');
             }} />
 
+          <small role="status">{event.attendanceWindow?.message}</small>
           {/* Coordinator Mode */}
           {isCoordinator ? (
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -641,7 +661,7 @@ export default function QRAttendanceModal({
                     <IconCheck style={{ width: 24, height: 24 }} />
                   </div>
                   <h4 style={{ fontSize: 16, fontWeight: 800, color: '#00ba7c' }}>
-                    Attendance Verified Successfully
+                    {scanResult.synced ? 'Attendance verified' : 'Saved on this device only'}
                   </h4>
                   <div style={{ marginTop: 10, fontSize: 14, color: 'var(--text-primary)', lineHeight: '20px' }}>
                     <div><strong>Student:</strong> {currentUser.name} ({scanResult.usn})</div>
@@ -668,7 +688,7 @@ export default function QRAttendanceModal({
               )}
 
               {/* Active Camera Viewfinder */}
-              {scanStep !== 'success' && existingAttendance?.status !== 'Completed' && (
+              {!blocked && scanStep !== 'success' && existingAttendance?.status !== 'Completed' && (
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                   <div className="qr-scanner-wrapper">
                     {/* Viewfinder container always exists for Html5Qrcode to attach */}

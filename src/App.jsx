@@ -1,6 +1,6 @@
 // sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
-import { partitionEvents } from './utils/eventTimeline';
+import { attendanceStatus, partitionEvents } from './utils/eventTimeline';
 import { supabase } from './lib/supabase';
 import { parseCollegeEmail, canAccessCommunity, parseBranchList } from './utils/collegeAuth';
 import { cleanInstagramUrl } from './utils/urlUtils';
@@ -1056,6 +1056,10 @@ export default function App() {
       return { ok: false, error: 'Authenticated campus account is required.' };
     }
 
+    const target = events.find(item => item.id === eventId);
+    const phase = record.status === 'Completed' ? 'exit' : 'entry';
+    const reason = attendanceStatus(target)[phase];
+    if (reason) return { ok: false, error: reason };
     const dbResult = await recordAttendanceInDB(eventId, record);
 
     setEvents((prev) =>
@@ -1111,7 +1115,7 @@ export default function App() {
     });
 
     await createNotification(newNotif);
-    return dbResult;
+    return { ...dbResult, recordedLocally: true };
   };
 
   const handleCreateEvent = async (eventData) => {
