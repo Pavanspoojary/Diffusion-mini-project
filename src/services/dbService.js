@@ -25,7 +25,10 @@ function mapAnnouncementFromDB(row, userLikedSet = new Set(), userBookmarkedSet 
     branch: row.branch || 'ALL',
     category: row.category || 'Academic',
     isImportant: Boolean(row.is_important ?? row.isImportant),
-    time: row.time || 'Just now',
+    time: formatRelativeNotifTime(
+      row.timestamp || row.created_at,
+      row.time || 'Just now'
+    ),
     timestamp: row.timestamp || (row.created_at ? new Date(row.created_at).getTime() : Date.now()),
     articleTitle: row.article_title || row.articleTitle || null,
     text: row.text || '',
