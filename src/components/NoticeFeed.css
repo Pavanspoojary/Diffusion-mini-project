@@ -100,12 +100,53 @@
   .notice-feed .feed-filter-bar:not(.notice-filters-collapsed) {
     overflow: visible !important;
     flex-wrap: wrap !important;
+    container-type: inline-size;
   }
 
   .notice-feed .feed-filter-group {
-    flex-wrap: wrap !important;
-    flex-shrink: 1;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+    width: 100%;
+  }
+
+  .notice-feed .feed-filter-group .feed-filter-btn {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+    padding-inline: 6px;
+  }
+
+  .notice-feed .feed-filter-group .feed-filter-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notice-feed .feed-filter-group .feed-filter-clear-x {
+    color: inherit;
+    background: transparent;
+  }
+
+  @container (max-width: 590px) {
+    .notice-feed .feed-filter-group {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.45fr);
+    }
+
+    .feed-filter-group .feed-filter-label {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    .feed-filter-group .feed-filter-btn {
+      min-height: 38px;
+      gap: 4px;
+    }
+  }
+
+  @container (max-width: 335px) {
+    .feed-filter-group .highlighted .feed-filter-icon,
+    .feed-filter-group .feed-filter-arrow {
+      display: none;
+    }
   }
 
   .notice-feed .posts-feed {

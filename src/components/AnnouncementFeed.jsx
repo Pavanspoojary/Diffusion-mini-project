@@ -850,20 +850,20 @@ export default function AnnouncementFeed({
                 onChange={setCalendarFilter}
                 activityMap={activityMap}
               />
-              {(activeCategory !== 'All' || isCalendarActive) && (
-                <button
-                  type="button"
-                  className="feed-filter-clear-btn"
-                  onClick={() => {
-                    setActiveCategory('All');
-                    setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone));
-                  }}
-                  title="Reset active filters"
-                >
-                  Clear filter
-                </button>
-              )}
             </div>
+            {(activeCategory !== 'All' || isCalendarActive) && (
+              <button
+                type="button"
+                className="feed-filter-clear-btn"
+                onClick={() => {
+                  setActiveCategory('All');
+                  setCalendarFilter(createDefaultCalendarFilter(calendarFilter.timeZone));
+                }}
+                title="Reset active filters"
+              >
+                Clear filter
+              </button>
+            )}
             {(activeCategory !== 'All' || isCalendarActive) && (
               <span className="feed-filter-count">
                 {filteredAnnouncements.length} {filteredAnnouncements.length === 1 ? 'notice' : 'notices'}
