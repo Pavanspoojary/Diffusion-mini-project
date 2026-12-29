@@ -6,13 +6,8 @@ export function getEventAttendanceCode(evt, type = 'entry') {
     hash ^= seed.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  const suffix = (hash >>> 0)
-    .toString(36)
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .padStart(4, '0')
-    .slice(-4);
-  return `${type === 'exit' ? 'EX' : 'IN'}${suffix}`;
+  // Separate ranges guarantee distinct entry and exit codes for every event.
+  return String((type === 'exit' ? 550000 : 100000) + (hash >>> 0) % 450000);
 }
 
 export function buildAttendanceQrPayload(evt, type = 'entry') {

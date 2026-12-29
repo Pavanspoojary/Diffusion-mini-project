@@ -239,7 +239,7 @@ export default function AttendanceAdminView({
               {student ? (
                 <div className="attendance-personal">
                   <strong>{record?.status || 'Not checked in'}</strong>
-                  <p>{record ? 'Entry · ' + record.checkIn : 'Scan the entry QR or enter the six-character code on campus.'}</p>
+                  <p>{record ? 'Entry · ' + record.checkIn : 'Scan the entry QR or enter the six-digit code on campus.'}</p>
                   {record?.status === 'Completed'
                     ? <p>Exit · {record.checkOut}</p>
                     : <button className="attendance-action-btn primary" onClick={() => onScan(event)}>

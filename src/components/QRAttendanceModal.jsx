@@ -344,35 +344,17 @@ export default function QRAttendanceModal({
   const handleVerifyManualCode = async (e) => {
     e.preventDefault();
     setScanError('');
-    const normalized = manualCode.trim().toUpperCase();
-    if (!normalized) {
-      setScanError('Please enter the 6-character attendance code provided by the coordinator.');
+    if (!/^\d{6}$/.test(manualCode)) {
+      setScanError('Enter the six-digit attendance code.');
+      return;
+    }
+    const phase = ['entry', 'exit'].find(type => getEventAttendanceCode(event, type) === manualCode);
+    if (!phase) {
+      setScanError('Code does not match this event. Check the event and try again.');
       return;
     }
 
-    const candidates = internalEvents.length > 0 ? internalEvents : (event ? [event] : []);
-    let matchedEvent = null;
-    let detectedType = null;
-
-    for (const candidate of candidates) {
-      if (getEventAttendanceCode(candidate, 'entry') === normalized) {
-        matchedEvent = candidate;
-        detectedType = 'entry';
-        break;
-      }
-      if (getEventAttendanceCode(candidate, 'exit') === normalized) {
-        matchedEvent = candidate;
-        detectedType = 'exit';
-        break;
-      }
-    }
-
-    if (!matchedEvent || !detectedType) {
-      setScanError('Invalid attendance code. Check with your event coordinator and try again.');
-      return;
-    }
-
-    const ok = await completeAttendanceVerification(matchedEvent, detectedType);
+    const ok = await completeAttendanceVerification(event, phase);
     if (ok) {
       setManualCode('');
     }
@@ -500,7 +482,7 @@ export default function QRAttendanceModal({
               </div>
 
               <span className="qr-helper-text">
-                Students can scan this QR with their camera or enter the 6-character code above.
+                Students can scan this QR with their camera or enter the six-digit code above.
               </span>
 
               {/* Attendance Roster Summary */}
@@ -796,13 +778,14 @@ export default function QRAttendanceModal({
                     <input
                       type="text"
                       className="qr-code-entry-input"
-                      placeholder="Enter code (e.g. IN4K9P)"
+                      placeholder="Enter 6 digits"
+                      inputMode="numeric"
                       value={manualCode}
                       onChange={(e) => {
-                        setManualCode(e.target.value.toUpperCase());
+                        setManualCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                         if (scanError) setScanError('');
                       }}
-                      maxLength={24}
+                      maxLength={6}
                       autoComplete="off"
                       aria-label="Attendance code"
                     />
