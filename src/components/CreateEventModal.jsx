@@ -1,216 +1,103 @@
-// sloppy-allow-file: WORD_BUDGET_EXCEEDED
 import React, { useState, useEffect, useRef } from 'react';
-import { IconClose, IconMedia } from './Icons';
-import { eventDates } from '../utils/eventTimeline';
-import { sanitizeHref } from '../utils/urlUtils';
+import { IconClose, IconMedia, IconPin, IconQR, IconExternal, IconCalendar } from './Icons';
+import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
 import { SMVITM_CAMPUS_LABEL, SMVITM_MAPS_URL } from '../utils/campusLocation';
+import './CreateEventModal.css';
 
-export default function CreateEventModal({
-  isOpen,
-  onClose,
-  currentUser,
-  onCreateEvent
-}) {
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState('internal');
-  const [organizer, setOrganizer] = useState(currentUser.department || 'Dept. of AI&DS');
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [venue, setVenue] = useState('');
-  const [deadline, setDeadline] = useState('');
-  const [description, setDescription] = useState('');
-  const [poster, setPoster] = useState('');
-  const [banner, setBanner] = useState('');
-  const [link, setLink] = useState('');
+const formatDate = value => new Date(value + 'T12:00:00').toLocaleDateString('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric'
+});
+const formatTime = value => new Date('2000-01-01T' + value).toLocaleTimeString('en-US', {
+  hour: 'numeric', minute: '2-digit'
+});
+
+export default function CreateEventModal({ onClose, currentUser, onCreateEvent }) {
   const dialogRef = useRef(null);
   const posterInputRef = useRef(null);
+  const [type, setType] = useState('internal');
+  const [date, setDate] = useState('');
+  const [deadline, setDeadline] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [multi, setMulti] = useState(false);
+  const [allDay, setAllDay] = useState(false);
+  const [poster, setPoster] = useState('');
+  const [banner, setBanner] = useState('');
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState('');
+  const campus = type === 'internal';
 
-  useEffect(() => {
-    if (isOpen) {
-      setTitle('');
-      setType('internal');
-      setOrganizer(currentUser.department || 'Dept. of AI&DS');
-      setDate('');
-      setTime('');
-      setVenue('');
-      setDeadline('');
-      setDescription('');
-      setPoster('');
-      setBanner('');
-      setLink('');
-      if (dialogRef.current && !dialogRef.current.open) {
-        dialogRef.current.showModal();
-      }
-    } else if (dialogRef.current && dialogRef.current.open) {
-      dialogRef.current.close();
-    }
-  }, [isOpen, currentUser.department]);
+  useEffect(() => { dialogRef.current.showModal(); }, []);
 
-  if (!isOpen) return null;
-
-  const handleSubmit = (e) => {
+  function handleSubmit(e) {
     e.preventDefault();
-    if (currentUser?.roleKey === 'student') return;
-    if (!title.trim() || !date.trim()) return;
-
-    const safeLink = sanitizeHref(link.trim());
+    if (currentUser.roleKey === 'student' || reading) return;
+    const data = new FormData(e.currentTarget);
+    const field = name => String(data.get(name) || '').trim();
+    const end = field('endDate');
+    const startTime = field('startTime');
+    const endTime = field('endTime');
+    const cutoff = field('cutoff');
+    const link = field('link');
+    if (deadline === (end || date) && endTime && cutoff > endTime)
+      return setError('Registration must close before the event ends.');
+    if (!field('title')) return setError('Enter an event title.');
+    if (link && !/^https?:\/\//i.test(link)) return setError('Use an http or https registration link.');
+    if ((!end || end === date) && endTime && endTime <= startTime)
+      return setError('Choose a later end time or add an end date for an overnight event.');
 
     onCreateEvent({
-      title: title.trim(),
-      type,
-      organizer: organizer.trim(),
-      date: date.trim(),
-      time: time.trim() || 'All day',
-      venue: type === 'internal' ? SMVITM_CAMPUS_LABEL : venue.trim() || 'Venue TBA',
-      locationUrl: type === 'internal' ? SMVITM_MAPS_URL : null,
-      deadline: deadline.trim() || 'Registration open',
-      description: description.trim(),
-      poster: poster || null,
-      banner: banner || null,
-      link: safeLink || (type === 'internal' ? 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor' : null)
+      type, title: field('title'), organizer: field('organizer') || currentUser.name,
+      date: end && end !== date ? formatDate(date) + ' – ' + formatDate(end) : formatDate(date),
+      time: startTime ? [startTime, endTime].filter(Boolean).map(formatTime).join(' – ') : 'All day',
+      venue: campus ? SMVITM_CAMPUS_LABEL : field('venue') || 'Venue TBA',
+      locationUrl: campus ? SMVITM_MAPS_URL : null,
+      deadline: deadline ? formatDate(deadline) + (cutoff ? ' ' + formatTime(cutoff) : '') : 'Registration open',
+      description: field('description'), poster: poster || null, banner: banner || null,
+      link: link || (campus ? INTERNAL_GOOGLE_FORM_URL : null)
     });
-
     onClose();
-  };
+  }
 
   return (
-    <dialog
-      ref={dialogRef}
-      closedby="any"
-      className="x-modal"
-      onClose={onClose}
-    >
-      <div className="modal-dialog-content">
-        <div className="modal-header">
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
-            <IconClose />
-          </button>
-          <span style={{ fontWeight: 700, fontSize: 16 }}>Create New Event</span>
-          <div style={{ width: 36 }} />
-        </div>
-
-        <form onSubmit={handleSubmit} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <label style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>
-              Event Type:
-              <select
-                className="select-chip"
-                style={{ width: '100%', marginTop: 4, padding: 8 }}
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-              >
-                <option value="internal">On Campus Event (QR Attendance)</option>
-                <option value="external">External Competition</option>
-              </select>
-            </label>
+    <dialog ref={dialogRef} className="x-modal event-editor" aria-labelledby="event-heading" onClose={onClose}>
+      <form onSubmit={handleSubmit} onInput={() => setError('')}>
+        <header>
+          <h2 id="event-heading"><IconCalendar />Create event</h2>
+          <button type="button" onClick={onClose} aria-label="Close dialog"><IconClose /></button>
+        </header>
+        <div className="event-fields">
+          <div className="event-kind" role="group" aria-label="Event type">
+            <button type="button" aria-pressed={campus} onClick={() => setType('internal')}><IconQR />On campus</button>
+            <button type="button" aria-pressed={!campus} onClick={() => setType('external')}><IconExternal />External</button>
           </div>
+          {campus ? <div className="event-location">
+            <a href={SMVITM_MAPS_URL} target="_blank" rel="noopener noreferrer"><IconPin />{SMVITM_CAMPUS_LABEL} ↗</a>
+            <small>QR attendance enabled</small>
+          </div> : <label>Venue<input name="venue" placeholder="Location or online platform" /></label>}
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>
-            Event Title:
-            <input
-              type="text"
-              required
-              placeholder="e.g. Workshop on Edge AI & Robotics"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-            />
-          </label>
+          <label>Event title<input required name="title" placeholder="e.g. Robotics workshop" /></label>
+          <label>Organizer<input name="organizer" defaultValue={currentUser.department || currentUser.name} /></label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-            <label style={{ fontSize: 13, fontWeight: 700 }}>
-              Date:
-              <input
-                type="text"
-                required
-                placeholder="e.g. Nov 15, 2026"
-                value={date}
-                onChange={(e) => {
-                  setDate(e.target.value);
-                  e.target.setCustomValidity(eventDates(e.target.value) ? '' : 'Use a date like Nov 15, 2026 or Nov 15 - 16, 2026.');
-                }}
-                className="search-input"
-                style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-              />
-            </label>
-            <label style={{ fontSize: 13, fontWeight: 700 }}>
-              Time:
-              <input
-                type="text"
-                placeholder="e.g. 09:30 AM - 04:30 PM"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="search-input"
-                style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-              />
-            </label>
+          <div className="event-when">
+            <strong>Schedule <small>IST</small></strong>
+            <label><input type="checkbox" checked={multi} onChange={e => { setMulti(e.target.checked); setEndDate(''); }} />Multi-day</label>
+            <label><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} />All day</label>
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-            <label style={{ fontSize: 13, fontWeight: 700 }}>
-              Venue:
-              <input
-                type="text"
-                placeholder={type === 'internal' ? SMVITM_CAMPUS_LABEL : 'e.g. City Convention Center'}
-                value={type === 'internal' ? SMVITM_CAMPUS_LABEL : venue}
-                readOnly={type === 'internal'}
-                onChange={(e) => setVenue(e.target.value)}
-                className="search-input"
-                style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-              />
-              {type === 'internal' && (
-                <a
-                  href={SMVITM_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'inline-block', marginTop: 4, fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'underline' }}
-                >
-                  View SMVITM on Google Maps ↗
-                </a>
-              )}
-            </label>
-            <label style={{ fontSize: 13, fontWeight: 700 }}>
-              Registration Deadline:
-              <input
-                type="text"
-                placeholder="e.g. Nov 12, 2026 5:00 PM"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="search-input"
-                style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-              />
-            </label>
+          <div className="event-row">
+            <label>{multi ? 'Start date' : 'Date'}<input required type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+            {multi && <label>End date<input required name="endDate" type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>}
+            {!multi && !allDay && <TimeFields />}
           </div>
-
-          <label style={{ fontSize: 13, fontWeight: 700 }}>
-            Description & Instructions:
-            <textarea
-              rows={3}
-              placeholder="Provide event details, eligibility, prerequisites..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)', resize: 'none' }}
-            />
-          </label>
-
-          <label style={{ fontSize: 13, fontWeight: 700 }}>
-            {type === 'internal' ? 'Google Form Registration URL:' : 'Official Registration URL:'}
-            <input
-              type="url"
-              placeholder={type === 'internal' ? 'https://forms.gle/...' : 'https://...'}
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              className="search-input"
-              style={{ width: '100%', marginTop: 4, padding: 8, borderRadius: 8, border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-primary)' }}
-            />
-          </label>
-
+          {multi && !allDay && <div className="event-row"><TimeFields /></div>}
+          <div className="event-row">
+            <label>Registration deadline<input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} max={endDate || date} /></label>
+            <label>Closing time<input type="time" name="cutoff" disabled={!deadline} /></label>
+          </div>
+          {campus
+            ? <a className="event-form-link" href={INTERNAL_GOOGLE_FORM_URL} target="_blank" rel="noopener noreferrer">College registration form <IconExternal /></a>
+            : <label>Registration link<input name="link" type="url" placeholder="https://" /></label>}
+          <label>Description<textarea name="description" rows={3} placeholder="Who can join, what to bring, and how to prepare" /></label>
           <div>
-            <span style={{ fontSize: 13, fontWeight: 700, display: 'block', marginBottom: 6 }}>
-              Event Poster (Optional):
-            </span>
             <input
               type="file"
               ref={posterInputRef}
@@ -219,14 +106,22 @@ export default function CreateEventModal({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {
+                  e.target.value = '';
+                  setReading(true);
+                  setError('');
                   const reader = new FileReader();
+                  const failed = () => {
+                    setReading(false);
+                    setError('Could not read this poster. Choose another image.');
+                  };
+                  reader.onerror = failed;
                   reader.onload = (ev) => {
                     const dataUrl = ev.target.result;
-                    setPoster(dataUrl);
-
-                    // Automatically generate a sleek 16:6 hero banner from the graphic region
                     const img = new Image();
+                    img.onerror = failed;
                     img.onload = () => {
+                      setPoster(dataUrl);
+                      setReading(false);
                       try {
                         const canvas = document.createElement('canvas');
                         canvas.width = 1200;
@@ -253,69 +148,30 @@ export default function CreateEventModal({
               }}
             />
             {poster ? (
-              <div style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', maxHeight: 180, border: '1px solid var(--border-color)' }}>
-                <img src={banner || poster} alt="Event banner preview" style={{ width: '100%', maxHeight: 180, objectFit: 'cover', display: 'block' }} />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPoster('');
-                    setBanner('');
-                  }}
-                  style={{
-                    position: 'absolute',
-                    top: 8,
-                    right: 8,
-                    background: 'rgba(0,0,0,0.65)',
-                    color: '#fff',
-                    borderRadius: '50%',
-                    width: 28,
-                    height: 28,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
-                  title="Remove poster"
-                >
-                  <IconClose style={{ width: 16, height: 16 }} />
-                </button>
+              <div className="event-art">
+                <img src={banner || poster} alt="Event banner preview" />
+                <button type="button" aria-label="Remove poster" onClick={() => { setPoster(''); setBanner(''); }}><IconClose /></button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => posterInputRef.current?.click()}
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: 8,
-                  border: '1px dashed var(--border-color)',
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8
-                }}
-              >
-                <IconMedia style={{ width: 18, height: 18 }} />
-                <span>Upload Event Poster from device</span>
+              <button type="button" className="event-upload" disabled={reading} onClick={() => posterInputRef.current.click()}>
+                <IconMedia />{reading ? 'Reading image…' : 'Add event poster'} <small>Optional</small>
               </button>
             )}
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>
-            <button type="button" onClick={onClose} className="btn-primary-post" style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border-color)' }}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary-post">
-              Publish Event
-            </button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <footer>
+          {error ? <small role="alert">{error}</small> : <small>Publishes to Events and Notices</small>}
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="submit" disabled={reading}>Publish event</button>
+        </footer>
+      </form>
     </dialog>
   );
+}
+
+function TimeFields() {
+  return <>
+    <label>Starts<input required name="startTime" type="time" /></label>
+    <label>Ends<input name="endTime" type="time" /></label>
+  </>;
 }

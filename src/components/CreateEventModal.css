@@ -1,0 +1,106 @@
+dialog.x-modal.event-editor {
+  max-width: 620px;
+  border-radius: 22px;
+  background: var(--card-bg);
+  box-shadow: 0 20px 70px #0003;
+}
+.event-editor form {
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 890px);
+  font-size: 13px;
+  font-weight: 600;
+}
+.event-editor :is(header, footer, h2, button, a), .event-when, .event-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.event-editor header, .event-editor footer {
+  flex: none;
+  padding: 14px 24px;
+  justify-content: space-between;
+}
+.event-editor header { border-bottom: 1px solid var(--border-color); }
+.event-editor h2 { margin: 0; font-size: 20px; letter-spacing: -.5px; }
+.event-editor svg { width: 18px; height: 18px; flex: none; }
+.event-editor button {
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  min-height: 38px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.event-editor header button, .event-art button { width: 38px; border-radius: 50%; background: var(--bg-secondary); }
+.event-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 24px;
+}
+.event-kind, .event-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.event-kind { padding: 4px; gap: 4px; border-radius: 15px; background: var(--bg-secondary); }
+.event-kind button[aria-pressed=true], .event-editor button[type=submit] {
+  background: var(--accent-color);
+  color: var(--accent-ink, white);
+}
+.event-editor button:hover { opacity: .82; }
+.event-editor small { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.event-location { justify-content: space-between; flex-wrap: wrap; }
+.event-editor a { color: inherit; font-size: 12px; gap: 5px; width: fit-content; }
+.event-editor a:hover { text-decoration: underline; }
+.event-editor a svg { width: 15px; height: 15px; }
+.event-fields label { display: grid; min-width: 0; gap: 6px; }
+.event-fields :is(input:not([type=checkbox]), textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 41px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.event-editor :focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+html[data-theme=dark] .event-editor input { color-scheme: dark; }
+.event-when { border-top: 1px solid var(--border-color); padding-top: 15px; gap: 14px; }
+.event-when strong { margin-right: auto; font-size: 14px; }
+.event-when label { display: flex; align-items: center; cursor: pointer; }
+.event-when input { accent-color: var(--accent-color); width: 16px; height: 16px; }
+.event-upload { width: 100%; border: 1px dashed var(--text-secondary); padding: 16px; }
+.event-art { position: relative; }
+.event-art img { display: block; width: 100%; border-radius: 12px; }
+.event-art button { position: absolute; top: 8px; right: 8px; background: #000b; color: white; }
+.event-editor footer { border-top: 1px solid var(--border-color); }
+.event-editor footer small { margin-right: auto; }
+.event-editor [role=alert] { color: #d64148; }
+.event-editor footer button { border-radius: 24px; padding: 0 17px; white-space: nowrap; }
+.event-editor footer button[type=button] { border: 1px solid var(--border-color); }
+@media (max-width: 768px) {
+  .event-editor form { height: 100%; max-height: 100dvh; }
+  .event-editor header { padding-top: calc(10px + env(safe-area-inset-top)); }
+  .event-editor footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .event-fields { flex: 1; align-content: start; }
+  .event-editor header, .event-editor footer, .event-fields { padding-inline: 16px; }
+  .event-fields :is(input:not([type=checkbox]), textarea) { font-size: 16px; }
+}
+@media (max-width: 520px) {
+  .event-row { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-row label:only-child, .event-row label:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  .event-editor footer { flex-wrap: wrap; justify-content: flex-end; }
+  .event-editor footer small { width: 100%; }
+  .event-when { gap: 8px; }
+}

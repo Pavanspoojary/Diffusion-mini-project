@@ -1915,7 +1915,6 @@ export default function App() {
 
         {isCreateEventOpen && (
           <CreateEventModal
-            isOpen={isCreateEventOpen}
             onClose={() => setIsCreateEventOpen(false)}
             currentUser={currentUser}
             onCreateEvent={handleCreateEvent}

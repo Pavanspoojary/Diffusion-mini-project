@@ -40,3 +40,10 @@ test('cached Hyderabad hackfest stays outside campus attendance', () => {
   assert.deepEqual(active[0].attendance, []);
   assert.equal(cached.attendance.length, 1);
 });
+
+test('event editor dates and time ranges use campus time across years', () => {
+  const item = { date: 'Dec 31, 2026 – Jan 1, 2027', time: '9:30 PM – 1:00 AM', deadline: 'Dec 31, 2026 6:00 PM' };
+  const result = partitionEvents([item], at('2026-12-31T18:00'));
+  assert.equal(result.active[0].registrationClosed, true);
+  assert.equal(result.nextChange, at('2027-01-01T01:00'));
+});
