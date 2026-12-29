@@ -1713,8 +1713,11 @@ html[data-theme="dark"] .calendar-filter-backdrop {
    ========================================================================== */
 
 .community-hero {
-  border-bottom: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
   background-color: var(--bg-primary);
+  margin-bottom: 4px;
 }
 
 .community-hero-banner {
