@@ -11,6 +11,7 @@ import { registrationLink } from './utils/urlUtils';
 import { eventNotice } from './utils/eventNotice';
 import AnnouncementFeed from './components/AnnouncementFeed';
 import AuthPage from './components/AuthPage';
+import CheckoutReminder from './components/CheckoutReminder';
 import Toast from './components/Toast';
 import RouteLoadingSkeleton from './components/RouteLoadingSkeleton';
 
@@ -1882,6 +1883,20 @@ export default function App() {
         joinedCommunities={joinedCommunities}
         currentUser={currentUser}
       />
+
+      {collegeAccess.roleKey === 'student' && currentUser.id === supabaseUser.id &&
+        !qrModal.isOpen && !isMobileDrawerOpen && !isDisplayOpen && !isPwaModalOpen && !lightboxImg && (
+          <CheckoutReminder
+            key={currentUser.id}
+            events={activeEvents}
+            student={currentUser}
+            onCheckout={event => {
+              setAttendanceEventId(event.id);
+              setActiveNav('attendance');
+              setQrModal({ isOpen: true, event, mode: 'student' });
+            }}
+          />
+        )}
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav

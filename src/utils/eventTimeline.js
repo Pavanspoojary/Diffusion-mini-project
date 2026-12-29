@@ -90,3 +90,30 @@ export function partitionEvents(events, now) {
   past.sort((a, b) => b.date.localeCompare(a.date) || b.ends - a.ends);
   return { active, past, nextChange };
 }
+
+// Only the most recent threshold matters when the app resumes or a student checks in late.
+export function checkoutSchedule(events, usn, now) {
+  const due = [];
+  let next = Infinity;
+  if (!usn) return { due, next };
+  for (const event of events) {
+    const window = event.attendanceWindow;
+    if (!window || window.exit || now >= window.until) continue;
+    const record = event.attendance?.find(row => row.usn?.trim().toUpperCase() === usn.trim().toUpperCase());
+    if (!record?.checkIn || record.status !== 'Checked In' ||
+        (record.checkOut && record.checkOut !== 'In Progress' && record.checkOut !== '—')) continue;
+    const { until } = window;
+    next = Math.min(next, until);
+    let stage;
+    for (const minutes of [60, 30, 10]) {
+      const at = until - minutes * 60000;
+      if (at > now) {
+        next = Math.min(next, at);
+        break;
+      }
+      stage = minutes;
+    }
+    if (stage) due.push({ event, until, stage });
+  }
+  return { due: due.sort((a, b) => a.until - b.until), next };
+}

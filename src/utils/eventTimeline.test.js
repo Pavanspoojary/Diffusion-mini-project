@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attendanceStatus, partitionEvents } from './eventTimeline.js';
+import { attendanceStatus, partitionEvents, checkoutSchedule } from './eventTimeline.js';
 
 const event = { date: 'Nov 07, 2026', time: '10:00 AM - 04:30 PM', deadline: 'Nov 06, 2026 05:00 PM' };
 const at = time => Date.parse(time + '+05:30');
@@ -80,4 +80,26 @@ test('attendance follows IST across midnight and multi-day schedules', () => {
   }
   assert.ok(attendanceStatus({ ...event, type: 'external' }, at('2026-11-07T12:00')).entry);
   assert.ok(attendanceStatus({ ...event, type: 'internal', time: 'TBA' }).exit);
+});
+
+
+test('checkout reminders follow the grace deadline and skip missed reminders', () => {
+  const until = at('2026-11-07T17:00');
+  const checked = { usn: '24AD023', checkIn: '10:15 AM', status: 'Checked In', checkOut: 'In Progress' };
+  function schedule(minutes, record = checked, usn = '24ad023') {
+    const now = until - minutes * 60000;
+    const { active } = partitionEvents([{ ...event, type: 'internal', attendance: [record] }], now);
+    return checkoutSchedule(active, usn, now);
+  }
+  assert.deepEqual(schedule(61), { due: [], next: until - 60 * 60000 });
+  for (const [remaining, stage, next] of [[60,60,30], [30,30,10], [16,30,10], [10,10,0]]) {
+    const result = schedule(remaining);
+    assert.deepEqual(result.due.map(r => r.stage), [stage]);
+    assert.equal(result.next, until - next * 60000);
+  }
+  assert.equal(schedule(0).due.length, 0);
+  assert.equal(schedule(10, checked, '24AD024').due.length, 0);
+  assert.equal(schedule(10, { ...checked, status: 'Completed' }).due.length, 0);
+  assert.equal(schedule(10, { ...checked, checkOut: '04:45 PM' }).due.length, 0);
+  assert.equal(schedule(10, { ...checked, checkIn: null }).due.length, 0);
 });
