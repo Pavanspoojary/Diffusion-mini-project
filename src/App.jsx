@@ -7,6 +7,7 @@ import { cleanInstagramUrl } from './utils/urlUtils';
 import { createDefaultCalendarFilter } from './utils/calendarUtils';
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
+import { registrationLink } from './utils/urlUtils';
 import { eventNotice } from './utils/eventNotice';
 import AnnouncementFeed from './components/AnnouncementFeed';
 import AuthPage from './components/AuthPage';
@@ -49,7 +50,6 @@ import {
   USERS,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_EVENTS,
-  INTERNAL_GOOGLE_FORM_URL,
   INITIAL_WEBSITES,
   INITIAL_NOTIFICATIONS
 } from './data/initialData';
@@ -241,14 +241,11 @@ export default function App() {
             banner: initMatch?.banner || e.banner,
             badge: initMatch?.badge || e.badge,
             highlightTag: initMatch?.highlightTag || e.highlightTag,
-            link: e.type === 'internal' ? INTERNAL_GOOGLE_FORM_URL : e.link
+            link: registrationLink(e.link)
           };
         });
       }
-      return INITIAL_EVENTS.map((e) => ({
-        ...e,
-        link: e.type === 'internal' ? INTERNAL_GOOGLE_FORM_URL : e.link
-      }));
+      return INITIAL_EVENTS;
     } catch {
       return INITIAL_EVENTS;
     }
@@ -1022,7 +1019,7 @@ export default function App() {
       prev.map((evt) => {
         if (evt.id === eventId) {
           const delta = nextIsRegistered === wasRegistered ? 0 : (nextIsRegistered ? 1 : -1);
-          showToast(nextIsRegistered ? 'Registration submitted via Google Form!' : 'Registration cancelled');
+          showToast(nextIsRegistered ? 'Registration marked' : 'Registration cancelled');
           return {
             ...evt,
             isRegistered: nextIsRegistered,

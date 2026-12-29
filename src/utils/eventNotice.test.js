@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registrationLink } from './urlUtils.js';
 import { eventNotice } from './eventNotice.js';
 
 test('event notices preserve registration details without exposing attendance', () => {
@@ -19,4 +20,12 @@ test('event notices preserve registration details without exposing attendance', 
   const external = eventNotice({ ...event, type: 'external', deadline: 'Registration open' });
   assert.match(external.text, /^External/);
   assert.doesNotMatch(external.text, /Register by/);
+});
+
+test('registration links stay optional and preserve custom form URLs', () => {
+  const url = 'https://forms.gle/example?event=42';
+  assert.equal(registrationLink(url), url);
+  for (const invalid of ['', null, 'javascript:alert(1)', 'invalid']) {
+    assert.equal(registrationLink(invalid), null);
+  }
 });

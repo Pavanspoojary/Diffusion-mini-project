@@ -547,7 +547,7 @@ export default function QRAttendanceModal({
             /* Student Mode: Real Camera Viewfinder & Attendance Verification */
             <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               {/* Unregistered warning notice */}
-              {!existingAttendance && !event.registrationClosed && !event.isRegistered && onRegisterEvent && (
+              {!existingAttendance && sanitizeHref(event.link) && !event.registrationClosed && !event.isRegistered && onRegisterEvent && (
                 <div
                   style={{
                     width: '100%',
@@ -568,7 +568,7 @@ export default function QRAttendanceModal({
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     <a
-                      href={sanitizeHref(event.link) || 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor'}
+                      href={sanitizeHref(event.link)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => onRegisterEvent(event.id, { source: 'qr_modal' })}

@@ -1,4 +1,4 @@
-import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData.js';
+import { registrationLink } from './urlUtils.js';
 
 /**
  * Validates a single event object to ensure all required fields and business constraints are met.
@@ -37,18 +37,8 @@ export function validateEvent(event) {
     errors.push('Event deadline is required.');
   }
 
-  // Type-specific link verification
-  if (event.type === 'internal') {
-    if (event.link && event.link !== INTERNAL_GOOGLE_FORM_URL) {
-      errors.push(`Internal event link must point to the verified Google Form (${INTERNAL_GOOGLE_FORM_URL}). Found: ${event.link}`);
-    }
-  } else if (event.type === 'external') {
-    if (event.link && event.link.includes('instagram.com')) {
-      errors.push('External event link must not be an Instagram URL.');
-    }
-    if (event.link && !/^https?:\/\//i.test(event.link)) {
-      errors.push(`External event link must be a valid HTTP(S) URL. Found: ${event.link}`);
-    }
+  if (event.link && !registrationLink(event.link)) {
+    errors.push('Use a valid HTTP(S) registration form or event website.');
   }
 
   return {

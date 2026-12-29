@@ -59,3 +59,15 @@ export function sanitizeHref(rawUrl, { allowDataMedia = false } = {}) {
     return null;
   }
 }
+
+// Older event caches stored the shared placeholder form as an actual link.
+export function registrationLink(value) {
+  if (!value || value === 'https://docs.google.com/forms/d/e/1FAIpQLSfPzeFRunxDAwmcZNHQDBOziyT3qCQ327DA-4tWFjiGFsvDsg/viewform?usp=publish-editor') return null;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || /(^|\.)instagram\.com$/i.test(url.hostname)) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}

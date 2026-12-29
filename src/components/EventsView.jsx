@@ -16,7 +16,6 @@ import {
   matchesCalendarFilter,
   buildCalendarDayActivityMap
 } from '../utils/calendarUtils';
-import { INTERNAL_GOOGLE_FORM_URL } from '../data/initialData';
 import { sanitizeHref } from '../utils/urlUtils';
 
 export default function EventsView({
@@ -326,36 +325,19 @@ export default function EventsView({
                 </dl>
 
                 {/* Event Action Suite */}
-                <div className="event-actions-bar">
-                  <div className="event-action-buttons">
-                    {evt.registrationClosed || (evt.type === 'external' && !sanitizeHref(evt.link)) ? (
-                      <span className="registration-closed">{evt.registrationClosed ? 'Registration closed' : 'Registration link unavailable'}</span>
-                    ) : evt.type === 'internal' ? (
-                      <a
-                        href={sanitizeHref(evt.link) || INTERNAL_GOOGLE_FORM_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-event-register"
-                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, flex: 1, justifyContent: 'center' }}
-                        title="Opens official Google Form in a new tab"
-                      >
-                        <span>Register</span>
-                        <IconExternal style={{ width: 13, height: 13 }} />
-                      </a>
-                    ) : (
-                      <a
-                        href={sanitizeHref(evt.link) || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-event-register"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                      >
-                        <span>Register on official site</span>
-                        <IconExternal style={{ width: 14, height: 14 }} />
-                      </a>
-                    )}
+                {(evt.registrationClosed || sanitizeHref(evt.link)) && (
+                  <div className="event-actions-bar">
+                    <div className="event-action-buttons">
+                      {evt.registrationClosed ? (
+                        <span className="registration-closed">Registration closed</span>
+                      ) : (
+                        <a href={sanitizeHref(evt.link)} target="_blank" rel="noopener noreferrer" className="btn-event-register">
+                          Register <IconExternal style={{ width: 14, height: 14 }} />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {evt.description && (
                   <details className="event-details">
