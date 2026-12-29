@@ -32,3 +32,11 @@ test('latest first across years, unknown dates stay active', () => {
   assert.deepEqual(past.map(item => item.date), ['2027-02-12', '2026-11-07']);
   assert.equal(active.length, 1);
 });
+
+test('cached Hyderabad hackfest stays outside campus attendance', () => {
+  const cached = { ...event, id: 'evt-cmr-hackfest-2027', type: 'internal', attendance: [{ usn: 'DEMO' }] };
+  const { active } = partitionEvents([cached], at('2026-11-06T12:00'));
+  assert.equal(active[0].type, 'external');
+  assert.deepEqual(active[0].attendance, []);
+  assert.equal(cached.attendance.length, 1);
+});
