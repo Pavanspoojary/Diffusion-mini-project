@@ -1375,8 +1375,17 @@ export default function App() {
 
   const handleMarkAllRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
-    showToast('All notifications marked as read');
+    showToast('All notifications marked as done');
     await markAllNotificationsReadInDB();
+  };
+
+  const handleMarkNotificationDone = async (notifId) => {
+    if (!notifId) return;
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notifId ? { ...n, unread: false } : n))
+    );
+    showToast('Marked as done');
+    await markNotificationReadInDB(notifId);
   };
 
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -1618,6 +1627,7 @@ export default function App() {
           <NotificationsView
             notifications={notifications}
             onMarkAllRead={handleMarkAllRead}
+            onMarkDone={handleMarkNotificationDone}
             isSidebarHidden={isSidebarHidden}
             onToggleSidebar={handleToggleSidebar}
             currentUser={currentUser}
