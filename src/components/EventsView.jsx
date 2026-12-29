@@ -23,8 +23,7 @@ export default function EventsView({
   events,
   pastEvents,
   currentUser,
-  onOpenQRScanner,
-  onOpenQRGenerator,
+  onOpenAttendance,
   onOpenCreateEvent,
   onOpenImage,
   searchQuery = '',
@@ -106,17 +105,13 @@ export default function EventsView({
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {!timeline && primaryInternalEvent && (
+            {!timeline && (primaryInternalEvent || currentUser.roleKey === 'student') && (
               <button
                 type="button"
                 className="header-notif-btn event-qr-top-btn"
-                onClick={() => (
-                  currentUser.roleKey === 'student'
-                    ? onOpenQRScanner(primaryInternalEvent)
-                    : onOpenQRGenerator(primaryInternalEvent)
-                )}
-                title={currentUser.roleKey === 'student' ? 'QR Check-in / Check-out' : 'Manage QR Attendance'}
-                aria-label={currentUser.roleKey === 'student' ? 'QR Check-in / Check-out' : 'Manage QR Attendance'}
+                onClick={() => onOpenAttendance(primaryInternalEvent)}
+                title="Attendance"
+                aria-label="Attendance"
               >
                 <IconQR style={{ width: 18, height: 18 }} />
               </button>

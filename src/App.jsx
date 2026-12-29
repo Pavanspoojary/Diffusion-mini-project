@@ -1611,12 +1611,7 @@ export default function App() {
             pastEvents={pastEvents}
             currentUser={currentUser}
             onRegisterEvent={handleRegisterEvent}
-            onOpenQRScanner={(evt) => setQrModal({ isOpen: true, event: evt, mode: 'student' })}
-            onOpenQRGenerator={(evt) => {
-              if (currentUser.roleKey === 'student') {
-                setQrModal({ isOpen: true, event: evt, mode: 'student' });
-                return;
-              }
+            onOpenAttendance={(evt) => {
               setAttendanceEventId(evt?.id || '');
               setActiveNav('attendance');
               setIsHeaderHidden(false);
@@ -1642,7 +1637,11 @@ export default function App() {
         {activeNav === 'attendance' && (
           <AttendanceAdminView
             events={activeEvents}
-            initialEventId={attendanceEventId}
+            pastEvents={pastEvents}
+            onScan={event => setQrModal({ isOpen: true, event, mode: 'student' })}
+            key={attendanceEventId}
+            selectedEventId={attendanceEventId}
+            onSelectEvent={setAttendanceEventId}
             currentUser={currentUser}
             onBack={() => {
               setActiveNav('events');
@@ -1769,13 +1768,9 @@ export default function App() {
         setSearchQuery={setSearchQuery}
         events={activeEvents}
         onSelectEvent={(evt) => {
-          setActiveNav('events');
-          if (evt.type !== 'internal') return;
-          if (currentUser.roleKey === 'student') {
-            setQrModal({ isOpen: true, event: evt, mode: 'student' });
-          } else {
-            setQrModal({ isOpen: true, event: evt, mode: 'coordinator' });
-          }
+          setAttendanceEventId(evt.id);
+          setActiveNav(evt.type === 'internal' ? 'attendance' : 'events');
+          window.scrollTo({ top: 0, behavior: 'instant' });
         }}
         setActiveNav={setActiveNav}
         onSelectCategory={(cat) => {
@@ -1941,13 +1936,17 @@ export default function App() {
           />
         )}
 
-        {qrModal.isOpen && activeEvents.some(evt => evt.id === qrModal.event?.id) && (
+        {qrModal.isOpen && activeEvents.some(evt => evt.type === 'internal' && evt.id === qrModal.event?.id) && (
           <QRAttendanceModal
             isOpen={qrModal.isOpen}
             onClose={() => setQrModal({ isOpen: false, event: null, mode: 'student' })}
             event={activeEvents.find((evt) => evt.id === qrModal.event?.id) || qrModal.event}
             internalEvents={activeEvents.filter((evt) => evt.type === 'internal')}
             currentUser={currentUser}
+            onSelectEvent={id => {
+              setAttendanceEventId(id);
+              setQrModal(prev => ({ ...prev, event: activeEvents.find(item => item.id === id) }));
+            }}
             mode={qrModal.mode}
             onRecordAttendance={handleRecordAttendance}
             onRegisterEvent={handleRegisterEvent}

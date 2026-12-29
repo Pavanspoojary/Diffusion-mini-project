@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
 import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy, IconPin } from './Icons';
 import { sanitizeHref } from '../utils/urlUtils';
+import AttendancePicker from './AttendancePicker';
 import { verifyCampusGeofence, SMVITM_CAMPUS_RADIUS_METERS, SMVITM_MAPS_URL } from '../utils/campusLocation';
 import { getEventAttendanceCode, buildAttendanceQrPayload } from '../utils/attendanceUtils';
 
@@ -14,6 +15,7 @@ export default function QRAttendanceModal({
   internalEvents = [],
   currentUser,
   mode, // 'coordinator' | 'student'
+  onSelectEvent,
   onRecordAttendance,
   onRegisterEvent
 }) {
@@ -70,14 +72,14 @@ export default function QRAttendanceModal({
 
   // Coordinator: Generate QR code when event or qrType changes
   useEffect(() => {
-    if (event && isOpen) {
+    if (event && isOpen && mode === 'coordinator') {
       const payload = buildAttendanceQrPayload(event, qrType);
 
       QRCode.toDataURL(payload, { width: 220, margin: 1, color: { dark: '#000000', light: '#ffffff' } })
         .then((url) => setQrDataUrl(url))
         .catch((err) => console.error('QR generation error:', err));
     }
-  }, [event, qrType, isOpen]);
+  }, [event, qrType, isOpen, mode]);
 
   // Clean up scanner helper
   const stopScannerSafely = async () => {
@@ -125,7 +127,10 @@ export default function QRAttendanceModal({
     }
 
     if (targetEvent.id !== event.id) {
-      setSelectedEventId(targetEvent.id);
+      await stopScannerSafely();
+      setScanStep('error');
+      setScanError('This code belongs to ' + targetEvent.title + '. Select that event first.');
+      return false;
     }
 
     const targetExisting = findUserAttendance(targetEvent);
@@ -327,7 +332,8 @@ export default function QRAttendanceModal({
       const scanner = new Html5Qrcode('qr-file-detector');
       const decodedText = await scanner.scanFile(file, true);
       try { scanner.clear(); } catch {}
-      handleVerifyDecodedQR(decodedText);
+      setScanStep('idle');
+      await handleVerifyDecodedQR(decodedText);
     } catch (err) {
       setScanStep('error');
       setScanError('Could not detect a valid QR code in this image. Try a clearer photo or enter the attendance code.');
@@ -416,7 +422,7 @@ export default function QRAttendanceModal({
       <div className="modal-dialog-content">
         <div className="modal-header">
           <h2 className="modal-heading">
-            {isCoordinator ? 'Event QR Attendance & Roster' : 'Live QR Attendance Scanner'}
+            {isCoordinator ? 'Event QR Attendance & Roster' : 'My attendance'}
           </h2>
           <button
             type="button"
@@ -432,34 +438,17 @@ export default function QRAttendanceModal({
         </div>
 
         <div className="modal-body qr-modal-body">
-          <div style={{ textAlign: 'center' }}>
-            {internalEvents.length > 1 ? (
-              <select
-                aria-label="Select internal event"
-                value={event.id}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                style={{
-                  fontSize: 15,
-                  fontWeight: 700,
-                  padding: '6px 12px',
-                  borderRadius: 10,
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-primary)',
-                  color: 'var(--text-primary)',
-                  maxWidth: '100%'
-                }}
-              >
-                {internalEvents.map((evt) => (
-                  <option key={evt.id} value={evt.id}>{evt.title}</option>
-                ))}
-              </select>
-            ) : (
-              <h3 style={{ fontSize: 17, fontWeight: 700 }}>{event.title}</h3>
-            )}
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
-              {event.venue} · {event.date}
-            </p>
-          </div>
+          <AttendancePicker events={internalEvents} event={event}
+            disabled={isVerifyingGeo || scanStep === 'starting' || isCameraActive}
+            onSelect={id => {
+              setSelectedEventId(id);
+              onSelectEvent(id);
+              setManualCode('');
+              setScanError('');
+              setScanResult(null);
+              setLocationInfo(null);
+              setScanStep('idle');
+            }} />
 
           {/* Coordinator Mode */}
           {isCoordinator ? (
@@ -697,7 +686,7 @@ export default function QRAttendanceModal({
               )}
 
               {/* Active Camera Viewfinder */}
-              {scanStep !== 'success' && (
+              {scanStep !== 'success' && existingAttendance?.status !== 'Completed' && (
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                   <div className="qr-scanner-wrapper">
                     {/* Viewfinder container always exists for Html5Qrcode to attach */}

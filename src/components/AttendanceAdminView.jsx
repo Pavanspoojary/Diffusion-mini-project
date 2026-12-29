@@ -2,27 +2,35 @@ import React, { useState, useEffect, useMemo } from 'react';
 import QRCode from 'qrcode';
 import {
   IconArrowLeft,
-  IconChevronDown,
   IconCopy,
   IconShare,
   IconDownload,
-  IconNotifications,
-  IconCalendar,
-  IconPin
+  IconNotifications
 } from './Icons';
 import {
   getEventAttendanceCode,
   buildAttendanceQrPayload,
   exportAttendanceCsv
 } from '../utils/attendanceUtils';
-import { SMVITM_MAPS_URL } from '../utils/campusLocation';
-import './AttendanceAdminView.css';
+import AttendancePicker from './AttendancePicker';
+
+const demoRoster = [
+  ['DEMO001', 'Maya Rao', '09:02 AM', '11:45 AM'],
+  ['DEMO002', 'Arun Das', '09:05 AM', '11:50 AM'],
+  ['DEMO003', 'Sara Roy', '09:08 AM'],
+  ['DEMO004', 'Neel Shah', '09:12 AM']
+].map(([usn, name, checkIn, checkOut]) => ({
+  usn, name, checkIn, checkOut: checkOut || '—', status: checkOut ? 'Completed' : 'Checked In'
+}));
 
 export default function AttendanceAdminView({
   events = [],
-  initialEventId = '',
+  selectedEventId,
+  onSelectEvent,
   currentUser,
   onBack,
+  onScan,
+  pastEvents = [],
   onOpenNotifications,
   unreadCount = 0,
   isHeaderHidden = false,
@@ -33,21 +41,16 @@ export default function AttendanceAdminView({
     [events]
   );
 
-  const [selectedEventId, setSelectedEventId] = useState(
-    initialEventId || internalEvents[0]?.id || ''
-  );
   const [qrType, setQrType] = useState('entry'); // 'entry' | 'exit'
-  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qr, setQr] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [rosterQuery, setRosterQuery] = useState('');
 
-  useEffect(() => {
-    if (initialEventId && internalEvents.some((e) => e.id === initialEventId)) {
-      setSelectedEventId(initialEventId);
-    } else if (!internalEvents.some((e) => e.id === selectedEventId)) {
-      setSelectedEventId(internalEvents[0]?.id || '');
-    }
-  }, [initialEventId, internalEvents, selectedEventId]);
+  const [demo, setDemo] = useState(false);
+  const student = currentUser?.roleKey === 'student';
+  const myRecord = item => currentUser.usn && item.attendance?.find(row =>
+    row.usn?.trim().toUpperCase() === currentUser.usn.trim().toUpperCase()
+  );
 
   const event = useMemo(
     () => internalEvents.find((e) => e.id === selectedEventId) || internalEvents[0] || null,
@@ -56,20 +59,20 @@ export default function AttendanceAdminView({
 
   const activeCode = event ? getEventAttendanceCode(event, qrType) : '';
 
+  const payload = useMemo(() => event && !student ? buildAttendanceQrPayload(event, qrType) : '', [event, student, qrType]);
+  const qrDataUrl = qr?.payload === payload ? qr.url : '';
   useEffect(() => {
-    if (!event) {
-      setQrDataUrl('');
-      return;
-    }
-    const payload = buildAttendanceQrPayload(event, qrType);
+    if (!payload) return;
+    let cancelled = false;
     QRCode.toDataURL(payload, {
       width: 320,
       margin: 2,
       color: { dark: '#000000', light: '#ffffff' }
     })
-      .then((url) => setQrDataUrl(url))
+      .then(url => { if (!cancelled) setQr({ payload, url }); })
       .catch((err) => console.error('QR generation error:', err));
-  }, [event, qrType]);
+    return () => { cancelled = true; };
+  }, [payload]);
 
   const buildShareablePngBlob = async () => {
     if (!qrDataUrl || !event) return null;
@@ -116,9 +119,10 @@ export default function AttendanceAdminView({
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   };
 
-  const handleCopyCode = () => {
+  const handleCopyCode = async () => {
     if (!activeCode) return;
-    navigator.clipboard?.writeText(activeCode).catch(() => {});
+    try { await navigator.clipboard.writeText(activeCode); }
+    catch { onToast?.('Copy unavailable. Select the code manually.'); return; }
     setCopiedCode(true);
     onToast?.(`Copied ${activeCode}`);
     setTimeout(() => setCopiedCode(false), 1600);
@@ -174,7 +178,8 @@ export default function AttendanceAdminView({
     }
   };
 
-  const attendanceList = event?.attendance || [];
+  const preview = demo && !event?.attendance?.length;
+  const attendanceList = preview ? demoRoster : event?.attendance || [];
   const checkedInCount = attendanceList.filter((r) => r.status === 'Checked In').length;
   const completedCount = attendanceList.filter((r) => r.status === 'Completed').length;
 
@@ -189,26 +194,9 @@ export default function AttendanceAdminView({
     );
   }, [attendanceList, rosterQuery]);
 
-  if (currentUser?.roleKey === 'student') {
-    return (
-      <div className="attendance-page">
-        <div className="sticky-header">
-          <div className="header-top-row">
-            <button type="button" className="community-back-pill" onClick={onBack}>
-              <IconArrowLeft />
-              <span>Back</span>
-            </button>
-            <h1 className="header-main-title">Attendance</h1>
-          </div>
-        </div>
-        <div className="attendance-page-body">
-          <div className="attendance-card attendance-empty-card">
-            Admin or faculty access required to manage event attendance.
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const record = event && myRecord(event);
+  const history = student ? [...internalEvents, ...pastEvents.map(item => item.event)]
+    .filter(item => item.type === 'internal' && myRecord(item)) : [];
 
   return (
     <div className="attendance-page">
@@ -221,7 +209,7 @@ export default function AttendanceAdminView({
             </button>
             <div className="header-title-block">
               <h1 className="header-main-title">Attendance</h1>
-              <span className="header-sub-title">On-campus event QR &amp; live roster</span>
+              <span className="header-sub-title">{student ? 'My campus attendance' : 'On-campus event QR & live roster'}</span>
             </div>
           </div>
           {onOpenNotifications && (
@@ -247,47 +235,25 @@ export default function AttendanceAdminView({
           <>
             {/* Event Selector & QR Share Card */}
             <div className="attendance-card">
-              <div className="attendance-event-picker">
-                <span className="attendance-picker-label">On-campus event</span>
-                <div className="attendance-select-wrap">
-                  <select
-                    aria-label="Select on-campus event"
-                    className="attendance-event-select"
-                    value={event.id}
-                    onChange={(e) => setSelectedEventId(e.target.value)}
-                  >
-                    {internalEvents.map((evt) => (
-                      <option key={evt.id} value={evt.id}>
-                        {evt.title}
-                      </option>
-                    ))}
-                  </select>
-                  <IconChevronDown className="attendance-select-chevron" />
+              <AttendancePicker events={internalEvents} event={event} onSelect={onSelectEvent} />
+              {student ? (
+                <div className="attendance-personal">
+                  <strong>{record?.status || 'Not checked in'}</strong>
+                  <p>{record ? 'Entry · ' + record.checkIn : 'Scan the entry QR or enter the six-character code on campus.'}</p>
+                  {record?.status === 'Completed'
+                    ? <p>Exit · {record.checkOut}</p>
+                    : <button className="attendance-action-btn primary" onClick={() => onScan(event)}>
+                        {record ? 'Check out' : 'Check in'} · Scan QR or enter code
+                      </button>}
                 </div>
-                <div className="attendance-event-meta">
-                  <span>
-                    <IconCalendar style={{ width: 13, height: 13 }} />
-                    {event.date}
-                  </span>
-                  <a
-                    href={SMVITM_MAPS_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    <IconPin style={{ width: 13, height: 13 }} />
-                    {event.venue}
-                  </a>
-                </div>
-              </div>
-
+              ) : <>
               <div className="attendance-phase-toggle" role="tablist" aria-label="Attendance phase">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={qrType === 'entry'}
                   className={`attendance-phase-btn ${qrType === 'entry' ? 'active' : ''}`}
-                  onClick={() => setQrType('entry')}
+                  onClick={() => { setCopiedCode(false); setQrType('entry'); }}
                 >
                   Entry Check-In
                 </button>
@@ -296,7 +262,7 @@ export default function AttendanceAdminView({
                   role="tab"
                   aria-selected={qrType === 'exit'}
                   className={`attendance-phase-btn ${qrType === 'exit' ? 'active' : ''}`}
-                  onClick={() => setQrType('exit')}
+                  onClick={() => { setCopiedCode(false); setQrType('exit'); }}
                 >
                   Exit Check-Out
                 </button>
@@ -336,11 +302,17 @@ export default function AttendanceAdminView({
                 </div>
 
                 <span className="qr-helper-text">
-                  On-campus events only. Students scan this QR or enter the 6-character code inside SMVITM campus geofence.
+                  Students can scan or enter this code on campus to {qrType === 'entry' ? 'check in' : 'check out'}.
                 </span>
               </div>
+              </>}
             </div>
 
+            {!student && <>
+            {!event.attendance?.length && <button className="attendance-action-btn" aria-pressed={preview}
+              onClick={() => { setDemo(!preview); setRosterQuery(''); }}>
+              {preview ? 'Demo data · Return to live roster' : 'Preview 4 demo attendance records'}
+            </button>}
             {/* Summary Stats */}
             <div className="attendance-stats-grid">
               <div className="attendance-stat-box">
@@ -361,11 +333,12 @@ export default function AttendanceAdminView({
             <div className="attendance-card">
               <div className="attendance-roster-top">
                 <h2 className="attendance-roster-title" style={{ fontSize: 15, margin: 0 }}>
-                  Live Attendance Roster ({filteredRoster.length})
+                  {preview ? 'Demo roster' : 'Live roster'} ({filteredRoster.length})
                 </h2>
                 <button
                   type="button"
                   className="btn-primary-post attendance-export-btn"
+                  disabled={preview || !attendanceList.length}
                   onClick={() => exportAttendanceCsv(event)}
                 >
                   Export CSV
@@ -416,8 +389,21 @@ export default function AttendanceAdminView({
                 </table>
               </div>
             </div>
+            </>}
           </>
         )}
+        {student && <section className="attendance-card">
+          <h2 className="attendance-roster-title">My attendance ({history.length})</h2>
+          {!history.length && <p>Your entry and exit times will appear here after you check in.</p>}
+          {history.map(item => {
+            const row = myRecord(item);
+            return <div className="attendance-history" key={item.id}>
+              <strong>{item.title}</strong>
+              <small>{item.date} · {row.status}</small>
+              <span>In {row.checkIn} · Out {row.status === 'Completed' ? row.checkOut : 'Pending'}</span>
+            </div>;
+          })}
+        </section>}
       </div>
     </div>
   );
