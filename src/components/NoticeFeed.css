@@ -195,13 +195,126 @@
   }
 
   .notice-feed .notice-read-more {
+    display: inline-flex;
     align-items: center;
-    margin-top: 2px;
-    min-height: 26px;
+    margin-top: 4px;
+    min-height: 24px;
     padding: 0;
-    font-size: 12px;
+    border: 0;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    font-size: 12.5px;
     font-weight: 700;
+    color: var(--accent-color, var(--text-primary));
+  }
+
+  .notice-feed .notice-read-more:hover {
+    text-decoration: underline;
+  }
+
+  .event-notice-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  .event-notice-top-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .event-notice-scope {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .event-notice-scope.internal {
+    background: var(--accent-subtle, rgba(0, 0, 0, 0.08));
     color: var(--text-primary);
+  }
+
+  .event-notice-scope.external {
+    background: rgba(0, 186, 124, 0.14);
+    color: #009966;
+  }
+
+  html[data-theme="dark"] .event-notice-scope.external {
+    color: #34d399;
+  }
+
+  .event-notice-deadline {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .event-notice-meta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .event-notice-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .event-notice-meta-item svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .event-notice-venue {
+    width: 100%;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+
+  .event-notice-organizer {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .event-notice-open-btn {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    border: 0;
+    background: var(--text-primary);
+    color: var(--bg-primary);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.14s ease, transform 0.12s ease;
+  }
+
+  .event-notice-open-btn:hover {
+    opacity: 0.88;
+  }
+
+  .event-notice-open-btn:active {
+    transform: scale(0.97);
   }
 
   .notice-feed .notice-card-link,
