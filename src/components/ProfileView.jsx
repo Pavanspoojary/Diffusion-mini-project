@@ -36,12 +36,23 @@ function PasswordField({ name, label, ...props }) {
   );
 }
 
-function ProfilePassword({ email }) {
+function ProfilePassword({ email, openPassword }) {
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  React.useEffect(() => {
+    if (!openPassword) return;
+    setOpen(true);
+    const frame = requestAnimationFrame(() => {
+      const input = document.getElementById('profile-password');
+      input?.focus({ preventScroll: true });
+      input?.closest('.profile-password')?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openPassword]);
 
   function toggle() {
     setSaved(false);
@@ -130,6 +141,7 @@ function ProfilePassword({ email }) {
 }
 
 export default function ProfileView({
+  openPassword = false,
   currentUser,
   lecturers = [],
   announcements = [],
@@ -344,7 +356,7 @@ export default function ProfileView({
             <h2 id="profile-preferences-title" className="profile-section-title">Preferences</h2>
           </div>
           <div className="profile-shortcuts-list">
-            <ProfilePassword key={currentUser.id} email={currentUser.email} />
+            <ProfilePassword key={currentUser.id} email={currentUser.email} openPassword={openPassword} />
             {onOpenPwaModal && (
               <button type="button" className="profile-shortcut-item" onClick={onOpenPwaModal}>
                 <IconAppDownload className="profile-shortcut-icon" />

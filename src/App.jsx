@@ -39,6 +39,7 @@ const scheduleIdleWork = (fn) => {
 };
 import './components/CampusMobile.css';
 import {
+  IconShield,
   IconAnnouncements,
   IconEvents,
   IconWebsites,
@@ -118,6 +119,8 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authErrorBanner, setAuthErrorBanner] = useState('');
   const redirectedUserRef = useRef(null);
+  const passwordPrompt = useRef(null);
+  const [openPassword, setOpenPassword] = useState(false);
 
   const supabaseUser = session?.user ?? null;
   const isSignedIn = Boolean(supabaseUser);
@@ -877,6 +880,7 @@ export default function App() {
   useEffect(() => {
     setIsHeaderHidden(false);
     setIsBottomNavHidden(false);
+    if (activeNav !== 'profile') setOpenPassword(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeNav]);
 
@@ -1309,6 +1313,7 @@ export default function App() {
   useEffect(() => {
     if (!isSignedIn || !supabaseUser) {
       redirectedUserRef.current = null;
+      setOpenPassword(false);
       return;
     }
 
@@ -1346,7 +1351,20 @@ export default function App() {
     if (redirectedUserRef.current !== supabaseUser.id) {
       redirectedUserRef.current = supabaseUser.id;
       setActiveBranch('ALL');
-      showToast(`Welcome, ${displayName}!`);
+      const { id, created_at, last_sign_in_at, app_metadata } = supabaseUser;
+      const promptKey = `college_hub_password_prompt_${id}`;
+      // Google account creation and its first sign-in have slightly different timestamps.
+      const firstLogin = Math.abs(Date.parse(last_sign_in_at) - Date.parse(created_at)) < 60000
+        && Math.abs(Date.now() - Date.parse(created_at)) < 600000;
+      let seen = false;
+      try { seen = localStorage.getItem(promptKey) === 'seen'; } catch {}
+      if (collegeAccess.roleKey === 'student' && app_metadata?.provider === 'google'
+        && firstLogin && !seen && passwordPrompt.current) {
+        passwordPrompt.current.showModal();
+        try { localStorage.setItem(promptKey, 'seen'); } catch {}
+      } else {
+        showToast(`Welcome, ${displayName}!`);
+      }
     }
   }, [isSignedIn, supabaseUser, userEmail, collegeAccess]);
 
@@ -1613,6 +1631,20 @@ export default function App() {
 
   return (
     <div className="app-layout">
+      <dialog ref={passwordPrompt} className="password-welcome"
+        aria-labelledby="password-welcome-title" aria-describedby="password-welcome-copy">
+        <IconShield className="password-welcome-icon" />
+        <h2 id="password-welcome-title">Add a password?</h2>
+        <p id="password-welcome-copy">
+          Sign in next time with your college email and a Campus Hub password. You can still use Google.
+        </p>
+        <button className="login-submit" onClick={() => {
+          passwordPrompt.current.close();
+          setOpenPassword(true);
+          setActiveNav('profile');
+        }}>Set password</button>
+        <button className="password-skip" onClick={() => passwordPrompt.current.close()}>Skip for now</button>
+      </dialog>
       {/* LEFT SIDEBAR (Desktop & Medium screens) */}
       <LeftSidebar
         activeNav={activeNav}
@@ -1796,6 +1828,7 @@ export default function App() {
 
         {activeNav === 'profile' && (
           <ProfileView
+            openPassword={openPassword}
             currentUser={currentUser}
             lecturers={lecturers}
             announcements={announcements}
