@@ -426,7 +426,32 @@ export default function CalendarFilterDropdown({
         <IconCalendar className="feed-filter-icon" />
         <span className="feed-filter-label">Calendar:</span>
         <span className="feed-filter-value">{summaryLabel}</span>
-        <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        {isActive ? (
+          <span
+            role="button"
+            tabIndex={0}
+            className="feed-filter-clear-x"
+            aria-label="Clear calendar filter"
+            title="Show all dates"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClear();
+              setOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                handleClear();
+                setOpen(false);
+              }
+            }}
+          >
+            <IconClose />
+          </span>
+        ) : (
+          <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        )}
       </button>
 
       {open && popoverStyle && createPortal(
