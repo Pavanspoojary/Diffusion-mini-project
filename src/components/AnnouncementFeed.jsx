@@ -896,7 +896,7 @@ export default function AnnouncementFeed({
               <button
                 type="button"
                 className="campus-highlights-more"
-                onClick={onOpenEvents}
+                onClick={() => onOpenEvents()}
               >
                 Explore all events
               </button>
@@ -908,7 +908,7 @@ export default function AnnouncementFeed({
                 key={evt.id}
                 type="button"
                 className="campus-highlight-card"
-                onClick={() => onOpenEvents && onOpenEvents()}
+                onClick={() => onOpenEvents && onOpenEvents(evt)}
               >
                 <div className="campus-highlight-media">
                   {(evt.banner || evt.poster) ? (
@@ -950,7 +950,7 @@ export default function AnnouncementFeed({
               <button
                 type="button"
                 className="calendar-events-strip-link"
-                onClick={onOpenEvents}
+                onClick={() => onOpenEvents()}
               >
                 View all events
               </button>
@@ -958,7 +958,12 @@ export default function AnnouncementFeed({
           </div>
           <div className="calendar-events-strip-list">
             {matchingEvents.map((evt) => (
-              <div key={evt.id} className="calendar-event-mini-card">
+              <button
+                type="button"
+                key={evt.id}
+                className="calendar-event-mini-card"
+                onClick={() => onOpenEvents && onOpenEvents(evt)}
+              >
                 <div className="calendar-event-mini-meta">
                   <span className={`calendar-event-badge ${evt.type === 'internal' ? 'internal' : 'external'}`}>
                     {evt.type === 'internal' ? 'Internal Event' : 'External'}
@@ -969,7 +974,7 @@ export default function AnnouncementFeed({
                 <div className="calendar-event-mini-sub">
                   {evt.time} · {evt.venue}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </section>
