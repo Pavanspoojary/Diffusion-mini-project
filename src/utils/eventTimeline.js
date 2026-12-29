@@ -39,6 +39,30 @@ function eventEnd(range, time = '') {
   return last + day;
 }
 
+const grace = 30 * 60000;
+const campusTime = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+});
+
+export function attendanceStatus(event, now = Date.now()) {
+  const range = event?.type === 'internal' && eventDates(event.date);
+  const time = event?.time?.trim() || '';
+  const start = /^all day$/i.test(time) ? 0 : minutes(time.split(/\s*(?:[-–—]|\bto\b)\s*/i)[0]);
+  const unavailable = 'Attendance unavailable. Ask the organizer to confirm the schedule.';
+  if (!range || start === null || event.id === 'evt-cmr-hackfest-2027')
+    return { entry: unavailable, exit: unavailable, message: unavailable };
+  const starts = midnight(range.start) + start * 60000;
+  const ends = eventEnd(range, time);
+  const until = ends + grace;
+  const early = now < starts ? `Check-in opens ${campusTime.format(starts)} IST.` : '';
+  const entry = early || (now >= ends ? 'Check-in has closed.' : '');
+  const exit = early || (now >= until ? 'Check-out has closed.' : '');
+  return {
+    starts, ends, until, entry, exit,
+    message: exit || `${entry || 'Check-in open.'} Check out by ${campusTime.format(until)} IST.`
+  };
+}
+
 export function partitionEvents(events, now) {
   const active = [], past = [];
   let nextChange = Infinity;
@@ -53,11 +77,14 @@ export function partitionEvents(events, now) {
     const closes = cutoff ? midnight(cutoff.end) + (clock ? minutes(clock[1]) ?? 1440 : 1440) * 60000 : Infinity;
     const range = eventDates(event.date);
     const ends = range ? eventEnd(range, event.time) : closes;
-    if (ends <= now) {
+    const attendance = event.type === 'internal' ? attendanceStatus(event, now) : null;
+    const expires = attendance?.until ?? ends;
+    if (expires <= now) {
       past.push({ event, date: range?.start || cutoff.end, deadlineOnly: !range, ends });
     } else {
-      active.push({ ...event, registrationClosed: closes <= now });
-      nextChange = Math.min(nextChange, ends, closes > now ? closes : Infinity);
+      active.push({ ...event, attendanceWindow: attendance, registrationClosed: closes <= now || ends <= now });
+      nextChange = Math.min(nextChange, expires, ends > now ? ends : Infinity,
+        attendance?.starts > now ? attendance.starts : Infinity, closes > now ? closes : Infinity);
     }
   }
   past.sort((a, b) => b.date.localeCompare(a.date) || b.ends - a.ends);

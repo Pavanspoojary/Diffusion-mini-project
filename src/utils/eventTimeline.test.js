@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partitionEvents } from './eventTimeline.js';
+import { attendanceStatus, partitionEvents } from './eventTimeline.js';
 
 const event = { date: 'Nov 07, 2026', time: '10:00 AM - 04:30 PM', deadline: 'Nov 06, 2026 05:00 PM' };
 const at = time => Date.parse(time + '+05:30');
@@ -46,4 +46,38 @@ test('event editor dates and time ranges use campus time across years', () => {
   const result = partitionEvents([item], at('2026-12-31T18:00'));
   assert.equal(result.active[0].registrationClosed, true);
   assert.equal(result.nextChange, at('2027-01-01T01:00'));
+});
+
+test('campus entry and exit boundaries refresh without reopening the page', () => {
+  const campus = { ...event, type: 'internal' };
+  const start = at('2026-11-07T10:00');
+  const end = at('2026-11-07T16:30');
+  const cutoff = at('2026-11-07T17:00');
+  const timeline = now => partitionEvents([campus], now);
+  assert.equal(timeline(start - 1).nextChange, start);
+  assert.ok(attendanceStatus(campus, start - 1).entry);
+  assert.ok(attendanceStatus(campus, start - 1).exit);
+  assert.equal(attendanceStatus(campus, start).entry, '');
+  assert.equal(timeline(start).nextChange, end);
+  assert.equal(attendanceStatus(campus, end - 1).entry, '');
+  assert.ok(attendanceStatus(campus, end).entry);
+  assert.equal(timeline(end).nextChange, cutoff);
+  assert.equal(timeline(end).active[0].registrationClosed, true);
+  assert.equal(attendanceStatus(campus, cutoff - 1).exit, '');
+  assert.ok(attendanceStatus(campus, cutoff).exit);
+  assert.equal(timeline(cutoff).past.length, 1);
+});
+
+test('attendance follows IST across midnight and multi-day schedules', () => {
+  for (const [date, time, start, until] of [
+    ['2027-01-01', 'All day', '2027-01-01T00:00', '2027-01-02T00:30'],
+    ['2027-01-01', '23:00 – 01:00', '2027-01-01T23:00', '2027-01-02T01:30'],
+    ['Jan 1, 2027 – Jan 3, 2027', '12:00 PM – 12:15 AM', '2027-01-01T12:00', '2027-01-03T00:45']
+  ]) {
+    const status = attendanceStatus({ type: 'internal', date, time }, at(start));
+    assert.equal(status.starts, at(start));
+    assert.equal(status.until, at(until));
+  }
+  assert.ok(attendanceStatus({ ...event, type: 'external' }, at('2026-11-07T12:00')).entry);
+  assert.ok(attendanceStatus({ ...event, type: 'internal', time: 'TBA' }).exit);
 });

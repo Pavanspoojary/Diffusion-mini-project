@@ -155,6 +155,7 @@ export default function CreateEventModal({ onClose, currentUser, onCreateEvent }
             {!multi && !allDay && <TimeFields />}
           </div>
           {multi && !allDay && <div className="event-row"><TimeFields /></div>}
+          {campus && <small>Check-in opens at the start. Check-out stays open for 30 minutes after the event ends.</small>}
           <label className="event-registration">
             <strong><IconLink />Registration link <small>Optional</small></strong>
             <input name="link" type="url" placeholder="https://forms.gle/…" />
@@ -162,8 +163,8 @@ export default function CreateEventModal({ onClose, currentUser, onCreateEvent }
           <details className="event-deadline">
             <summary><IconPlus />{deadline ? 'Registration closes ' + formatDate(deadline) : 'Set registration deadline'}</summary>
             <div className="event-row">
-              <label>Registration deadline<input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} max={endDate || date} /></label>
-              <label>Closing time<input type="time" name="cutoff" disabled={!deadline} /></label>
+              <label>Registration deadline<input type="date" onInvalid={e => { e.target.closest('details').open = true; }} value={deadline} onChange={e => setDeadline(e.target.value)} max={endDate || date} /></label>
+              <label>Closing time<input type="time" key={Boolean(deadline)} name="cutoff" disabled={!deadline} /></label>
             </div>
           </details>
           <label>Description<textarea name="description" rows={2} placeholder="Who can join, what to bring, and how to prepare" /></label>
@@ -182,6 +183,6 @@ export default function CreateEventModal({ onClose, currentUser, onCreateEvent }
 function TimeFields() {
   return <>
     <label>Starts<input required name="startTime" type="time" /></label>
-    <label>Ends<input name="endTime" type="time" /></label>
+    <label>Ends<input required name="endTime" type="time" /></label>
   </>;
 }
