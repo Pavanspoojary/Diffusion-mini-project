@@ -120,7 +120,6 @@ html[data-theme="dark"] .attendance-event-select {
 /* The QR renderer writes inline dimensions at export resolution. */
 .attendance-page .attendance-qr-image { width: min(196px, 52vw) !important; height: auto !important; }
 .attendance-page .attendance-qr-frame { padding: 8px; }
-.attendance-page .attendance-action-btn[aria-pressed=true] { background: #fff2cf; color: #704500; }
 @media (max-width: 560px) {
   .attendance-page .attendance-action-btn { padding-inline: 6px; font-size: 12px; }
   .attendance-page .attendance-logs-table thead { position: absolute; clip-path: inset(50%); }

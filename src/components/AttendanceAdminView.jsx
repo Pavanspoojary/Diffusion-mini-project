@@ -46,7 +46,6 @@ export default function AttendanceAdminView({
   const [copiedCode, setCopiedCode] = useState(false);
   const [rosterQuery, setRosterQuery] = useState('');
 
-  const [demo, setDemo] = useState(true);
   const student = currentUser?.roleKey === 'student';
   const myRecord = item => currentUser.usn && item.attendance?.find(row =>
     row.usn?.trim().toUpperCase() === currentUser.usn.trim().toUpperCase()
@@ -165,8 +164,8 @@ export default function AttendanceAdminView({
     }
   };
 
-  const preview = demo && !event?.attendance?.length;
-  const attendanceList = preview ? demoRoster : event?.attendance || [];
+  const showSamples = !student && !event?.attendance?.length;
+  const attendanceList = showSamples ? demoRoster : event?.attendance || [];
   const checkedInCount = attendanceList.filter((r) => r.status === 'Checked In').length;
   const completedCount = attendanceList.filter((r) => r.status === 'Completed').length;
 
@@ -227,7 +226,6 @@ export default function AttendanceAdminView({
                 setRosterQuery('');
                 setCopiedCode(false);
                 setQrType('entry');
-                setDemo(true);
                 onSelectEvent(id);
               }} />
               {student ? (
@@ -298,10 +296,6 @@ export default function AttendanceAdminView({
             </div>
 
             {!student && <>
-            {!event.attendance?.length && <button className="attendance-action-btn" aria-pressed={preview}
-              onClick={() => { setDemo(!preview); setRosterQuery(''); }}>
-              {preview ? 'Showing 4 demo records · Hide samples' : 'Show 4 demo records'}
-            </button>}
             {/* Summary Stats */}
             <div className="attendance-stats-grid">
               <div className="attendance-stat-box">
@@ -322,12 +316,12 @@ export default function AttendanceAdminView({
             <div className="attendance-card">
               <div className="attendance-roster-top">
                 <h2 className="attendance-roster-title" style={{ fontSize: 15, margin: 0 }}>
-                  {preview ? 'Live roster · Demo' : 'Live roster'} ({filteredRoster.length})
+                  Live roster ({filteredRoster.length})
                 </h2>
                 <button
                   type="button"
                   className="btn-primary-post attendance-export-btn"
-                  disabled={preview || !attendanceList.length}
+                  disabled={showSamples}
                   onClick={() => exportAttendanceCsv(event)}
                 >
                   Export CSV
