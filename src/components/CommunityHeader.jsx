@@ -4,7 +4,8 @@ import { CommunityAvatar, IconArrowLeft } from './Icons';
 export default function CommunityHeader({
   branch,
   postCount,
-  memberCount = 0,
+  memberCount,
+  membershipFailed,
   isJoined,
   onToggleJoin,
   onCreatePost,
@@ -12,7 +13,7 @@ export default function CommunityHeader({
   sort,
   setSort
 }) {
-  const safeCount = Math.max(0, Number(memberCount) || 0);
+  const safeCount = memberCount ?? '—';
   const memberLabel = safeCount === 1 ? 'member' : 'members';
 
   return (
@@ -75,9 +76,10 @@ export default function CommunityHeader({
           <button
             type="button"
             className={`community-join-btn ${isJoined ? 'joined' : ''}`}
+            disabled={memberCount == null && !membershipFailed}
             onClick={onToggleJoin}
           >
-            {isJoined ? 'Joined' : 'Join'}
+            {membershipFailed ? 'Retry' : memberCount == null ? 'Loading…' : isJoined ? 'Joined' : 'Join'}
           </button>
         </div>
       </div>

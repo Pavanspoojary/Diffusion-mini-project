@@ -856,56 +856,18 @@ export function findLecturerProfile(lecturers = [], query = {}) {
 
 // --- Community Memberships API ---
 
-export async function fetchCommunityMemberships(currentUserId) {
-  try {
-    const { data, error } = await supabase
-      .from('community_members')
-      .select('branch_id, user_id');
-
-    if (error) throw error;
-
-    const counts = {};
-    const joinedSet = new Set();
-
-    (data || []).forEach((row) => {
-      if (!row?.branch_id) return;
-      counts[row.branch_id] = (counts[row.branch_id] || 0) + 1;
-      if (currentUserId && row.user_id === currentUserId) {
-        joinedSet.add(row.branch_id);
-      }
-    });
-
-    return {
-      counts,
-      joined: Array.from(joinedSet)
-    };
-  } catch (err) {
-    console.info('[Supabase:fetchCommunityMemberships fallback]', err.message);
-    return null;
+// The RPC uses auth.uid(), initializes the department once, and returns aggregate counts.
+export async function syncCommunityMemberships(branch = null, join = null) {
+  const { data, error } = await supabase.rpc('campus_memberships', {
+    p_branch: branch,
+    p_join: join
+  });
+  if (error) throw error;
+  const counts = {};
+  const joined = [];
+  for (const row of data) {
+    counts[row.branch_id] = Number(row.member_count);
+    if (row.joined) joined.push(row.branch_id);
   }
-}
-
-export async function toggleCommunityMembershipInDB(branchId, userId, shouldJoin) {
-  if (!branchId || !userId) return { ok: false };
-  try {
-    if (shouldJoin) {
-      const { error } = await supabase
-        .from('community_members')
-        .upsert(
-          { branch_id: branchId, user_id: userId, joined_at: new Date().toISOString() },
-          { onConflict: 'branch_id,user_id' }
-        );
-      if (error) throw error;
-    } else {
-      const { error } = await supabase
-        .from('community_members')
-        .delete()
-        .match({ branch_id: branchId, user_id: userId });
-      if (error) throw error;
-    }
-    return { ok: true };
-  } catch (err) {
-    console.info('[Supabase:toggleCommunityMembershipInDB fallback]', err.message);
-    return { ok: false };
-  }
+  return { counts, joined };
 }
