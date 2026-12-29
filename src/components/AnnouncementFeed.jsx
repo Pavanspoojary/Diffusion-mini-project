@@ -695,6 +695,7 @@ export default function AnnouncementFeed({
           memberCount={communityCounts ? communityCounts[activeCommunity.id] ?? 0 : null}
           membershipFailed={membershipFailed}
           isJoined={joinedCommunities.includes(activeCommunity.id)}
+          isJoinLocked={currentUser?.roleKey === 'student' && !membershipFailed && joinedCommunities.includes(activeCommunity.id)}
           onToggleJoin={() => onToggleJoin && onToggleJoin(activeCommunity.id)}
           onCreatePost={canPublish ? () => onOpenCompose({ mode: 'text', branch: activeCommunity.id }) : null}
           onBack={() => {
