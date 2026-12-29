@@ -9,7 +9,8 @@ export const SMVITM_CAMPUS_COORDS = {
 };
 
 export const SMVITM_CAMPUS_RADIUS_METERS = 450;
-export const SMVITM_MAPS_URL = 'https://maps.app.goo.gl/Mn39yG3KSJ3LEN9aA';
+export const SMVITM_MAPS_URL = 'https://maps.app.goo.gl/sTzjJ28Be23a1Scd8';
+export const SMVITM_CAMPUS_LABEL = 'SMVITM Campus, Bantakal';
 
 const EARTH_RADIUS_METERS = 6371000;
 
