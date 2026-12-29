@@ -4,6 +4,7 @@ import { CommunityAvatar, IconArrowLeft } from './Icons';
 export default function CommunityHeader({
   branch,
   postCount,
+  memberCount = 0,
   isJoined,
   onToggleJoin,
   onCreatePost,
@@ -11,6 +12,9 @@ export default function CommunityHeader({
   sort,
   setSort
 }) {
+  const safeCount = Math.max(0, Number(memberCount) || 0);
+  const memberLabel = safeCount === 1 ? 'member' : 'members';
+
   return (
     <section className="community-hero" aria-label={`${branch.slug} community`}>
       {/* Banner with gradient mesh, tech grid texture, and campus tag */}
@@ -50,9 +54,9 @@ export default function CommunityHeader({
           </div>
           <div className="community-hero-desc">{branch.description}</div>
           <div className="community-hero-meta">
-            <span>{branch.members}</span>
+            <span>{safeCount} {memberLabel}</span>
             <span className="post-dot">·</span>
-            <span>{postCount} notices</span>
+            <span>{postCount} {postCount === 1 ? 'notice' : 'notices'}</span>
           </div>
         </div>
 
@@ -86,11 +90,11 @@ export default function CommunityHeader({
           <div className="community-stats">
             <div className="community-stat">
               <strong>{postCount}</strong>
-              <span>Notices</span>
+              <span>{postCount === 1 ? 'Notice' : 'Notices'}</span>
             </div>
             <div className="community-stat">
-              <strong>{branch.members.replace(' members', '')}</strong>
-              <span>Members</span>
+              <strong>{safeCount}</strong>
+              <span>{safeCount === 1 ? 'Member' : 'Members'}</span>
             </div>
           </div>
         </div>
