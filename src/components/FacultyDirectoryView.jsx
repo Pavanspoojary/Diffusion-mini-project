@@ -4,6 +4,8 @@ import {
   IconSidebarToggle,
   IconNotifications,
   IconSearch,
+  IconCalendar,
+  IconChevronDown,
   IconClose,
   IconPlus,
   IconBook,
@@ -220,29 +222,37 @@ export default function FacultyDirectoryView({
             </div>
 
             <div className="faculty-selects-row">
-              <select
-                className="faculty-filter-select"
-                value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
-                aria-label="Filter by department"
-              >
-                <option value="ALL">All Departments</option>
-                {BRANCHES.map((b) => (
-                  <option key={b.id} value={b.id}>{b.code} — {b.label}</option>
-                ))}
-              </select>
+              <div className="faculty-filter">
+                <IconGraduationCap aria-hidden="true" />
+                <select
+                  className="faculty-filter-select"
+                  value={selectedBranch}
+                  onChange={(e) => setSelectedBranch(e.target.value)}
+                  aria-label="Filter by department"
+                >
+                  <option value="ALL">All Departments</option>
+                  {BRANCHES.map((b) => (
+                    <option key={b.id} value={b.id}>{b.code} — {b.label}</option>
+                  ))}
+                </select>
+                <IconChevronDown aria-hidden="true" />
+              </div>
 
-              <select
-                className="faculty-filter-select"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                aria-label="Filter by year taught"
-              >
-                <option value="All Years">All Years</option>
-                {TEACHING_YEAR_OPTIONS.map((yr) => (
-                  <option key={yr} value={yr}>{yr}</option>
-                ))}
-              </select>
+              <div className="faculty-filter">
+                <IconCalendar aria-hidden="true" />
+                <select
+                  className="faculty-filter-select"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  aria-label="Filter by year taught"
+                >
+                  <option value="All Years">All Years</option>
+                  {TEACHING_YEAR_OPTIONS.map((yr) => (
+                    <option key={yr} value={yr}>{yr}</option>
+                  ))}
+                </select>
+                <IconChevronDown aria-hidden="true" />
+              </div>
             </div>
           </div>
         )}
