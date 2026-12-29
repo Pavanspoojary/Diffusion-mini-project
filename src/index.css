@@ -616,7 +616,7 @@ html[data-theme="light"] .x-logo {
 
 .sticky-header.community-sticky-header {
   padding-top: 0 !important;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: none;
   transform: none !important;
   overflow: visible !important;
   z-index: 45;
@@ -2073,6 +2073,19 @@ html[data-theme="light"] .community-online-pill {
 
 .community-join-btn.joined:hover {
   background-color: var(--bg-hover);
+}
+
+.community-join-btn.locked,
+.community-join-btn.joined.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: default;
+  opacity: 0.85;
+}
+
+.community-join-btn.joined.locked:hover {
+  background-color: transparent;
 }
 
 .community-more-btn {
