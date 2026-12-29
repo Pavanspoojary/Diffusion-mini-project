@@ -10,6 +10,7 @@ import {
 export default function NotificationsView({
   notifications = [],
   onMarkAllRead,
+  onMarkDone,
   isSidebarHidden,
   onToggleSidebar,
   currentUser,
@@ -139,7 +140,7 @@ export default function NotificationsView({
                 borderRadius: 9999
               }}
             >
-              Mark all as read
+              Mark all done
             </button>
           )}
         </div>
@@ -298,7 +299,37 @@ export default function NotificationsView({
                       />
                     )}
                   </div>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', flexShrink: 0 }}>{n.time}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{n.time}</span>
+                    {n.unread && onMarkDone && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMarkDone(n.id);
+                        }}
+                        title="Mark as done"
+                        aria-label="Mark notification as done"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '3px 9px',
+                          minHeight: 26,
+                          borderRadius: 9999,
+                          border: '1px solid var(--border-color)',
+                          background: 'var(--bg-primary)',
+                          color: 'var(--text-primary)',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <IconCheck style={{ width: 12, height: 12 }} />
+                        <span>Done</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 4, lineHeight: '18px' }}>
                   {n.body}
