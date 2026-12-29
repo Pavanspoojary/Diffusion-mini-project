@@ -56,7 +56,7 @@ export default function AttendancePicker({ events, event, onSelect, disabled }) 
       )}
       </div>
       <div className="attendance-event-meta">
-        <span><IconCalendar />{event.date}</span>
+        <span><IconCalendar />{event.date}{event.time && ' · ' + event.time}</span>
         <a href={SMVITM_MAPS_URL} target="_blank" rel="noopener noreferrer"><IconPin />{SMVITM_CAMPUS_LABEL} ↗</a>
       </div>
       {event.venue && event.venue !== SMVITM_CAMPUS_LABEL && <small>{event.venue}</small>}

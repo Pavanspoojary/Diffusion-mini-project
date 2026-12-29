@@ -2,6 +2,7 @@ import React, { useState, useLayoutEffect, useMemo, useRef } from 'react';
 import QRCode from 'qrcode';
 import {
   IconArrowLeft,
+  IconQR,
   IconCopy,
   IconShare,
   IconDownload,
@@ -231,18 +232,21 @@ export default function AttendanceAdminView({
                 setQrType('entry');
                 onSelectEvent(id);
               }} />
-              <small role="status">{windowInfo?.message}</small>
               {student ? (
                 <div className="attendance-personal">
-                  <strong>{record?.status || 'Not checked in'}</strong>
-                  <p>{record ? 'Entry · ' + record.checkIn : 'Scan the entry QR or enter the six-digit code on campus.'}</p>
-                  {record?.status === 'Completed'
-                    ? <p>Exit · {record.checkOut}</p>
-                    : <button className="attendance-action-btn primary" disabled={Boolean(record ? windowInfo?.exit : windowInfo?.entry)} onClick={() => onScan(event)}>
-                        {record ? 'Check out' : 'Check in'} · Scan QR or enter code
-                      </button>}
+                  <div className="attendance-line">
+                    <strong>{record?.status || (windowInfo?.entry ? 'Check-in unavailable' : 'Ready to check in')}</strong>
+                    {record && <small>In {record.checkIn}{record.status === 'Completed' && ' · Out ' + record.checkOut}</small>}
+                  </div>
+                  {record?.status !== 'Completed' && <>
+                    <p role="status">{windowInfo?.message}</p>
+                    <button className="attendance-action-btn primary" disabled={Boolean(record ? windowInfo?.exit : windowInfo?.entry)} onClick={() => onScan(event)}>
+                      <IconQR style={{ width: 18, height: 18 }} />{record ? 'Check out' : 'Check in'}
+                    </button>
+                  </>}
                 </div>
               ) : <>
+              <small role="status">{windowInfo?.message}</small>
               <div className="attendance-phase-toggle" role="tablist" aria-label="Attendance phase">
                 <button
                   type="button"
@@ -381,14 +385,24 @@ export default function AttendanceAdminView({
           </>
         )}
         {student && <section className="attendance-card">
-          <h2 className="attendance-roster-title">My attendance ({history.length})</h2>
+          <h2 className="attendance-roster-title">Attendance history ({history.length})</h2>
           {!history.length && <p>Your entry and exit times will appear here after you check in.</p>}
           {history.map(item => {
             const row = myRecord(item);
+            const complete = row.status === 'Completed';
+            const expired = !item.attendanceWindow;
             return <div className="attendance-history" key={item.id}>
+              <div className="attendance-line">
+                <small>{item.date}</small>
+                <span className="attendance-state" data-complete={complete}>
+                  {complete ? 'Completed' : expired ? 'Missed checkout' : 'Checked in'}
+                </span>
+              </div>
               <strong>{item.title}</strong>
-              <small>{item.date} · {row.status}</small>
-              <span>In {row.checkIn} · Out {row.status === 'Completed' ? row.checkOut : 'Pending'}</span>
+              <div className="attendance-times">
+                <span>Check-in <b>{row.checkIn}</b></span>
+                <span>Check-out <b>{complete ? row.checkOut : expired ? '—' : 'Pending'}</b></span>
+              </div>
             </div>;
           })}
         </section>}

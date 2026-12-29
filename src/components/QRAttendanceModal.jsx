@@ -36,8 +36,6 @@ export default function QRAttendanceModal({
   const [scanResult, setScanResult] = useState(null);
   const [scanError, setScanError] = useState('');
   const [isCameraActive, setIsCameraActive] = useState(false);
-  const [cameraDevices, setCameraDevices] = useState([]);
-  const [selectedCameraIdx, setSelectedCameraIdx] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [locationInfo, setLocationInfo] = useState(null);
@@ -56,21 +54,6 @@ export default function QRAttendanceModal({
     }
   }, [isOpen]);
 
-  // Query available cameras on mount/open
-  useEffect(() => {
-    if (isOpen && mode === 'student') {
-      Html5Qrcode.getCameras()
-        .then((devices) => {
-          if (devices && devices.length > 0) {
-            setCameraDevices(devices);
-          }
-        })
-        .catch((err) => {
-          console.info('Camera discovery note:', err);
-        });
-    }
-  }, [isOpen, mode]);
-
   // Coordinator: Generate QR code when event or qrType changes
   useEffect(() => {
     if (event && isOpen && mode === 'coordinator') {
@@ -84,16 +67,15 @@ export default function QRAttendanceModal({
 
   // Clean up scanner helper
   const stopScannerSafely = async () => {
-    if (scannerRef.current) {
+    const scanner = scannerRef.current;
+    if (scanner) {
+      scannerRef.current = null;
       try {
-        if (scannerRef.current.isScanning) {
-          await scannerRef.current.stop();
-        }
-        await scannerRef.current.clear();
+        if (scanner.isScanning) await scanner.stop();
+        scanner.clear();
       } catch (err) {
         console.warn('QR scanner cleanup note:', err);
       } finally {
-        scannerRef.current = null;
         setIsCameraActive(false);
       }
     }
@@ -119,6 +101,7 @@ export default function QRAttendanceModal({
   const findUserAttendance = (targetEvt) =>
     targetEvt?.attendance?.find((a) => String(a.usn || '').trim().toUpperCase() === normalizedUserUsn);
   const existingAttendance = findUserAttendance(event);
+  const busy = isVerifyingGeo || scanStep === 'starting' || scanStep === 'reading';
   const blocked = event?.attendanceWindow?.[existingAttendance?.checkIn ? 'exit' : 'entry'];
   useEffect(() => {
     if (blocked && isCameraActive) stopScannerSafely();
@@ -237,103 +220,45 @@ export default function QRAttendanceModal({
     await completeAttendanceVerification(targetEvent, detectedType);
   };
 
-  // Start live device camera scanner
-  const handleStartCamera = async (targetCameraOverride) => {
+  const handleStartCamera = async () => {
+    if (scannerRef.current || isVerifyingGeo) return;
     setScanError('');
     setScanStep('starting');
-
-    await stopScannerSafely();
-    // Allow hardware camera stream to release
-    await new Promise((resolve) => setTimeout(resolve, 150));
-
-    const elementId = 'qr-camera-viewport';
-    const scanner = new Html5Qrcode(elementId);
-    scannerRef.current = scanner;
-
-    const qrConfig = {
-      fps: 10,
-      qrbox: { width: 220, height: 220 }
-    };
-
-    // Determine target camera: explicit device ID or facing mode
-    let targetCamera = targetCameraOverride;
-    if (!targetCamera) {
-      if (cameraDevices.length > 0 && cameraDevices[selectedCameraIdx]?.id) {
-        targetCamera = cameraDevices[selectedCameraIdx].id;
-      } else {
-        targetCamera = { facingMode: 'environment' };
-      }
-    }
-
     try {
+      if (!navigator.mediaDevices?.getSupportedConstraints?.().facingMode) {
+        throw new Error('Rear camera selection unsupported');
+      }
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (!dialogRef.current?.open) return;
+      const scanner = new Html5Qrcode('qr-camera-viewport');
+      scannerRef.current = scanner;
+      let ready = false;
       await scanner.start(
-        targetCamera,
-        qrConfig,
-        (decodedText) => {
-          handleVerifyDecodedQR(decodedText);
+        { facingMode: { exact: 'environment' } },
+        { fps: 10, disableFlip: true },
+        text => {
+          if (!ready || scannerRef.current !== scanner) return;
+          ready = false;
+          handleVerifyDecodedQR(text).finally(() => { ready = true; });
         },
-        () => {
-          // Routine frame decode misses
-        }
+        () => {}
       );
+      if (scannerRef.current !== scanner || !dialogRef.current?.open) {
+        await scanner.stop();
+        return;
+      }
+      const facing = scanner.getRunningTrackSettings().facingMode;
+      if (facing && facing !== 'environment') throw new Error('Rear camera unavailable');
+      ready = true;
       setIsCameraActive(true);
       setScanStep('scanning');
-
-      // Refresh camera devices with permission granted
-      Html5Qrcode.getCameras()
-        .then((devices) => {
-          if (devices && devices.length > 0) {
-            setCameraDevices(devices);
-          }
-        })
-        .catch(() => {});
     } catch (err) {
-      console.warn('Primary camera start error:', err);
-
-      // Fallback for single-webcam laptops (e.g. MacBook) where { facingMode: 'environment' } fails:
-      if (typeof targetCamera === 'object' && targetCamera.facingMode === 'environment') {
-        try {
-          await scanner.start(
-            { facingMode: 'user' },
-            qrConfig,
-            (decodedText) => handleVerifyDecodedQR(decodedText),
-            () => {}
-          );
-          setIsCameraActive(true);
-          setScanStep('scanning');
-          Html5Qrcode.getCameras().then((devs) => devs?.length && setCameraDevices(devs)).catch(() => {});
-          return;
-        } catch (fallbackErr) {
-          console.warn('Fallback camera start error:', fallbackErr);
-        }
-      }
-
-      setIsCameraActive(false);
+      await stopScannerSafely();
       setScanStep('error');
-      const msg = err?.name === 'NotAllowedError'
-        ? 'Camera permission denied. Allow camera access in your browser address bar.'
-        : (err?.message || 'Camera is unavailable or unsupported on this device.');
-      setScanError(msg);
+      setScanError(/NotAllowedError|permission denied/i.test(String(err))
+        ? 'Allow camera access in browser settings, or enter the six-digit code.'
+        : 'Rear camera unavailable. Upload a QR image or enter the six-digit code.');
     }
-  };
-
-  // Flip camera between available devices
-  const handleFlipCamera = async () => {
-    setScanError('');
-
-    // If only 1 camera exists on the device (e.g. laptop webcam):
-    if (cameraDevices.length <= 1) {
-      const currentLabel = cameraDevices[0]?.label || 'Default Camera';
-      setScanError(`Only 1 camera detected (${currentLabel}). Flip Camera is active on dual-camera devices like mobile phones or tablets.`);
-      return;
-    }
-
-    // Multiple cameras available (phone front/back or external USB cam)
-    const nextIdx = (selectedCameraIdx + 1) % cameraDevices.length;
-    setSelectedCameraIdx(nextIdx);
-    const nextCamera = cameraDevices[nextIdx];
-
-    await handleStartCamera(nextCamera.id);
   };
 
   // Scan from uploaded file / screenshot fallback
@@ -342,7 +267,7 @@ export default function QRAttendanceModal({
     if (!file) return;
 
     setScanError('');
-    setScanStep('starting');
+    setScanStep('reading');
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -413,7 +338,8 @@ export default function QRAttendanceModal({
     <dialog
       ref={dialogRef}
       closedby="any"
-      className="x-modal"
+      className={isCoordinator ? 'x-modal' : 'x-modal campus-scanner'}
+      aria-labelledby="scanner-title"
       onClose={() => {
         stopScannerSafely();
         onClose();
@@ -422,8 +348,8 @@ export default function QRAttendanceModal({
     >
       <div className="modal-dialog-content">
         <div className="modal-header">
-          <h2 className="modal-heading">
-            {isCoordinator ? 'Event QR Attendance & Roster' : 'My attendance'}
+          <h2 id="scanner-title" className="modal-heading">
+            {isCoordinator ? 'Event QR Attendance & Roster' : existingAttendance?.status === 'Completed' ? 'Attendance complete' : existingAttendance ? 'Check out' : 'Check in'}
           </h2>
           <button
             type="button"
@@ -440,7 +366,7 @@ export default function QRAttendanceModal({
 
         <div className="modal-body qr-modal-body">
           <AttendancePicker events={internalEvents} event={event}
-            disabled={isVerifyingGeo || scanStep === 'starting' || isCameraActive}
+            disabled={busy || isCameraActive}
             onSelect={id => {
               setSelectedEventId(id);
               onSelectEvent(id);
@@ -618,32 +544,9 @@ export default function QRAttendanceModal({
                 </div>
               )}
 
-              {/* Status & Campus Geofence Pills */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <span className="qr-scan-badge">
-                  {existingAttendance ? `Status: ${existingAttendance.status}` : 'Not Checked In'}
-                </span>
-                <a
-                  href={SMVITM_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="qr-scan-badge"
-                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  title="SMVITM Campus Geofence Center"
-                >
-                  <IconPin style={{ width: 12, height: 12 }} />
-                  <span>
-                    {locationInfo?.inside
-                      ? `On Campus (${locationInfo.formattedDistance})`
-                      : `SMVITM Campus Only (${SMVITM_CAMPUS_RADIUS_METERS}m)`}
-                  </span>
-                </a>
-                {existingAttendance?.checkIn && (
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    (In: {existingAttendance.checkIn}{existingAttendance.checkOut && existingAttendance.checkOut !== 'In Progress' ? ` · Out: ${existingAttendance.checkOut}` : ''})
-                  </span>
-                )}
-              </div>
+              <a className="scan-location" href={SMVITM_MAPS_URL} target="_blank" rel="noopener noreferrer">
+                <IconPin />{locationInfo?.inside ? 'Campus location verified' : `Location required within ${SMVITM_CAMPUS_RADIUS_METERS} m of SMVITM`}
+              </a>
 
               {/* Success Result View */}
               {scanStep === 'success' && scanResult && (
@@ -689,96 +592,19 @@ export default function QRAttendanceModal({
 
               {/* Active Camera Viewfinder */}
               {!blocked && scanStep !== 'success' && existingAttendance?.status !== 'Completed' && (
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                  <div className="qr-scanner-wrapper">
-                    {/* Viewfinder container always exists for Html5Qrcode to attach */}
-                    <div id="qr-camera-viewport" style={{ opacity: isCameraActive ? 1 : 0, pointerEvents: isCameraActive ? 'auto' : 'none' }} />
-                    
-                    {/* Scanning laser and border crosshairs */}
-                    {isCameraActive && (
-                      <>
-                        <div className="qr-scanner-laser" />
-                        <div className="qr-viewfinder-frame" />
-                      </>
-                    )}
-                    
-                    {/* Centered inactive placeholder */}
-                    {!isCameraActive && scanStep !== 'starting' && scanStep !== 'verifying_location' && (
-                      <div className="qr-scanner-placeholder">
-                        <div className="qr-camera-icon-badge">
-                          <IconCamera style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
-                        </div>
-                        <p className="qr-placeholder-text">
-                          Camera is inactive. Start scanning or enter the coordinator code while on SMVITM campus.
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Starting / Verifying Location state */}
-                    {(scanStep === 'starting' || scanStep === 'verifying_location') && (
-                      <div className="qr-scanner-placeholder">
-                        <div className="qr-camera-icon-badge" style={{ animation: 'pulse 1.5s infinite' }}>
-                          {scanStep === 'verifying_location' ? (
-                            <IconPin style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
-                          ) : (
-                            <IconCamera style={{ width: 28, height: 28, color: 'var(--accent-color)' }} />
-                          )}
-                        </div>
-                        <p className="qr-placeholder-text">
-                          {scanStep === 'verifying_location'
-                            ? 'Verifying you are inside SMVITM campus...'
-                            : 'Initializing camera viewfinder...'}
-                        </p>
-                      </div>
-                    )}
+                <div className="scan-methods">
+                  <div className="qr-scanner-wrapper" hidden={!isCameraActive && scanStep !== 'starting'}>
+                    <div id="qr-camera-viewport" />
+                    {isCameraActive && <div className="qr-viewfinder-frame" />}
                   </div>
-
-                  {/* Scan error / camera note notice */}
-                  {scanError && (
-                    <div style={{ padding: '8px 14px', borderRadius: 8, backgroundColor: 'rgba(244, 33, 46, 0.1)', border: '1px solid #f4212e', color: '#f4212e', fontSize: 12, maxWidth: 360, textAlign: 'center', lineHeight: 1.4 }}>
-                      {scanError}
-                    </div>
-                  )}
-
-                  {/* Controls */}
-                  <div className="qr-controls-row">
-                    {!isCameraActive ? (
-                      <button
-                        type="button"
-                        className="btn-primary-post qr-primary-btn"
-                        onClick={() => handleStartCamera()}
-                      >
-                        <IconCamera style={{ width: 16, height: 16 }} />
-                        <span>Start Camera</span>
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-qr-action"
-                          onClick={stopScannerSafely}
-                        >
-                          Stop Camera
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-qr-action"
-                          onClick={handleFlipCamera}
-                          title={cameraDevices.length > 1 ? `Switch camera (${selectedCameraIdx + 1} of ${cameraDevices.length})` : 'Only 1 camera detected'}
-                        >
-                          Flip {cameraDevices.length > 1 ? `(${selectedCameraIdx + 1}/${cameraDevices.length})` : 'Cam'}
-                        </button>
-                      </>
-                    )}
-
-                    {/* File upload scanner fallback */}
-                    <button
-                      type="button"
-                      className="btn-qr-action qr-secondary-btn"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <IconMedia style={{ width: 15, height: 15 }} />
-                      <span>Upload QR</span>
+                  <div className="scan-actions">
+                    <button type="button" disabled={busy}
+                      onClick={isCameraActive ? stopScannerSafely : handleStartCamera}>
+                      <IconCamera />{isCameraActive ? 'Stop camera' : scanStep === 'starting' ? 'Opening…' : 'Scan QR'}
+                    </button>
+                    <button type="button" disabled={isCameraActive || busy}
+                      onClick={() => fileInputRef.current?.click()}>
+                      <IconMedia />{scanStep === 'reading' ? 'Reading…' : 'Upload QR'}
                     </button>
                     <input
                       ref={fileInputRef}
@@ -789,9 +615,9 @@ export default function QRAttendanceModal({
                     />
                   </div>
 
-                  {/* Manual Attendance Code Fallback (No Quick Verify / Fake Entry) */}
+                  {scanError && <p role="alert">{scanError}</p>}
                   <div className="qr-code-divider">
-                    <span>or enter attendance code</span>
+                    <span>or enter the six-digit code</span>
                   </div>
 
                   <form className="qr-code-entry-form" onSubmit={handleVerifyManualCode}>
@@ -809,7 +635,7 @@ export default function QRAttendanceModal({
                       autoComplete="off"
                       aria-label="Attendance code"
                     />
-                    <button type="submit" className="btn-primary-post qr-code-verify-btn" disabled={isVerifyingGeo}>
+                    <button type="submit" className="btn-primary-post qr-code-verify-btn" disabled={busy || manualCode.length !== 6}>
                       {isVerifyingGeo ? 'Checking GPS...' : 'Verify'}
                     </button>
                   </form>

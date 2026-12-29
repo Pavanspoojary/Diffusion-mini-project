@@ -310,3 +310,73 @@ html[data-theme="dark"] .attendance-roster-search {
   color: var(--text-secondary);
   font-size: 14px;
 }
+
+.attendance-line, .attendance-times, .scan-location, .scan-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.attendance-line { justify-content: space-between; flex-wrap: wrap; }
+.attendance-line small, .attendance-personal p, .attendance-times, .scan-location,
+.campus-scanner small[role=status] {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.attendance-personal p { margin: 0; }
+.attendance-history { gap: 10px; line-height: 1.4; }
+.attendance-history strong { overflow-wrap: anywhere; font-size: 15px; }
+.attendance-state {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+.attendance-state[data-complete=true] { color: #12805b; }
+html[data-theme=dark] .attendance-state[data-complete=true] { color: #6be6bb; }
+.attendance-times { display: grid; grid-template-columns: 1fr 1fr; }
+.attendance-times b { display: block; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.attendance-event-meta { line-height: 1.5; margin-top: 4px; }
+.attendance-event-meta a { text-underline-offset: 3px; }
+dialog.x-modal.campus-scanner {
+  max-width: 470px !important;
+  box-shadow: 0 18px 65px #0003;
+  background: var(--card-bg);
+}
+.campus-scanner .modal-header { height: auto; min-height: 58px; flex-shrink: 0; }
+.campus-scanner .qr-modal-body {
+  align-items: stretch;
+  text-align: left;
+  background: var(--card-bg);
+  gap: 12px;
+  overflow-y: auto;
+}
+.campus-scanner .attendance-event-picker { width: 100%; }
+.campus-scanner .attendance-options { position: static; margin-top: 6px; }
+.scan-location { width: 100%; text-decoration: none; }
+.scan-location svg, .scan-actions svg { width: 17px; height: 17px; flex: none; }
+.scan-methods { display: grid; width: 100%; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.scan-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scan-actions button {
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+.scan-actions button:first-child { background: var(--accent-color); color: var(--accent-ink, white); }
+.scan-methods button:disabled { opacity: .5; cursor: default; }
+.scan-methods .qr-scanner-wrapper { margin: auto; max-width: 100%; }
+.scan-methods .qr-scanner-wrapper[hidden] { display: none; }
+.scan-methods .qr-code-divider, .scan-methods .qr-code-entry-form { width: 100%; max-width: none; margin: 0; }
+.scan-methods .qr-code-entry-input { height: 46px; border-radius: 14px; font-size: 16px; letter-spacing: .18em; }
+.scan-methods .qr-code-entry-input::placeholder { letter-spacing: normal; font-size: 14px; }
+.scan-methods .qr-code-verify-btn { height: 46px; border-radius: 14px !important; }
+.scan-methods [role=alert] { color: var(--text-primary); font-size: 13px; line-height: 1.5; padding: 10px; border-left: 3px solid #e49439; }
+@media (max-width: 768px) {
+  dialog.x-modal.campus-scanner { max-width: 100% !important; }
+  .campus-scanner .qr-modal-body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)) !important; }
+}
