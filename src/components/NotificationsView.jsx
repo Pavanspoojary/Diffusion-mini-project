@@ -125,7 +125,7 @@ export default function NotificationsView({
             </div>
           </div>
 
-          {unreadCount > 0 && (
+          {visibleNotifications.length > 0 && (
             <button
               type="button"
               onClick={onMarkAllRead}
@@ -301,7 +301,7 @@ export default function NotificationsView({
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{n.time}</span>
-                    {n.unread && onMarkDone && (
+                    {onMarkDone && (
                       <button
                         type="button"
                         onClick={(e) => {
