@@ -100,11 +100,14 @@ function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const isFilterActive = value !== 'All' && value !== 'New';
+  const defaultOption = options.includes('All') ? 'All' : (options.includes('New') ? 'New' : options[0]);
+
   return (
     <div className="feed-filter-dropdown" ref={ref}>
       <button
         type="button"
-        className={`feed-filter-btn ${value !== 'All' && value !== 'Best' ? 'highlighted' : ''}`}
+        className={`feed-filter-btn ${isFilterActive ? 'highlighted' : ''}`}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -112,7 +115,32 @@ function FilterDropdown({ label, value, options, onChange, icon: Icon }) {
         {Icon && <Icon className="feed-filter-icon" />}
         <span className="feed-filter-label">{label}:</span>
         <span className="feed-filter-value">{value}</span>
-        <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        {isFilterActive ? (
+          <span
+            role="button"
+            tabIndex={0}
+            className="feed-filter-clear-x"
+            aria-label={`Reset ${label} filter`}
+            title={`Show ${defaultOption}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange(defaultOption);
+              setOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                onChange(defaultOption);
+                setOpen(false);
+              }
+            }}
+          >
+            <IconClose />
+          </span>
+        ) : (
+          <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        )}
       </button>
 
       {open && (
@@ -179,7 +207,34 @@ function CategoryFilterDropdown({ label, value, options, onChange, icon: Icon })
         {Icon && <Icon className="feed-filter-icon" />}
         <span className="feed-filter-label">{label}:</span>
         <span className="feed-filter-value">{displayValue}</span>
-        <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        {isHighlighted ? (
+          <span
+            role="button"
+            tabIndex={0}
+            className="feed-filter-clear-x"
+            aria-label="Clear category filter"
+            title="Show all categories"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange('All');
+              setOpen(false);
+              setHovered(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                onChange('All');
+                setOpen(false);
+                setHovered(null);
+              }
+            }}
+          >
+            <IconClose />
+          </span>
+        ) : (
+          <IconChevronDown className={`feed-filter-arrow ${open ? 'open' : ''}`} />
+        )}
       </button>
 
       {open && (
