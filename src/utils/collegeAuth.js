@@ -115,6 +115,7 @@ export function parseCollegeEmail(rawEmail) {
     };
   }
 
+  const branchAccount = Object.hasOwn(DEPT_CODE_MAP, localPart);
   const hasDigits = /\d/.test(localPart);
   let deptCode = null;
   let usn = null;
@@ -133,7 +134,9 @@ export function parseCollegeEmail(rawEmail) {
   } else {
     // Faculty format: xx.ds / xxds (name and branch only, no numbers)
     const dotMatch = localPart.match(/\.([a-z]+)$/i);
-    if (dotMatch && DEPT_CODE_MAP[dotMatch[1].toLowerCase()]) {
+    if (branchAccount) {
+      deptCode = localPart;
+    } else if (dotMatch && DEPT_CODE_MAP[dotMatch[1].toLowerCase()]) {
       deptCode = dotMatch[1].toLowerCase();
     } else {
       const matchedSuffix = FACULTY_SUFFIXES.find((s) => localPart.endsWith(s) && localPart.length > s.length);
@@ -142,9 +145,11 @@ export function parseCollegeEmail(rawEmail) {
       }
     }
     roleKey = isAdmin ? 'admin' : 'faculty';
-    role = isAdmin ? 'Administrator' : 'Faculty';
+    role = branchAccount ? 'HOD' : 'Faculty';
   }
 
+  // This listed address uses the Basic Sciences suffix, shared by several departments.
+  if (email === 'thanushree.bs@sode-edu.in') deptCode = 'chem';
   const branchId = deptCode ? DEPT_CODE_MAP[deptCode] || null : null;
   const branch = branchId ? BRANCHES.find((b) => b.id === branchId) || null : null;
   const canAccessAllDepts = isAdmin;
@@ -169,6 +174,7 @@ export function parseCollegeEmail(rawEmail) {
     email,
     isCollegeEmail: true,
     isAllowed: true,
+    branchAccount,
     roleKey,
     role,
     canAccessAllDepts,
@@ -200,4 +206,13 @@ export function parseBranchList(branchValue) {
     .map((b) => b.trim())
     .filter(Boolean);
   return list.length > 0 ? list : ['ALL'];
+}
+
+export function facultyProfileFor(lecturers, email) {
+  const account = parseCollegeEmail(email);
+  if (!account.isAllowed || account.roleKey !== 'faculty') return null;
+  const matches = lecturers.filter(lec => account.branchAccount
+    ? lec.kind === 'branch' && lec.branch === account.branchId
+    : lec.kind !== 'branch' && lec.contact?.email?.trim().toLowerCase() === account.email);
+  return matches.length === 1 ? matches[0] : null;
 }

@@ -1,3 +1,5 @@
+import { BRANCHES } from './initialData.js';
+
 export const INITIAL_LECTURERS = [
   {
     "id": "lec-aids-1",
@@ -23,7 +25,7 @@ export const INITIAL_LECTURERS = [
     "verifiedType": "gold",
     "about": "Dr. Tejaswini H serves as Assistant Professor & In-charge HOD in the Dept. of AI & Data Science at Shri Madhwa Vadiraja Institute of Technology and Management (SMVITM), Bantakal. Dedicated to quality engineering education, active student mentoring, and departmental research initiatives. Core research and academic focus includes Deep Learning and Image Processing.",
     "contact": {
-      "email": "ds@sode-edu.in",
+      "email": "",
       "phone": "+91 9743288112",
       "office": "Dept. of AI & Data Science \u00b7 Academic Block, SMVITM",
       "officeHours": "Mon \u2013 Fri \u00b7 3:00 PM \u2013 4:30 PM",
@@ -120,7 +122,7 @@ export const INITIAL_LECTURERS = [
     "verifiedType": "gold",
     "about": "Dr. Deepika B.v serves as Associate Professor in the Dept. of AI & Data Science at Shri Madhwa Vadiraja Institute of Technology and Management (SMVITM), Bantakal. Dedicated to quality engineering education, active student mentoring, and departmental research initiatives. Core research and academic focus includes Groundwater Analysis, GIS Mapping, Spatial Distribution of Water Quality Parameters, Vulnerability Studies of Groundwater..",
     "contact": {
-      "email": "civil@sode-edu.in",
+      "email": "",
       "phone": "+91 9481071562",
       "office": "Dept. of AI & Data Science \u00b7 Academic Block, SMVITM",
       "officeHours": "Mon \u2013 Fri \u00b7 3:00 PM \u2013 4:30 PM",
@@ -1878,7 +1880,7 @@ export const INITIAL_LECTURERS = [
     "verifiedType": "gold",
     "about": "Mr. Deepak Rao M serves as Assistant Professor (Senior) in the Dept. of Computer Science & Engineering at Shri Madhwa Vadiraja Institute of Technology and Management (SMVITM), Bantakal. Dedicated to quality engineering education, active student mentoring, and departmental research initiatives. Core research and academic focus includes Embedded Systems, Digital Electronics..",
     "contact": {
-      "email": "deepakraom[dot]cs[at]sode[-]edu[dot]in",
+      "email": "deepakraom.cs@sode-edu.in",
       "phone": "+91 9743083663",
       "office": "Dept. of Computer Science & Engineering \u00b7 Academic Block, SMVITM",
       "officeHours": "Mon \u2013 Fri \u00b7 3:00 PM \u2013 4:30 PM",
@@ -5607,7 +5609,7 @@ export const INITIAL_LECTURERS = [
     "verifiedType": "gold",
     "about": "Mr. Aditya Kudva S serves as Assistant Professor (Selection Grade) & In-charge HOD in the Dept. of Mechanical Engineering at Shri Madhwa Vadiraja Institute of Technology and Management (SMVITM), Bantakal. Dedicated to quality engineering education, active student mentoring, and departmental research initiatives. Core research and academic focus includes Manufacturing Engineering.",
     "contact": {
-      "email": "mech@sode-edu.in",
+      "email": "",
       "phone": "+91 Phone \u2013 7829868237(M)",
       "office": "Dept. of Mechanical Engineering \u00b7 Academic Block, SMVITM",
       "officeHours": "Mon \u2013 Fri \u00b7 3:00 PM \u2013 4:30 PM",
@@ -8619,3 +8621,27 @@ export const INITIAL_LECTURERS = [
     ]
   }
 ];
+
+const branchContacts = {
+  'AI&DS': 'ds@sode-edu.in',
+  CIVIL: 'civil@sode-edu.in',
+  MECH: 'mech@sode-edu.in'
+};
+
+export const BRANCH_PROFILES = BRANCHES.map(branch => ({
+  id: `branch-${branch.id}`,
+  kind: 'branch',
+  branch: branch.id,
+  name: branch.label,
+  department: branch.label,
+  designation: 'Office of the HOD',
+  handle: `@${branch.id.toLowerCase().replace('&', '')}_hod`,
+  avatarChar: branch.code[0],
+  avatarBg: branch.avatarBg,
+  bannerBg: branch.avatarBg,
+  location: 'SMVITM Campus, Bantakal',
+  about: branch.description || branch.label,
+  contact: { email: branchContacts[branch.id] || '' },
+  verified: true,
+  verifiedType: 'gold'
+}));

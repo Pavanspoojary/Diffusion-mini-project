@@ -174,8 +174,7 @@ export const USERS = {
     avatarChar: 'T',
     avatarBg: '#8e24aa',
     verified: true,
-    verifiedType: 'gold',
-    lecturerId: 'lec-aids-1'
+    verifiedType: 'gold'
   },
   coordinator: {
     id: 'user-coordinator',
