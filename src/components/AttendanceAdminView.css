@@ -175,7 +175,7 @@ html[data-theme="dark"] .attendance-event-select {
   cursor: pointer;
 }
 
-html[data-theme="dark"] .attendance-action-btn {
+html[data-theme="dark"] .attendance-action-btn:not(.primary) {
   background: #202327;
 }
 
