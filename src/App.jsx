@@ -161,6 +161,14 @@ export default function App() {
   const [lecturers, setLecturers] = useState(() => loadLocalLecturers());
   const [attendanceEventId, setAttendanceEventId] = useState('');
   const [focusedEventTarget, setFocusedEventTarget] = useState(null);
+  const [savedEventIds, setSavedEventIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('college_hub_saved_events_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
 
   const matchedActiveLecturer = useMemo(() =>
@@ -935,13 +943,50 @@ export default function App() {
 
   const handleClearAllBookmarks = async () => {
     const bookmarkedCount = announcements.filter((a) => a.isBookmarked).length;
-    if (bookmarkedCount === 0) return;
+    if (bookmarkedCount === 0 && savedEventIds.length === 0) return;
 
     setAnnouncements((prev) =>
       prev.map((item) => (item.isBookmarked ? { ...item, isBookmarked: false } : item))
     );
+    setSavedEventIds([]);
+    try {
+      localStorage.removeItem('college_hub_saved_events_v1');
+    } catch {}
     showToast('All bookmarks cleared');
     await clearAllNoticeBookmarks(currentUser.id);
+  };
+
+  const handleToggleSaveEvent = (eventId) => {
+    if (!eventId) return;
+    setSavedEventIds((prev) => {
+      const exists = prev.includes(eventId);
+      const next = exists ? prev.filter((id) => id !== eventId) : [...prev, eventId];
+      try {
+        localStorage.setItem('college_hub_saved_events_v1', JSON.stringify(next));
+      } catch {}
+      showToast(exists ? 'Event removed from saved' : 'Event saved');
+      return next;
+    });
+  };
+
+  const handleShareEvent = (evt) => {
+    if (!evt) return;
+    const url = `${window.location.origin}/events#event-${evt.id}`;
+    if (navigator.share) {
+      navigator.share({
+        title: evt.title,
+        text: `${evt.title}${evt.date ? ` • ${evt.date}` : ''}${evt.venue ? ` • ${evt.venue}` : ''}`,
+        url
+      }).catch(() => {});
+      return;
+    }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url)
+        .then(() => showToast('Event link copied to clipboard'))
+        .catch(() => showToast('Event link ready'));
+    } else {
+      showToast('Event link ready to share');
+    }
   };
 
   const handleTogglePin = async (noticeId) => {
@@ -1650,6 +1695,9 @@ export default function App() {
             }}
             onOpenImage={(img) => setLightboxImg(img)}
             onDeleteEvent={handleDeleteEvent}
+            savedEventIds={savedEventIds}
+            onToggleSaveEvent={handleToggleSaveEvent}
+            onShareEvent={handleShareEvent}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             isSidebarHidden={isSidebarHidden}
@@ -1768,9 +1816,55 @@ export default function App() {
 
         {activeNav === 'bookmarks' && (
           <BookmarksView
-            announcements={announcements.filter((a) => a.isBookmarked)}
-            onBookmark={handleBookmark}
-            onShare={handleShare}
+            announcements={[
+              ...announcements.filter((a) => a.isBookmarked),
+              ...events
+                .filter((evt) => savedEventIds.includes(evt.id))
+                .map((evt) => ({
+                  id: `saved-evt-${evt.id}`,
+                  author: evt.organizer || 'SMVITM Events',
+                  handle: evt.type === 'internal' ? '@on_campus' : '@external_event',
+                  department: evt.organizer || 'Campus Events',
+                  verified: true,
+                  verifiedType: 'blue',
+                  avatarChar: (evt.organizer || 'E')[0].toUpperCase(),
+                  avatarBg: evt.type === 'internal' ? '#1d9bf0' : '#00ba7c',
+                  branch: 'ALL',
+                  category: 'Events',
+                  time: evt.date || 'Upcoming',
+                  timestamp: Date.now(),
+                  articleTitle: evt.title,
+                  text: [
+                    [evt.type === 'internal' ? 'On campus' : 'External', evt.date, evt.time].filter(Boolean).join(' · '),
+                    evt.venue,
+                    evt.description
+                  ].filter(Boolean).join('\n'),
+                  media: evt.poster || evt.banner || null,
+                  mediaKind: evt.poster || evt.banner ? 'image' : null,
+                  linkUrl: evt.link || null,
+                  linkLabel: 'Register',
+                  isBookmarked: true,
+                  isSavedEvent: true,
+                  eventId: evt.id
+                }))
+            ]}
+            onBookmark={(id) => {
+              if (String(id).startsWith('saved-evt-')) {
+                handleToggleSaveEvent(String(id).slice(10));
+                return;
+              }
+              handleBookmark(id);
+            }}
+            onShare={(item) => {
+              if (item?.isSavedEvent) {
+                const evt = events.find((e) => e.id === item.eventId);
+                if (evt) {
+                  handleShareEvent(evt);
+                  return;
+                }
+              }
+              handleShare(item);
+            }}
             onOpenImage={(img) => setLightboxImg(img)}
             currentUser={currentUser}
             isSidebarHidden={isSidebarHidden}

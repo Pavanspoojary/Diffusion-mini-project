@@ -4,7 +4,8 @@ import CampusMenuButton from './CampusMenuButton';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   IconQR, IconExternal, IconMedia, IconSidebarToggle, IconNotifications,
-  IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown
+  IconTrash, IconSearch, IconClose, IconCalendar, IconClock, IconPin, IconChevronDown,
+  IconBookmarkAction, IconShare
 } from './Icons';
 import './EventsView.css';
 import CalendarFilterDropdown from './CalendarFilterDropdown';
@@ -33,6 +34,9 @@ export default function EventsView({
   onOpenNotifications,
   isHeaderHidden = false,
   onDeleteEvent,
+  savedEventIds = [],
+  onToggleSaveEvent,
+  onShareEvent,
   focusedEventTarget = null,
   onClearFocusedEvent
 }) {
@@ -345,6 +349,39 @@ export default function EventsView({
                     <p className="post-text">{evt.description}</p>
                   </details>
                 )}
+
+                <div className="event-card-footer">
+                  <span className={`event-footer-scope ${evt.type === 'internal' ? 'internal' : 'external'}`}>
+                    {evt.type === 'internal' ? 'On campus' : 'External'}
+                  </span>
+                  <div className="event-footer-actions">
+                    {onToggleSaveEvent && (
+                      <button
+                        type="button"
+                        className={`event-footer-btn ${savedEventIds.includes(evt.id) ? 'saved' : ''}`}
+                        onClick={() => onToggleSaveEvent(evt.id)}
+                        aria-label={savedEventIds.includes(evt.id) ? 'Remove event from saved' : 'Save event'}
+                        aria-pressed={savedEventIds.includes(evt.id)}
+                        title={savedEventIds.includes(evt.id) ? 'Saved' : 'Save event'}
+                      >
+                        <IconBookmarkAction filled={savedEventIds.includes(evt.id)} style={{ width: 17, height: 17 }} />
+                        <span>{savedEventIds.includes(evt.id) ? 'Saved' : 'Save'}</span>
+                      </button>
+                    )}
+                    {onShareEvent && (
+                      <button
+                        type="button"
+                        className="event-footer-btn"
+                        onClick={() => onShareEvent(evt)}
+                        aria-label={`Share ${evt.title}`}
+                        title="Share event"
+                      >
+                        <IconShare style={{ width: 17, height: 17 }} />
+                        <span>Share</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </article>
             );
           })
