@@ -12269,7 +12269,7 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
    Sitewide Premium Motion System & Rendering Optimization
    ========================================================================== */
 
-:is(.unstop-notice-card, .event-card, .web-card, .li-dir-card, .campus-notification-row) {
+:is(.unstop-notice-card, .event-card, .web-card, .li-dir-card) {
   content-visibility: auto;
   contain-intrinsic-size: auto 180px;
 }
