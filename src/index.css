@@ -11396,6 +11396,10 @@ html[data-theme="dim"] .search-input-box {
     font-weight: 600;
     color: var(--accent-color);
     background: transparent;
+    border: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
     padding: 2px 0;
   }
 }
