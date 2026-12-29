@@ -441,6 +441,7 @@ export default function AnnouncementFeed({
   isSidebarHidden,
   onToggleSidebar,
   joinedCommunities = [],
+  communityCounts = {},
   onToggleJoin,
   onOpenCommunity,
   unreadCount = 0,
@@ -690,6 +691,7 @@ export default function AnnouncementFeed({
         <CommunityHeader
           branch={activeCommunity}
           postCount={filteredAnnouncements.length}
+          memberCount={communityCounts[activeCommunity.id] ?? (joinedCommunities.includes(activeCommunity.id) ? 1 : 0)}
           isJoined={joinedCommunities.includes(activeCommunity.id)}
           onToggleJoin={() => onToggleJoin && onToggleJoin(activeCommunity.id)}
           onCreatePost={canPublish ? () => onOpenCompose({ mode: 'text', branch: activeCommunity.id }) : null}
