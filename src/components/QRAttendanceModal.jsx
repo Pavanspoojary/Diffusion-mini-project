@@ -5,18 +5,7 @@ import { Html5Qrcode } from 'html5-qrcode';
 import { IconClose, IconQR, IconCheck, IconCamera, IconMedia, IconCopy, IconPin } from './Icons';
 import { sanitizeHref } from '../utils/urlUtils';
 import { verifyCampusGeofence, SMVITM_CAMPUS_RADIUS_METERS, SMVITM_MAPS_URL } from '../utils/campusLocation';
-
-function getEventAttendanceCode(evt, type = 'entry') {
-  if (!evt?.id) return '';
-  const seed = `${evt.id}:${evt.qrPayload || evt.title}:${type}`;
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const suffix = (hash >>> 0).toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').padStart(4, '0').slice(-4);
-  return `${type === 'exit' ? 'EX' : 'IN'}${suffix}`;
-}
+import { getEventAttendanceCode, buildAttendanceQrPayload } from '../utils/attendanceUtils';
 
 export default function QRAttendanceModal({
   isOpen,
@@ -82,14 +71,7 @@ export default function QRAttendanceModal({
   // Coordinator: Generate QR code when event or qrType changes
   useEffect(() => {
     if (event && isOpen) {
-      const activeCode = getEventAttendanceCode(event, qrType);
-      const payload = JSON.stringify({
-        eventId: event.id,
-        eventTitle: event.title,
-        type: qrType,
-        code: activeCode,
-        token: `${event.qrPayload || event.id}_${qrType.toUpperCase()}_${Date.now()}`
-      });
+      const payload = buildAttendanceQrPayload(event, qrType);
 
       QRCode.toDataURL(payload, { width: 220, margin: 1, color: { dark: '#000000', light: '#ffffff' } })
         .then((url) => setQrDataUrl(url))
