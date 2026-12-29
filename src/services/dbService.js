@@ -164,13 +164,36 @@ function mapWebsiteToDB(web) {
   };
 }
 
+function formatRelativeNotifTime(createdAt, fallbackTime = 'Just now') {
+  if (!createdAt) return fallbackTime;
+  const ts = typeof createdAt === 'number' ? createdAt : Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return fallbackTime;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 function mapNotificationFromDB(row) {
+  const type = row.type || 'notice';
+  const createdAt = row.created_at || null;
+  const computedTime =
+    createdAt && (!row.time || row.time === 'Just now')
+      ? formatRelativeNotifTime(createdAt, 'Just now')
+      : (row.time || formatRelativeNotifTime(createdAt, 'Just now'));
   return {
     id: row.id,
-    type: row.type || 'notice',
+    type,
     title: row.title,
     body: row.body || row.text || '',
-    time: row.time || 'Just now',
+    time: computedTime,
+    createdAt,
+    targetNav: type === 'event' || type === 'attendance' ? 'events' : 'announcements',
     unread: Boolean(row.unread)
   };
 }
@@ -613,6 +636,21 @@ export async function createNotification(newNotif) {
     return true;
   } catch (err) {
     console.warn('[Supabase:createNotification fallback to local]', err.message);
+    return false;
+  }
+}
+
+export async function markNotificationReadInDB(notifId) {
+  if (!notifId) return false;
+  try {
+    const { error } = await supabase
+      .from('notifications')
+      .update({ unread: false })
+      .eq('id', notifId);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.warn('[Supabase:markNotificationRead fallback]', err.message);
     return false;
   }
 }
