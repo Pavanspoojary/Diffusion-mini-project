@@ -6358,7 +6358,7 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
 
 @media (max-width: 768px) {
   /* Dialogs & Modals on Mobile */
-  dialog.x-modal {
+  dialog.x-modal:where(:not(.li-edit-profile-modal)) {
     width: 100% !important;
     max-width: 100% !important;
     height: 100% !important;
@@ -6369,7 +6369,7 @@ html[data-theme="dim"] .mobile-drawer-logout-btn:hover {
     inset: 0 !important;
   }
 
-  .modal-dialog-content {
+  :where(:not(.li-edit-profile-modal)) > .modal-dialog-content {
     max-height: 100% !important;
     height: 100% !important;
     display: flex;
@@ -9039,6 +9039,29 @@ dialog.x-modal.li-edit-profile-modal {
   width: 94vw;
 }
 
+.li-edit-profile-modal .modal-dialog-content {
+  max-height: 92dvh;
+}
+
+.li-edit-profile-modal .modal-header {
+  height: auto;
+  flex-shrink: 0;
+  padding: 16px 20px;
+  gap: 12px;
+}
+
+.li-editor-name {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.li-edit-profile-modal .modal-close-btn {
+  background: var(--bg-secondary);
+  flex-shrink: 0;
+}
+
 .li-edit-tabs {
   display: flex;
   align-items: center;
@@ -9066,22 +9089,25 @@ dialog.x-modal.li-edit-profile-modal {
 }
 
 .li-edit-form {
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 .li-edit-scroll-body {
   padding: 16px 20px;
-  max-height: 62vh;
+  max-height: 65dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
+.li-edit-fields + .li-edit-fields { margin-top: 16px; }
+
 .li-edit-fields {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .li-edit-grid-2 {
@@ -9097,6 +9123,7 @@ dialog.x-modal.li-edit-profile-modal {
 }
 
 .li-field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -9113,6 +9140,9 @@ dialog.x-modal.li-edit-profile-modal {
 .li-field textarea,
 .li-edit-repeat-card input,
 .li-edit-repeat-card select {
+  min-width: 0;
+  min-height: 42px;
+  line-height: 1.45;
   width: 100%;
   padding: 9px 12px;
   border-radius: 10px;
@@ -9255,6 +9285,7 @@ dialog.x-modal.li-edit-profile-modal {
 }
 
 .li-edit-modal-footer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -9287,6 +9318,10 @@ dialog.x-modal.li-edit-profile-modal {
   .li-photo-quick-controls {
     display: none;
   }
+
+  .li-edit-form :is(input, textarea, select) { font-size: 16px; }
+  .li-edit-scroll-body { padding: 16px; }
+  .li-edit-modal-footer button { flex: 1; min-height: 44px; }
 
   .li-edit-grid-2,
   .li-edit-grid-3 {

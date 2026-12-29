@@ -77,14 +77,26 @@ function getInitialForm(lecturer) {
   };
 }
 
+const sections = {
+  intro: { title: 'Edit profile details', fields: ['name', 'avatarChar', 'designation', 'headline', 'branch', 'department', 'employeeId', 'location', 'experienceYears'] },
+  about: { title: 'Edit about', fields: ['about'] },
+  teaching: { title: 'Edit subjects & years', fields: ['subjects', 'yearsTaught', 'semestersTaught'] },
+  education: { title: 'Edit education', fields: ['education'] },
+  experience: { title: 'Edit experience', fields: ['experience'] },
+  contact: { title: 'Edit contact & office hours', fields: ['contact'] },
+  skills: { title: 'Edit skills & specializations', fields: ['skills'] }
+};
+
 export default function LecturerEditModal({
+  section,
   isOpen,
   onClose,
   lecturer,
   isAdmin = false,
   onSaveProfile
 }) {
-  const [activeSection, setActiveSection] = useState('intro'); // 'intro' | 'contact' | 'teaching' | 'education'
+  const [creationTab, setCreationTab] = useState('intro');
+  const activeSection = section || creationTab;
   const [form, setForm] = useState(() => getInitialForm(lecturer));
   const [skillInput, setSkillInput] = useState('');
   const branchProfile = lecturer?.kind === 'branch';
@@ -95,7 +107,7 @@ export default function LecturerEditModal({
   useEffect(() => {
     if (isOpen && lecturer) {
       setSaveError('');
-      setActiveSection('intro');
+      setCreationTab('intro');
       setSkillInput('');
       setForm(getInitialForm(lecturer));
     }
@@ -261,7 +273,11 @@ export default function LecturerEditModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) {
+      setCreationTab('intro');
+      setSaveError('Enter a name to save this profile.');
+      return;
+    }
 
     const cleanSubjects = form.subjects.filter((s) => s.name.trim() || s.code.trim());
     const cleanEducation = form.education.filter((ed) => ed.degree.trim() || ed.institution.trim());
@@ -298,7 +314,13 @@ export default function LecturerEditModal({
     };
     setSaving(true);
     try {
-      await onSaveProfile(profile);
+      if (section) {
+        const updated = { ...lecturer };
+        for (const field of sections[section].fields) updated[field] = profile[field];
+        await onSaveProfile(updated);
+      } else {
+        await onSaveProfile(profile);
+      }
       onClose();
     } catch (error) {
       setSaveError(error.code === '23505' ? 'This email is already listed.' : 'Could not save changes. Check your connection and try again.');
@@ -321,6 +343,7 @@ export default function LecturerEditModal({
       }}
       closedby="any"
       className="x-modal li-edit-profile-modal"
+      aria-labelledby="lecturer-editor-title"
       onClose={onClose}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
@@ -328,7 +351,10 @@ export default function LecturerEditModal({
     >
       <div className="modal-dialog-content">
         <div className="modal-header">
-          <h2 className="modal-heading">{branchProfile ? 'Edit branch profile' : 'Edit faculty profile'}</h2>
+          <div>
+            <h2 className="modal-heading" id="lecturer-editor-title">{section ? sections[section].title : 'Add lecturer'}</h2>
+            {section && <p className="li-editor-name">{lecturer.name}</p>}
+          </div>
           <button
             type="button"
             className="modal-close-btn"
@@ -340,25 +366,25 @@ export default function LecturerEditModal({
         </div>
 
         {/* Section Tabs */}
-        <div className="li-edit-tabs" role="tablist">
+        {!section && <div className="li-edit-tabs" role="tablist">
           {[
             { id: 'intro', label: 'Intro & Bio' },
             { id: 'contact', label: 'Contact' },
             { id: 'teaching', label: 'Subjects & Years' },
             { id: 'education', label: 'Education & Work' }
-          ].filter(tab => !branchProfile || ['intro', 'contact'].includes(tab.id)).map((tab) => (
+          ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               className={`li-edit-tab-btn ${activeSection === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveSection(tab.id)}
+              onClick={() => setCreationTab(tab.id)}
               role="tab"
               aria-selected={activeSection === tab.id}
             >
               {tab.label}
             </button>
           ))}
-        </div>
+        </div>}
 
         <form onSubmit={handleSubmit} className="li-edit-form">
           <div className="li-edit-scroll-body">
@@ -408,9 +434,9 @@ export default function LecturerEditModal({
                 </div>
 
                 <label className="li-field">
-                  <span>LinkedIn Headline</span>
-                  <input
-                    type="text"
+                  <span>Profile headline</span>
+                  <textarea
+                    rows={2}
                     value={form.headline}
                     onChange={(e) => updateField('headline', e.target.value)}
                     placeholder="e.g. Associate Professor · Dept. of AI & DS | Deep Learning & Vision"
@@ -457,11 +483,15 @@ export default function LecturerEditModal({
                     placeholder="SMVITM Campus, Bantakal, Udupi"
                   />
                 </label>
+              </div>
+            )}
 
+            {(section === 'about' || (!section && creationTab === 'intro')) && (
+              <div className="li-edit-fields">
                 <label className="li-field">
-                  <span>About (Professional Summary & Research Focus)</span>
+                  <span>Professional summary & research interests</span>
                   <textarea
-                    rows={4}
+                    rows={section ? 8 : 4}
                     value={form.about}
                     onChange={(e) => updateField('about', e.target.value)}
                     placeholder="Describe teaching focus, research specializations, projects guided..."
@@ -551,7 +581,7 @@ export default function LecturerEditModal({
             {activeSection === 'teaching' && (
               <div className="li-edit-fields">
                 <div className="li-field">
-                  <span>Years They Teach</span>
+                  <span>Teaching years</span>
                   <div className="li-chip-select-grid">
                     {TEACHING_YEAR_OPTIONS.map((yr) => {
                       const selected = form.yearsTaught.includes(yr);
@@ -559,6 +589,7 @@ export default function LecturerEditModal({
                         <button
                           key={yr}
                           type="button"
+                          aria-pressed={selected}
                           className={`li-chip-toggle ${selected ? 'selected' : ''}`}
                           onClick={() => toggleYear(yr)}
                         >
@@ -570,7 +601,7 @@ export default function LecturerEditModal({
                 </div>
 
                 <div className="li-field">
-                  <span>Semesters Handled</span>
+                  <span>Semesters</span>
                   <div className="li-chip-select-grid">
                     {SEMESTER_OPTIONS.map((sem) => {
                       const selected = form.semestersTaught.includes(sem);
@@ -578,6 +609,7 @@ export default function LecturerEditModal({
                         <button
                           key={sem}
                           type="button"
+                          aria-pressed={selected}
                           className={`li-chip-toggle ${selected ? 'selected' : ''}`}
                           onClick={() => toggleSemester(sem)}
                         >
@@ -709,7 +741,11 @@ export default function LecturerEditModal({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
 
+            {(section === 'experience' || (!section && creationTab === 'education')) && (
+              <div className="li-edit-fields">
                 <div className="li-edit-list-header" style={{ marginTop: 12 }}>
                   <span>Academic Experience ({form.experience.length})</span>
                   <button type="button" className="li-add-row-btn" onClick={handleAddExperience}>
@@ -761,7 +797,11 @@ export default function LecturerEditModal({
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
 
+            {(section === 'skills' || (!section && creationTab === 'education')) && (
+              <div className="li-edit-fields">
                 <div className="li-field" style={{ marginTop: 8 }}>
                   <span>Skills & Research Areas</span>
                   <div className="li-skill-input-row">
@@ -769,7 +809,7 @@ export default function LecturerEditModal({
                       type="text"
                       value={skillInput}
                       onChange={(e) => setSkillInput(e.target.value)}
-                      placeholder="Add skill or research area (e.g. Deep Learning)"
+                      placeholder="Skill or research area"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -813,7 +853,7 @@ export default function LecturerEditModal({
               Cancel
             </button>
             <button type="submit" disabled={saving} className="li-post-btn">
-              {saving ? 'Saving…' : 'Save profile'}
+              {saving ? 'Saving…' : section ? 'Save changes' : 'Add lecturer'}
             </button>
           </div>
         </form>

@@ -36,7 +36,7 @@ export default function LecturerProfileDetail({
   onSelectNoticeBranch
 }) {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editSection, setEditSection] = useState(null);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [copiedField, setCopiedField] = useState(null);
 
@@ -90,7 +90,7 @@ export default function LecturerProfileDetail({
             <button
               type="button"
               className="li-hero-edit-top-btn"
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => setEditSection('intro')}
               title="Edit profile"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
@@ -189,7 +189,7 @@ export default function LecturerProfileDetail({
                 <button
                   type="button"
                   className="li-btn-primary"
-                  onClick={() => setIsEditModalOpen(true)}
+                  onClick={() => setEditSection('intro')}
                 >
                   <IconEdit style={{ width: 15, height: 15 }} />
                   <span>Edit Profile</span>
@@ -238,7 +238,7 @@ export default function LecturerProfileDetail({
             <button
               type="button"
               className="li-section-edit-icon"
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => setEditSection('about')}
               title="Edit About"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
@@ -276,7 +276,7 @@ export default function LecturerProfileDetail({
             <button
               type="button"
               className="li-section-edit-icon"
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => setEditSection('teaching')}
               title="Edit Subjects & Years"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
@@ -345,7 +345,7 @@ export default function LecturerProfileDetail({
             <button
               type="button"
               className="li-section-edit-icon"
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => setEditSection('education')}
               title="Edit Education"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
@@ -375,7 +375,7 @@ export default function LecturerProfileDetail({
       </section>
 
       {/* Experience */}
-      {lecturer.experience && lecturer.experience.length > 0 && (
+      {(canEdit || lecturer.experience?.length > 0) && (
         <section className="li-profile-card">
           <div className="li-section-header">
             <h3 className="li-section-title">Experience</h3>
@@ -383,7 +383,7 @@ export default function LecturerProfileDetail({
               <button
                 type="button"
                 className="li-section-edit-icon"
-                onClick={() => setIsEditModalOpen(true)}
+                onClick={() => setEditSection('experience')}
                 title="Edit Experience"
               >
                 <IconEdit style={{ width: 15, height: 15 }} />
@@ -391,7 +391,7 @@ export default function LecturerProfileDetail({
             )}
           </div>
           <div className="li-timeline-list">
-            {lecturer.experience.map((ex, idx) => (
+            {lecturer.experience?.map((ex, idx) => (
               <div key={idx} className="li-timeline-item">
                 <div className="li-timeline-logo work">
                   <IconBriefcase style={{ width: 18, height: 18 }} />
@@ -417,7 +417,7 @@ export default function LecturerProfileDetail({
             <button
               type="button"
               className="li-section-edit-icon"
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={() => setEditSection('contact')}
               title="Edit Contact Info"
             >
               <IconEdit style={{ width: 15, height: 15 }} />
@@ -519,13 +519,18 @@ export default function LecturerProfileDetail({
       </section>
 
       {/* Skills & Research Areas */}
-      {lecturer.skills && lecturer.skills.length > 0 && (
+      {!branchProfile && (canEdit || lecturer.skills?.length > 0) && (
         <section className="li-profile-card">
           <div className="li-section-header">
             <h3 className="li-section-title">Skills & Specializations</h3>
+            {canEdit && (
+              <button type="button" className="li-section-edit-icon" title="Edit Skills" onClick={() => setEditSection('skills')}>
+                <IconEdit style={{ width: 15, height: 15 }} />
+              </button>
+            )}
           </div>
           <div className="li-skills-wrap">
-            {lecturer.skills.map((skill) => (
+            {lecturer.skills?.map((skill) => (
               <span key={skill} className="li-skill-pill">
                 <IconAward style={{ width: 13, height: 13 }} />
                 <span>{skill}</span>
@@ -685,8 +690,9 @@ export default function LecturerProfileDetail({
 
       {/* Edit Lecturer Profile Modal */}
       <LecturerEditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
+        isOpen={canEdit && !!editSection}
+        section={editSection}
+        onClose={() => setEditSection(null)}
         lecturer={lecturer}
         isAdmin={isAdmin}
         onSaveProfile={onSaveProfile}
