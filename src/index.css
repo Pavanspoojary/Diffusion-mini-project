@@ -12396,9 +12396,57 @@ html[data-theme="dark"] .campus-mobile-page .profile-role-chip {
   }
 }
 
-/* Route / View Transitions (opacity only so position: sticky is preserved) */
+/* Route / View Transitions (opacity on shell keeps position: sticky intact) */
+@keyframes pageShellFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pageBodyRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-view-shell {
+  min-height: 100%;
+  animation: pageShellFade 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.page-view-shell > div > :not(.sticky-header):not(.confirm-modal-overlay):not(.fab-btn) {
+  animation: pageBodyRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .timeline-container > div {
-  animation: overlayFadeIn 0.24s ease both;
+  animation: none;
+}
+
+.mobile-nav-item,
+.nav-item {
+  transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease,
+    transform 0.14s ease;
+}
+
+.mobile-nav-item:active,
+.nav-item:active {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-view-shell,
+  .page-view-shell > div > :not(.sticky-header):not(.confirm-modal-overlay):not(.fab-btn) {
+    animation: none !important;
+  }
 }
 
 /* Tab Active Indicator Slide */
