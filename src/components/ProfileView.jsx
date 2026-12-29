@@ -1,6 +1,8 @@
+import { supabase } from '../lib/supabase';
 import CampusMenuButton from './CampusMenuButton';
 import React, { useState } from 'react';
 import {
+  IconShield,
   IconSidebarToggle,
   IconBookmarks,
   IconGraduationCap,
@@ -13,6 +15,69 @@ import {
 import { COMMUNITIES } from '../data/initialData';
 import { canAccessCommunity } from '../utils/collegeAuth';
 import LecturerProfileDetail from './LecturerProfileDetail';
+
+function ProfilePassword({ email }) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  async function save(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const password = fields.get('password');
+    if (password !== fields.get('confirm')) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      setOpen(false);
+      setSaved(true);
+    } catch (err) {
+      setError(err.message || 'Could not save your password. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="profile-shortcut-item" aria-expanded={open}
+        disabled={saving} onClick={() => {
+          setSaved(false);
+          setError('');
+          setOpen(!open);
+        }}>
+        <IconShield className="profile-shortcut-icon" />
+        <span>Set password</span>
+        <span className="profile-shortcut-chevron" aria-hidden="true">{open ? '−' : '›'}</span>
+      </button>
+      {saved && <p role="status">Password saved. You can now sign in with {email} or Google.</p>}
+      {open && (
+        <form className="login-form" onSubmit={save}>
+          <p>Set a Campus Hub password for {email}. Your Google password stays the same.</p>
+          <input hidden readOnly autoComplete="username" value={email} />
+          <label className="auth-input-group">
+            New password
+            <input className="auth-text-input" name="password" type="password" required
+              minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
+          </label>
+          <label className="auth-input-group">
+            Confirm password
+            <input className="auth-text-input" name="confirm" type="password" required
+              minLength={8} autoComplete="new-password" />
+          </label>
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <button className="login-submit" disabled={saving}>{saving ? 'Saving…' : 'Save password'}</button>
+        </form>
+      )}
+    </>
+  );
+}
 
 export default function ProfileView({
   currentUser,
@@ -229,6 +294,7 @@ export default function ProfileView({
             <h2 id="profile-preferences-title" className="profile-section-title">Preferences</h2>
           </div>
           <div className="profile-shortcuts-list">
+            <ProfilePassword key={currentUser.id} email={currentUser.email} />
             {onOpenPwaModal && (
               <button type="button" className="profile-shortcut-item" onClick={onOpenPwaModal}>
                 <IconAppDownload className="profile-shortcut-icon" />

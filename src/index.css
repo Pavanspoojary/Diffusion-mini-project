@@ -6444,8 +6444,8 @@ body:has(.campus-login) {
 }
 
 .login-panel h1 {
-  margin: clamp(14px, 3vh, 26px) 0 0;
-  font-size: clamp(34px, 10vw, 46px);
+  margin: clamp(36px, 10vh, 88px) 0 0;
+  font-size: clamp(36px, 10.6vw, 56px);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.055em;
@@ -6461,7 +6461,7 @@ body:has(.campus-login) {
 
 .login-error {
   padding: 10px 12px;
-  margin-top: 12px;
+  margin-bottom: 12px;
   border-radius: 14px;
   background: #fff1f4;
   color: #8b173a;
@@ -6518,26 +6518,30 @@ html:not([data-theme="light"]) .login-panel {
   border-color: #ffffff26;
 }
 
+html:not([data-theme="light"]) .google-sign-in,
 html:not([data-theme="light"]) .login-submit {
   background: white;
   color: #101012;
 }
 
 .login-form {
+  overflow-wrap: anywhere;
+  font-size: 14px;
   display: grid;
   gap: 14px;
   text-align: left;
   font-weight: 600;
 }
 
-.login-form .auth-text-input,
-.login-actions .google-sign-in {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: 16px;
+.login-panel:has(.login-form) h1 {
+  margin-top: 20px;
+  font-size: clamp(34px, 10vw, 46px);
 }
 
 .login-form .auth-text-input {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 16px;
   border-radius: 14px;
   font-weight: 400;
 }
@@ -6547,10 +6551,10 @@ html:not([data-theme="light"]) .login-submit {
 }
 
 .login-switch {
-  margin-top: 10px;
+  margin-top: 16px;
 }
 
-.login-switch button {
+.login-alternative {
   min-height: 44px;
   font-weight: 700;
   text-decoration: underline;
