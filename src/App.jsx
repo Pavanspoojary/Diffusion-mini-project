@@ -1587,6 +1587,7 @@ export default function App() {
 
       {/* CENTER TIMELINE FEED */}
       <main className={`timeline-container ${activeNav !== 'announcements' ? 'campus-mobile-page' : ''}`} role="main">
+        <div key={activeNav} className="page-view-shell">
         <Suspense fallback={<RouteLoadingSkeleton />}>
         {activeNav === 'announcements' && (
           <AnnouncementFeed
@@ -1790,6 +1791,7 @@ export default function App() {
           />
         )}
         </Suspense>
+        </div>
       </main>
 
       {/* RIGHT WIDGETS COLUMN */}
