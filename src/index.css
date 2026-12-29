@@ -907,6 +907,37 @@ html[data-theme="light"] .x-logo {
   transform: rotate(180deg);
 }
 
+.feed-filter-clear-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  margin-right: -4px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.12s ease;
+}
+
+.feed-filter-clear-x:hover {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+
+.feed-filter-clear-x:active {
+  transform: scale(0.9);
+}
+
+.feed-filter-clear-x svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+}
+
 .feed-dropdown-menu {
   position: absolute;
   top: calc(100% + 6px);
