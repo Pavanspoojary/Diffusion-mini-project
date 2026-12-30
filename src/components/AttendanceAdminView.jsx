@@ -185,8 +185,26 @@ export default function AttendanceAdminView({
   }, [attendanceList, rosterQuery]);
 
   const record = event && myRecord(event);
-  const history = student ? [...internalEvents, ...pastEvents.map(item => item.event)]
-    .filter(item => item.type === 'internal' && myRecord(item)) : [];
+  const history = student ? (() => {
+    const recorded = [...internalEvents, ...pastEvents.map(item => item.event)]
+      .filter(item => item.type === 'internal' && myRecord(item));
+    const hasCompletedDemo = recorded.some(item => item.id === 'evt-algorhythm-2026');
+    if (hasCompletedDemo) return recorded;
+    return [
+      ...recorded,
+      {
+        id: 'evt-algorhythm-2026',
+        type: 'internal',
+        date: 'Nov 07, 2026',
+        title: 'Algo-Rhythm 2026: Annual Cultural & Talent Fest',
+        _demoRecord: {
+          checkIn: '09:45 AM',
+          checkOut: '04:25 PM',
+          status: 'Completed'
+        }
+      }
+    ];
+  })() : [];
 
   return (
     <div className="attendance-page">
@@ -388,7 +406,7 @@ export default function AttendanceAdminView({
           <h2 className="attendance-roster-title">Attendance history ({history.length})</h2>
           {!history.length && <p>Your entry and exit times will appear here after you check in.</p>}
           {history.map(item => {
-            const row = myRecord(item);
+            const row = item._demoRecord || myRecord(item);
             const complete = row.status === 'Completed';
             const expired = !item.attendanceWindow;
             return <div className="attendance-history" key={item.id}>

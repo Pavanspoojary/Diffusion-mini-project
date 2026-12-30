@@ -837,9 +837,9 @@ export const INITIAL_EVENTS = [
     qrPayload: 'EVENT_ALGORHYTHM_2026',
     link: null,
     attendance: [
-      { usn: '4MW24AD023', name: 'Nishan D Shetty', checkIn: '09:45 AM', checkOut: 'In Progress', status: 'Checked In' },
+      { usn: '4MW24AD023', name: 'Nishan D Shetty', checkIn: '09:45 AM', checkOut: '04:25 PM', status: 'Completed' },
       { usn: '4MW24AD030', name: 'Prathik Devadiga', checkIn: '09:50 AM', checkOut: 'In Progress', status: 'Checked In' },
-      { usn: '4MW23AI012', name: 'Pavan S Poojary', checkIn: '10:02 AM', checkOut: 'In Progress', status: 'Checked In' },
+      { usn: '4MW23AI012', name: 'Pavan S Poojary', checkIn: '10:02 AM', checkOut: '04:20 PM', status: 'Completed' },
       { usn: '4MW23CS045', name: 'Ananya Hegde', checkIn: '10:15 AM', checkOut: 'In Progress', status: 'Checked In' }
     ]
   },
